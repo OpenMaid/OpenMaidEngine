@@ -76,11 +76,16 @@ namespace Ome.Engine.Text;
 /// their timer are the SYS4 builds'; but nothing can be taken off the screen again, so op 0x71 and op 0x82 leave the
 /// layout's surface as the script drew it, and the wait indicator keeps what it covers (0x43ac00;
 /// docs/engine-re.md, "Text in 3.37C").</param>
-/// <param name="RedrawKeepsRecords">Whether op 0x82's redraw (text_redraw_retained_group; 3.37C 0x439cb0, 4.15D
-/// 0x446260, 4.24J 0x451530) draws each record in the render mode it was recorded in and in the text manager's current
-/// colours, flag 2's in their place, except a record whose colour is not the one before it (the current one before the
-/// first): under flag 2 that one is drawn in its own. It leaves the records' rectangles as they are. 4.33G's (0x4553c0)
-/// and later draw in the current mode and the record's colours, or flag 2's, and write each rectangle back.</param>
+/// <param name="Redraw">What op 0x82's redraw takes from a record and what from the text manager
+/// (<see cref="TextRedrawStyle"/>).</param>
+/// <param name="RecordsLineBreaks">Whether op 0x6f and a wrap leave an empty record behind (flag 8), as every build from
+/// 3.37C on does. 3.09H's op 0x6f (0x43e1b0) and its line builder (0x43ccd0) only move the cursor.</param>
+/// <param name="RubyRecordsKeepMode">Whether a ruby character's record holds the render mode of the text it stands over.
+/// 3.09H's appender (0x43e730) writes the current mode into every record; the later builds write 0 into a ruby's, which
+/// they draw without an effect.</param>
+/// <param name="SignedNumbers">Whether op 0x8a and the other numbers drawn as text have a sign. 3.09H's formatter
+/// (0x414d20) has no case for one: it writes the remainder of each division as it comes, so a negative value gives
+/// characters below '0', and it knows none of the flags that ask for a sign (8, 0x10 and 0x20).</param>
 public sealed record TextRules(GlyphCoverageAlpha GlyphCoverage, RubyRule Ruby, bool FuriganaArmsGlyphTimer,
                                bool HistoryLookupTestsSign, LineEndRule LineEnd, string? ExtendedGlyphFace,
                                AspectCalibration AspectCalibration, bool PublisherGrowsGlyphCells,
@@ -95,7 +100,29 @@ public sealed record TextRules(GlyphCoverageAlpha GlyphCoverage, RubyRule Ruby, 
                                bool RedrawRestartsPen = false,
                                bool DrawsIntoSurfaces = false,
                                bool CopiesGlyphCells = false,
-                               bool RedrawKeepsRecords = false);
+                               TextRedrawStyle Redraw = TextRedrawStyle.CurrentMode,
+                               bool RecordsLineBreaks = true,
+                               bool RubyRecordsKeepMode = false,
+                               bool SignedNumbers = true);
+
+/// <summary>What op 0x82 (text_redraw_retained_group) takes from the records it draws again, and what from the text
+/// manager (docs/engine-re.md, "Op 0x82 redraw").</summary>
+public enum TextRedrawStyle
+{
+    /// <summary>The record's colours, or flag 2's, and the current render mode; each rectangle is written back
+    /// (4.33G's 0x4553c0 and later).</summary>
+    CurrentMode,
+
+    /// <summary>The render mode the record was recorded in, and the current colours, or flag 2's. Under flag 2 a record
+    /// whose colour is not that of the one before it (the current one before the first) brings its own. The rectangles
+    /// stay (3.37C 0x439cb0, 4.15D 0x446260, 4.24J 0x451530).</summary>
+    RecordMode,
+
+    /// <summary>The current colours and render mode, or flag 2's colours, until a record differs from the one before it:
+    /// the effect's colour then follows the record, and under flag 2 the text's colour and the render mode do too. A ruby
+    /// record takes the effect with it. The rectangles stay (3.09H's 0x43d820).</summary>
+    RecordChanges,
+}
 
 /// <summary>
 /// What a build draws again when <c>message:UseAntiFont</c> changes (text_set_use_anti_font) and when the screen mode

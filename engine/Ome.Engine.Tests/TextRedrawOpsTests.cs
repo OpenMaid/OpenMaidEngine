@@ -1,5 +1,6 @@
 using Ome.Engine.Model;
 using Ome.Engine.Sys4;
+using Ome.Engine.Text;
 using Ome.Engine.Vm;
 
 public class TextRedrawOpsTests
@@ -105,7 +106,7 @@ public class TextRedrawOpsTests
         {
             AdvTextStyle current = AdvTextStyle.Default with { TextColor = text, EffectColor = 0x445566, RenderMode = 2 };
             Assert.True(history.TryBuildRedrawBatch(1, 0, flags, 0xabcdef, 0x010203, current, out AdvTextRedrawBatch batch,
-                                                    keepsRecords: true));
+                                                    TextRedrawStyle.RecordMode));
             return batch.Records.Select(record => (record.Text, record.Style.TextColor, record.Style.EffectColor,
                                                    record.Style.RenderMode)).ToArray();
         }

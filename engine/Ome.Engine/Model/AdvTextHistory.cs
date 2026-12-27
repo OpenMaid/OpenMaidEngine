@@ -266,6 +266,9 @@ public sealed class AdvTextHistory
         // AGE 4.48I's row alignment (op 0x303; window +0x120, +0x124). Not saved: SYSTEM4 sets it as it boots.
         public int RowAlignmentMode;
         public int RowAlignmentX;
+        // The surfaces a SYS3 layout's text goes to and stands on (layout +4 and +8, 0x443300). Not saved.
+        public int TargetSurface;
+        public int BackgroundSurface = DefaultBackgroundSurface;
         // What the layout drew since its last reset, whether History recorded it or not (LiveRecords).
         public readonly List<AdvTextLiveRecord> LiveRecords = new();
     }
@@ -275,6 +278,17 @@ public sealed class AdvTextHistory
     /// 0x82 and 0x1d1, which index the table themselves: their slot 0 is layout object 0, which this class's
     /// LayoutObject methods and the batch builders address.</summary>
     public const int LayoutCount = 10;
+
+    /// <summary>The surface a layout's text stands on until op 0x1c2 names another.</summary>
+    public const int DefaultBackgroundSurface = 2;
+
+    /// <summary>Whether op 0x6f and a wrap leave a line-break record (the build's
+    /// <c>TextRules.RecordsLineBreaks</c>).</summary>
+    public bool RecordsLineBreaks { get; set; } = true;
+
+    /// <summary>Whether a ruby character's record holds the render mode of its text (the build's
+    /// <c>TextRules.RubyRecordsKeepMode</c>).</summary>
+    public bool RubyRecordsKeepMode { get; set; }
 
     private readonly List<AdvTextHistoryRecord> _records = new();
     private readonly List<AdvTextHistoryEntry> _entries = new();
@@ -428,6 +442,27 @@ public sealed class AdvTextHistory
 
     /// <summary>Op 0x212: layout object <paramref name="slot"/>'s wait-indicator handle (layout+0x64). The op indexes the
     /// table itself, so slot 0 is layout object 0, not the current layout.</summary>
+    /// <summary>Op 0x1c3 (3.09H's and 3.37C's SYS3 builds): the surface the text of layout object
+    /// <paramref name="slot"/> is copied to as it shows, 0 (the screen) until it is set. Native indexes the layout table
+    /// with the operand and leaves a slot outside it alone.</summary>
+    public void SetTargetSurface(int slot, int surface)
+    {
+        if (slot is >= 0 and < LayoutCount) GetOrCreateLayout(slot).TargetSurface = surface;
+    }
+
+    /// <summary>Op 0x1c2: the surface that holds what stands behind the text of layout object <paramref name="slot"/>,
+    /// which the third text version puts back under each glyph; 2 until it is set.</summary>
+    public void SetBackgroundSurface(int slot, int surface)
+    {
+        if (slot is >= 0 and < LayoutCount) GetOrCreateLayout(slot).BackgroundSurface = surface;
+    }
+
+    /// <summary>The surfaces ops 0x1c3 and 0x1c2 gave layout object <paramref name="slot"/>.</summary>
+    public (int Target, int Background) GetLayoutSurfaces(int slot)
+        => _layouts.TryGetValue(slot, out LayoutState? layout)
+            ? (layout.TargetSurface, layout.BackgroundSurface)
+            : (0, DefaultBackgroundSurface);
+
     public void SetWaitIndicatorObjectHandle(int slot, long handle)
         => GetOrCreateLayout(slot).WaitIndicatorObjectHandle = handle;
 
@@ -675,9 +710,19 @@ public sealed class AdvTextHistory
         return end;
     }
 
+    /// <summary>The voices ops 0x1d1 and 0x82 replay under flag 8, each with its playback variant: those of the group at
+    /// <paramref name="firstRecordIndex"/>, up to where the ops stop walking it (<see cref="GroupEnd"/>).</summary>
+    public IReadOnlyList<(long VoiceId, int Variant)> GroupVoices(int firstRecordIndex, int flags)
+        => [.. _records.Take(GroupEnd(firstRecordIndex, flags)).Skip(firstRecordIndex)
+                       .Where(record => record.Flags.HasFlag(AdvTextHistoryRecordFlags.VoicePair))
+                       .Select(record => (record.Value, (int)record.AuxValue))];
+
     private void AppendLineBreak(int slot, AdvTextStyle style)
-        => AppendRecord(slot, AdvTextHistoryRecordKind.Text, AdvTextHistoryRecordFlags.LineBreak,
-                        style, "", 0, 0, -1);
+    {
+        if (RecordsLineBreaks)
+            AppendRecord(slot, AdvTextHistoryRecordKind.Text, AdvTextHistoryRecordFlags.LineBreak,
+                         style, "", 0, 0, -1);
+    }
 
     public AdvTextLayoutSnapshot GetLayoutSnapshot(int requestedSlot)
         => SnapshotLayout(ResolveLayout(requestedSlot));
@@ -741,7 +786,7 @@ public sealed class AdvTextHistory
         AdvTextStyle rubyStyle = style with
         {
             PrimaryFontSize = style.RubyFontSize > 0 ? style.RubyFontSize : Text.RubyTextLayout.DefaultSize,
-            RenderMode = 0,
+            RenderMode = RubyRecordsKeepMode ? style.RenderMode : 0,
         };
         for (int index = 0; index < rows.Count; index++)
         {
@@ -1035,17 +1080,17 @@ public sealed class AdvTextHistory
     /// place) and its pixel height. Face, weight, effect offsets and render mode are the text manager's current
     /// (<paramref name="currentStyle"/>), so the redraw a CONFIG setting change runs restyles the page in place. A ruby
     /// record draws with the current ruby font in render mode 0. A line-break record draws nothing but is in the batch,
-    /// since native binds an object for every text record; metadata and voice records are left out, and flag 8's voice
-    /// replay is not modelled. The op indexes the layout table itself: <paramref name="layoutSlot"/> 0
+    /// since native binds an object for every text record; metadata and voice records are left out
+    /// (<see cref="GroupVoices"/> has flag 8's). The op indexes the layout table itself: <paramref name="layoutSlot"/> 0
     /// is layout object 0.
-    /// <para>With <paramref name="keepsRecords"/> (<c>TextRules.RedrawKeepsRecords</c>: 4.24J @0x451530 and the builds
-    /// before it), a record draws in the render mode it was recorded in, and in the current colors or, under flag 2, the
-    /// operands; only under flag 2 does a color that is not the record before's (the current one before the first) bring
-    /// the record's own in, for it and those after it.</para>
+    /// <para>That is <see cref="Text.TextRedrawStyle.CurrentMode"/>; <paramref name="redraw"/> names the older builds'
+    /// rules, under which a record's own colors come in where they are not those of the record before it (the current
+    /// ones before the first), for it and those after it.</para>
     /// </summary>
     public bool TryBuildRedrawBatch(int layoutSlot, int firstRecordIndex, int flags,
                                     long overrideTextColor, long overrideEffectColor, AdvTextStyle currentStyle,
-                                    out AdvTextRedrawBatch batch, bool keepsRecords = false)
+                                    out AdvTextRedrawBatch batch,
+                                    Text.TextRedrawStyle redraw = Text.TextRedrawStyle.CurrentMode)
     {
         batch = null!;
         if ((uint)firstRecordIndex >= (uint)_records.Count) return false;
@@ -1056,7 +1101,9 @@ public sealed class AdvTextHistory
         bool recolors = (flags & 2) != 0;
         long text = recolors ? overrideTextColor : currentStyle.TextColor;
         long effect = recolors ? overrideEffectColor : currentStyle.EffectColor;
-        (long Text, long Effect) before = (currentStyle.TextColor, currentStyle.EffectColor);
+        int mode = currentStyle.RenderMode;
+        (long Text, long Effect, int Mode) before = (currentStyle.TextColor, currentStyle.EffectColor, mode);
+        bool changes = redraw == Text.TextRedrawStyle.RecordChanges;
         foreach (var record in EnumerateGroup(firstRecordIndex))
         {
             int at = index++;
@@ -1064,22 +1111,26 @@ public sealed class AdvTextHistory
                 break;
             if (record.Kind != AdvTextHistoryRecordKind.Text) continue;
             bool ruby = record.Flags.HasFlag(AdvTextHistoryRecordFlags.Ruby);
-            if (!keepsRecords)
+            if (redraw == Text.TextRedrawStyle.CurrentMode)
             {
                 if (!recolors) (text, effect) = (record.Style.TextColor, record.Style.EffectColor);
             }
             else
             {
                 if (recolors && record.Style.TextColor != before.Text) text = record.Style.TextColor;
-                if (recolors && record.Style.EffectColor != before.Effect) effect = record.Style.EffectColor;
-                before = (record.Style.TextColor, record.Style.EffectColor);
+                if ((recolors || changes) && record.Style.EffectColor != before.Effect) effect = record.Style.EffectColor;
+                if (changes && recolors && record.Style.RenderMode != before.Mode) mode = record.Style.RenderMode;
+                before = (record.Style.TextColor, record.Style.EffectColor, record.Style.RenderMode);
             }
             AdvTextStyle style = currentStyle with
             {
                 TextColor = text,
                 EffectColor = effect,
                 PrimaryFontSize = record.Style.PrimaryFontSize,
-                RenderMode = ruby ? 0 : keepsRecords ? record.Style.RenderMode : currentStyle.RenderMode,
+                RenderMode = changes ? mode
+                    : ruby ? 0
+                    : redraw == Text.TextRedrawStyle.RecordMode ? record.Style.RenderMode
+                    : currentStyle.RenderMode,
             };
             records.Add(new AdvTextRedrawRecord(record.Text, record.Rect, style, ruby) { HistoryIndex = at });
         }

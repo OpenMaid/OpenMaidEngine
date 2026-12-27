@@ -383,7 +383,7 @@ public sealed partial class SkipAndAuto
             : null;
         long postVoice = rules.PostVoicePitch
             ? rules.TimedDelay(unchecked((int)AutoMessageTime0Ms + _autoMessagePitch0Ms * counted))
-            : AutoMessageTime0Ms;
+            : rules.ZeroDelay(AutoMessageTime0Ms);
         return new AdvAutoWaitState(_scene.AutoMessageEnabled, _scene.AutoVoicePending, postVoice,
                                     rules.TimedDelay(_autoMessagePitch1Ms == 0 ? AutoMessageTime1Ms : unvoiced),
                                     voicedTimer);

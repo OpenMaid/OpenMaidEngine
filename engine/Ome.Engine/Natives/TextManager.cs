@@ -70,7 +70,8 @@ public sealed partial class TextManager : ISurfaceListener
     private readonly bool _liveTextRedrawClearsEmptyLayouts;   // the build's TextRules.LiveTextRedrawClearsEmptyLayouts
     private readonly bool _redrawRestartsPen;   // the build's TextRules.RedrawRestartsPen
     private readonly bool _copiesGlyphCells;   // the build's TextRules.CopiesGlyphCells
-    private readonly bool _redrawKeepsRecords;   // the build's TextRules.RedrawKeepsRecords
+    private readonly TextRedrawStyle _redraw;   // the build's TextRules.Redraw
+    private readonly bool _restoresBackground;   // the third text version, of a build that copies its glyphs' cells
     private readonly Sys4RegIniStore? _settingsStore;   // display:VirtualFullScreenType, which op 0x82's pen reads
     private readonly FontSizeRule _fontSizes;   // the build's TextRules.FontSizes
     private readonly bool _blankExtentMode;
@@ -223,7 +224,12 @@ public sealed partial class TextManager : ISurfaceListener
     /// <param name="drawsIntoSurfaces">The engine build's <c>TextRules.DrawsIntoSurfaces</c>: the text is
     /// <see cref="Surface"/>'s.</param>
     /// <param name="copiesGlyphCells">The engine build's <c>TextRules.CopiesGlyphCells</c>.</param>
-    /// <param name="redrawKeepsRecords">The engine build's <c>TextRules.RedrawKeepsRecords</c>.</param>
+    /// <param name="redraw">The engine build's <c>TextRules.Redraw</c>.</param>
+    /// <param name="recordsLineBreaks">The engine build's <c>TextRules.RecordsLineBreaks</c>.</param>
+    /// <param name="rubyRecordsKeepMode">The engine build's <c>TextRules.RubyRecordsKeepMode</c>.</param>
+    /// <param name="textVersion">The catalog's <c>ANTIFONTVERSION</c>, which only a build that copies its glyphs' cells
+    /// reads: from 3 on, what stands behind the text comes back under each glyph and under the wait indicator
+    /// (<see cref="GlyphBackdrop"/>). The first version, which clears a layout's surface, is not modelled.</param>
     public TextManager(Graphics graphics, SkipAndAuto skip, FrameClock clock, TextDevices? devices,
                        RubyLayoutRules ruby, bool blankExtentMode = false, Sys4RegIniStore? settings = null,
                        PageLocatorState? locator = null, TimelineLog? timeline = null, AdvTextHistory? history = null,
@@ -234,11 +240,14 @@ public sealed partial class TextManager : ISurfaceListener
                        LiveTextRedraw liveTextRedraw = LiveTextRedraw.None, int liveTextRedrawFirstLayout = 0,
                        bool liveTextRedrawClearsEmptyLayouts = false,
                        FontSizeRule fontSizes = FontSizeRule.Adjusted, bool redrawRestartsPen = false,
-                       bool drawsIntoSurfaces = false, bool copiesGlyphCells = false, bool redrawKeepsRecords = false)
+                       bool drawsIntoSurfaces = false, bool copiesGlyphCells = false,
+                       TextRedrawStyle redraw = TextRedrawStyle.CurrentMode, bool recordsLineBreaks = true,
+                       bool rubyRecordsKeepMode = false, int textVersion = 2)
     {
         lineEnd ??= LineEndCharacters.FixedThree;
         _copiesGlyphCells = copiesGlyphCells;
-        _redrawKeepsRecords = redrawKeepsRecords;
+        _redraw = redraw;
+        _restoresBackground = copiesGlyphCells && textVersion >= 3;
         _redrawRestartsPen = redrawRestartsPen;
         _settingsStore = settings;
         _fontSizes = fontSizes;
@@ -252,6 +261,8 @@ public sealed partial class TextManager : ISurfaceListener
         IGlyphMaskRasterizer Faces(IGlyphMaskRasterizer rasterizer)
             => extendedGlyphFace == null ? rasterizer : new ExtendedFaceGlyphRasterizer(rasterizer, extendedGlyphFace);
         History = history ?? new AdvTextHistory();
+        History.RecordsLineBreaks = recordsLineBreaks;
+        History.RubyRecordsKeepMode = rubyRecordsKeepMode;
         _graphics = graphics ?? throw new ArgumentNullException(nameof(graphics));
         _skip = skip ?? throw new ArgumentNullException(nameof(skip));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
@@ -316,7 +327,9 @@ public sealed partial class TextManager : ISurfaceListener
                fontSizes: rules?.FontSizes ?? FontSizeRule.Adjusted,
                drawsIntoSurfaces: rules?.DrawsIntoSurfaces ?? false,
                copiesGlyphCells: rules?.CopiesGlyphCells ?? false,
-               redrawKeepsRecords: rules?.RedrawKeepsRecords ?? false);
+               redraw: rules?.Redraw ?? TextRedrawStyle.CurrentMode,
+               recordsLineBreaks: rules?.RecordsLineBreaks ?? true,
+               rubyRecordsKeepMode: rules?.RubyRecordsKeepMode ?? false);
 
     /// <summary>Add a listener that hears what the text native does (<see cref="ITextListener"/>).</summary>
     public void Listen(ITextListener listener)

@@ -5,7 +5,7 @@ namespace Ome.Engine.Vm;
 // The text view (docs/engine-re.md, "The text view of 3.37C"): at a text wait the player pages back through the messages
 // shown before, in the window itself. The history holds which message is viewed (AdvTextHistory.StepView) and the game's
 // CALLBACK_TEXT draws it through ops 0x83 and 0x82. Every AGE build has it, but each SYS4 catalog turns the keys off
-// (REDRAWTEXTONKEY=0), and only 3.37C's scripts use op 0x84.
+// (REDRAWTEXTONKEY=0), and only scripts of the SYS3 builds use op 0x84.
 public sealed partial class VirtualMachine
 {
     private const string TextViewScript = "CALLBACK_TEXT.BIN";
@@ -100,7 +100,11 @@ public sealed partial class VirtualMachine
                 _textViewPolling = true;
                 try
                 {
-                    _waits.WaitForTextView(HasTextViewInput);
+                    _waits.WaitForTextView(() =>
+                    {
+                        _audio.PlayNextReplayedVoice();
+                        return HasTextViewInput();
+                    });
                 }
                 finally
                 {

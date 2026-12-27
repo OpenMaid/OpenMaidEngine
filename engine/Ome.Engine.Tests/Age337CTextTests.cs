@@ -4,6 +4,8 @@ using Ome.Engine.Natives;
 using Ome.Engine.Sys4;
 using Ome.Engine.Text;
 using Ome.Engine.Vm;
+using static Sys3TextPlayer;
+using Player = Sys3TextPlayer;
 
 /// <summary>
 /// The text of AGE 3.37C (docs/engine-re.md, "Text in 3.37C"): the SYS4 builds' layouts and records, whose glyphs are
@@ -19,67 +21,14 @@ public class Age337CTextTests
                       Handlers = 0x7b, EndHandler = 0x7c, Redraw = 0x82, Integer = 0x8a, Hotspot = 0x90, ArmHotspots = 0x94,
                       EffectOffset = 0x1a4;
     private const int Key = 0x00ff00, Red = 0xff0000, Blue = 0x0000ff, White = 0xffffff, Grey = 0x505050,
-                      Ground = 0x102030, Window = 0x304050;
+                      Window = 0x304050;
     private const int Width = 40, Height = 30;
-
-    // The layout every script here writes in: 30 by 22 pixels at (4, 6) of the screen, its text from its corner on.
-    private const int Layout = 1, LayoutSurface = 21, LayoutX = 4, LayoutY = 6;
 
     private static readonly OpcodeTable Table = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3288");
 
     private static Operand I(long value) => new(0, value);
     private static (int, Operand[]) Op(int op, params long[] values) => (op, values.Select(I).ToArray());
     private static (int, Operand[]) Text(int text) => (Show, [I(Layout), new Operand(2, text)]);
-
-    private static int At(Graphics graphics, int surface, int x, int y)
-    {
-        RgbaImage image = graphics.SurfacePixels(surface)!;
-        int at = (y * image.Width + x) * 4;
-        Assert.Equal(255, image.Pixels[at + 3]);
-        return image.Pixels[at] << 16 | image.Pixels[at + 1] << 8 | image.Pixels[at + 2];
-    }
-
-    /// <summary>A player at the text waits, whose clock moves only where a test moves it.</summary>
-    private sealed class Player : RecordingWaits, IInputAndWaits
-    {
-        public VirtualMachine Vm = null!;
-        public TextManager Text = null!;
-        public Graphics Graphics = null!;
-        public readonly FrameClock Time = new();
-        public Action<Player, Func<bool>>? AtWait;
-        public readonly List<string> Reveal = [];
-
-        public int Screen(int x, int y) => At(Graphics, 0, x, y);
-
-        /// <summary>The top left pixels of the first cells of a line of 4-pixel text on the screen.</summary>
-        public int[] Cells(int count = 3, int top = 0)
-            => Enumerable.Range(0, count).Select(n => Screen(LayoutX + n * 4, LayoutY + top)).ToArray();
-
-        /// <summary>Time passes, then a frame turn.</summary>
-        public void Turn(int milliseconds)
-        {
-            Time.Advance(milliseconds / 1000.0);
-            Text.UpdateWaitIndicators(Graphics.State);
-        }
-
-        public override void WaitForInput(Func<bool> serviceInputCallback)
-        {
-            Waits++;
-            AtWait?.Invoke(this, serviceInputCallback);
-        }
-
-        void IInputAndWaits.WaitForTextReveal(GfxState gfx, TextManager text)
-        {
-            string Shown() => string.Concat(Cells().Select(cell => cell == Ground ? '.' : '#'));
-            Reveal.Add(Shown());
-            while (text.ServiceReveal(gfx) != null)
-            {
-                Reveal.Add(Shown());
-                Time.Advance(0.011);
-            }
-            Reveal.Add(Shown());
-        }
-    }
 
     // The screen in the ground's colour, and the layout's surface in its window's.
     private static readonly (int, Operand[])[] Opening =
@@ -90,22 +39,7 @@ public class Age337CTextTests
     ];
 
     private static Player Play(Player player, string[] texts, params (int, Operand[])[] ops)
-    {
-        Script script = ScriptAssembler.Assemble(Table, "TEXT", [.. Opening, .. ops, (Exit, [])], texts);
-        SkipAndAuto skip = SkipAndAuto.WithSystemClock();
-        EngineRules rules = EngineBuilds.Age337C.Rules;
-        player.Graphics = new Graphics(HeadlessNativesTests.EmptyResources(), player.Time,
-                                       new Sys4LogicalCanvas(Width, Height), pictures: rules.Gfx.Pictures);
-        TextDevices devices = TestText.Glyphs(TestText.Square()) with { CoverageAlpha = rules.Text.GlyphCoverage };
-        player.Text = new TextManager(player.Graphics, skip, player.Time, devices, RubyLayoutRules.FixedOffsets,
-                                      fontSizes: rules.Text.FontSizes, copiesGlyphCells: rules.Text.CopiesGlyphCells,
-                                      redrawKeepsRecords: rules.Text.RedrawKeepsRecords);
-        player.Vm = new VirtualMachine(script, Table, player, build: EngineBuilds.Age337C, skipAndAuto: skip,
-                                       graphics: player.Graphics, text: player.Text);
-        player.Vm.Run();
-        Assert.Equal("exit", player.Vm.HaltReason);
-        return player;
-    }
+        => player.Play(EngineBuilds.Age337C, Table, Width, Height, [.. Opening, .. ops, (Exit, [])], texts);
 
     // Where the instruction after the opening and these stands.
     private static int Offset(params (int, Operand[])[] ops) => Opening.Concat(ops).Sum(op => 1 + 2 * op.Item2.Length);

@@ -83,9 +83,6 @@ it; git history keeps the record.
 
   No difference has been seen. Done when `display:AspectMode` and the display scale are modelled or shown
   unreachable.
-- **Op `0x82` flag 8 (voice replay) is not modelled.** Native replays a group's retained voice records under flag 8
-  (`engine-re.md`, "Op 0x82 redraw"); the port ignores the flag. No shipped site sets it: Kamidori's six CONFIG sites
-  pass flag 2. Done when a game that sets it is profiled and the replay matches native.
 - **The `0x90`-byte SYS4INI block.** Its meaning is unknown and no consumer is known (OMS spec §13). Revisit only if
   one appears.
 - **LZSS encoder parity (optional).** Port saves match native byte for byte except the LZSS-compressed bytes,

@@ -5,8 +5,8 @@ namespace Ome.Engine.Natives;
 
 // The blends and the other pixel work between picture surfaces (Graphics.PictureSurfaces.cs), by the build's
 // PictureSurfaceRules. AGE 0.87D refuses a rectangle that crosses its surface's edge and blends by a table; 3.37C cuts
-// the rectangles to the surfaces' clip rectangles and blends with its MMX workers, which round otherwise. Levels are of
-// 256; one outside 0 to 256 draws nothing.
+// the rectangles to the surfaces' clip rectangles and blends with its MMX workers, which round otherwise. 3.09H has those
+// workers, and refuses a colour blend as 0.87D does. Levels are of 256; one outside 0 to 256 draws nothing.
 public sealed partial class Graphics
 {
     /// <summary>Op 0x1e (0.87D's 0x417130, 3.37C's 0x435370): <paramref name="level"/> of a colour over the source's
@@ -21,15 +21,19 @@ public sealed partial class Graphics
     {
         if (level is < 0 or > PictureSurfaceOps.FullLevel) return null;
         if (BlendSlotRefusal("GrtoX", destination, source) is { } empty) return empty;
-        if (!_pictures!.ClipsBlends)
+        if (!_pictures!.KeepsToClips)
         {
             if ((BlendRectRefusal("転送元", source, x, y, width, height)
                  ?? BlendRectRefusal("転送先", destination, destinationX, destinationY, width, height)) is { } refusal)
                 return refusal;
             if (width <= 0 || height <= 0) return null;
             WritePictureSurface(source, destination, (from, to) =>
-                PictureSurfaceOps.BlendColour(from, to, x, y, width, height, destinationX, destinationY, level, rgb),
-                sameIsStable: false);
+            {
+                if (_pictures.MmxBlends)
+                    PictureSurfaceOps.BlendColourMmx(from, to, x, y, width, height, destinationX, destinationY, level, rgb);
+                else
+                    PictureSurfaceOps.BlendColour(from, to, x, y, width, height, destinationX, destinationY, level, rgb);
+            }, sameIsStable: false);
             return null;
         }
         // Native cuts the two rectangles without moving one by what it takes off the other, and then walks the
@@ -56,7 +60,7 @@ public sealed partial class Graphics
                                  int x, int y, int destinationWidth, int destinationHeight, int level)
     {
         if (level is < 0 or > PictureSurfaceOps.FullLevel) return null;
-        if (_pictures!.ClipsBlends && _pictureAlphas.TryGetValue(first, out RgbaImage? alpha))
+        if (_pictures!.MmxBlends && _pictureAlphas.TryGetValue(first, out RgbaImage? alpha))
             return BlendByPictureAlpha(alpha, first, second, destination, PictureEdges.Of(firstX, firstY, width, height),
                                        PictureEdges.Of(x, y, destinationWidth, destinationHeight),
                                        PictureSurfaceOps.FullLevel - level);
@@ -69,7 +73,7 @@ public sealed partial class Graphics
                                        int height, int x, int y, int destinationWidth, int destinationHeight, int level)
     {
         if (BlendSlotRefusal("GrtoT", destination, first, second) is { } empty) return empty;
-        if (_pictures!.ClipsBlends)
+        if (_pictures!.MmxBlends)
             return BlendThree(first, second, destination, PictureEdges.Of(firstX, firstY, width, height),
                               PictureEdges.Of(x, y, destinationWidth, destinationHeight), (from, two, to, cut) =>
                 PictureSurfaceOps.BlendTwoMmx(from, two, to, cut.FirstX, cut.FirstY, cut.SecondX, cut.SecondY, cut.Width,

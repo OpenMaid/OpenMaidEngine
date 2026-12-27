@@ -85,6 +85,8 @@ public sealed partial class Audio : IFastForwardListener
         // message_skip_queued_voice_id/arg, one per voice: the last voice started while fast-forward ran, played when it
         // ends.
         public readonly VoiceStart?[] HeldVoices = new VoiceStart?[MaxVoices];
+        // The voices of a message shown again that wait for the one before them (3.37C's ctx+0x66d40).
+        public readonly Queue<long> ReplayedVoices = new();
         // Each voice's delayed start (ops 0x2c0 and 0x2f5; voice_schedule_delayed_playback@0x488480).
         public readonly ScheduledVoice?[] ScheduledVoices = new ScheduledVoice?[MaxVoices];
         // The BGM object's retained state, which scene_context_init_reset zeroes (4.38D 0x40c7f4, 4.33G 0x40c438, 4.24J

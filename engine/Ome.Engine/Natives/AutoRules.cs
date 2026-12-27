@@ -16,11 +16,20 @@ namespace Ome.Engine.Natives;
 /// count) when the pending voice ends, and runs one below 101 ms as 100 ms (0x411d13), where 4.46E's arms
 /// AutoMessageTime0 alone. Op 0x72 and the Auto toggle arm no delay after a voice in either build (docs/engine-re.md,
 /// "神のラプソディ against 珊海王の円環, triaged").</param>
-public sealed record AutoRules(bool TimedDelaysFloorAt100 = false, bool PostVoicePitch = false)
+/// <param name="ZeroDelayEndsAtOnce">Whether an Auto time of 0 turns the page a millisecond later: AGE 3.09H's op 0x72
+/// (0x413b60), its Auto toggle (0x409800) and its poll hand the setting to a timer that takes 0 for 1. 3.37C's and every
+/// later build's run 0 as 100 ms (docs/engine-re.md, "Text in 3.09H").</param>
+public sealed record AutoRules(bool TimedDelaysFloorAt100 = false, bool PostVoicePitch = false,
+                               bool ZeroDelayEndsAtOnce = false)
 {
     /// <summary>The rules of every build before AGE 4.46E.</summary>
     public static AutoRules ZeroOnly { get; } = new();
 
     /// <summary>A timed delay as the build runs it.</summary>
-    public long TimedDelay(long delayMs) => TimedDelaysFloorAt100 && delayMs < 101 ? 100 : delayMs;
+    public long TimedDelay(long delayMs)
+        => TimedDelaysFloorAt100 && delayMs < 101 ? 100 : ZeroDelay(delayMs);
+
+    /// <summary>A delay of 0 as the build runs it, any other as it is. <see cref="Hosting.AdvAutoAdvanceTimer"/> makes 100
+    /// ms of a 0 that reaches it.</summary>
+    public long ZeroDelay(long delayMs) => ZeroDelayEndsAtOnce && delayMs == 0 ? 1 : delayMs;
 }

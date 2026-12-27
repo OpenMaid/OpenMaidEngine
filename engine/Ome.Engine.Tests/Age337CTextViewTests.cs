@@ -11,7 +11,7 @@ using Ome.Engine.Vm;
 public class Age337CTextViewTests
 {
     private const int Exit = 0x2, Return = 0x5, Add = 0x50, Show = 0x6e, Define = 0x70, Reset = 0x71, Wait = 0x72,
-                      Query = 0x83, Step = 0x84, Hotspot = 0x90, ArmHotspots = 0x94;
+                      Redraw = 0x82, Voice = 0xc4, Query = 0x83, Step = 0x84, Hotspot = 0x90, ArmHotspots = 0x94;
     private const int Click = 1 << 4, Newer = 1 << 1, Older = 1 << 3;
     private const int Direction = 100, Layout = 101, Record = 102, Runs = 103, OlderDone = 110, NewerDone = 111, Entered = 112;
 
@@ -68,14 +68,15 @@ public class Age337CTextViewTests
         }
     }
 
-    private static Player Play(Player player, bool redrawOnKey = true)
+    private static Player Play(Player player, bool redrawOnKey = true, Script? callback = null, AudioRig? sound = null)
     {
         (int, Operand[]) Text(int text) => (Show, [I(1), new Operand(2, text)]);
+        (int, Operand[])[] Voices(params int[] ids) => sound == null ? [] : [.. ids.Select(id => Op(Voice, I(id)))];
         List<(int, Operand[])> page =
         [
             Op(Define, I(1), I(300), I(60), I(0), I(0)),
-            Op(Reset, I(1)), Text(0), Op(Wait, I(1)),
-            Op(Reset, I(1)), Text(1), Op(Wait, I(1)),
+            Op(Reset, I(1)), .. Voices(5, 6), Text(0), Op(Wait, I(1)),
+            Op(Reset, I(1)), .. Voices(7), Text(1), Op(Wait, I(1)),
             Op(Reset, I(1)), Text(2),
         ];
         (int, Operand[])[] Controls(int older, int newer, int entered) =>
@@ -92,7 +93,8 @@ public class Age337CTextViewTests
             [.. page, .. Controls(first, second, third), .. olderControl, .. newerControl, Count(Entered), (Return, [])],
             ["one", "two", "three"]);
         player.Vm = new VirtualMachine(script, Table, player, new VmOptions(RedrawTextOnKey: redrawOnKey),
-                                       new Scripts(script, Callback), textHistory: player.History,
+                                       new Scripts(script, callback ?? Callback), textHistory: player.History,
+                                       skipAndAuto: sound?.Skip, audio: sound?.Audio, tick: sound?.Tick,
                                        build: EngineBuilds.Age337C);
         player.Vm.Run();
         Assert.Equal("exit", player.Vm.HaltReason);
@@ -125,6 +127,45 @@ public class Age337CTextViewTests
         Assert.Equal(["-1 two", "-1 one", "-1 one", "1 two"], player.Seen);
         Assert.Equal("0 three", player.Viewed);
         Assert.Equal(5, player.CallbackRuns);
+    }
+
+    [Fact]
+    public void AMessageShownAgainIsHeardAgainOneVoiceAfterAnother()
+    {
+        // The two games' callback: flags 0xa for a message from before, 9 for the newest one. Flag 8 is the voices'.
+        Script callback = ScriptAssembler.Assemble(Table, "CALLBACK_TEXT.BIN",
+            [Op(Query, G(Direction), G(Layout), G(Record)), Count(Runs),
+             Op(Redraw, G(Layout), G(Record), I(0xa), I(0xa0a07f), I(0xa0a07f)), (Exit, [])], []);
+        var sound = new AudioRig();
+        List<string> heard = [];
+        void Turn(Player player, int action, bool voiceEnds = false)
+        {
+            if (voiceEnds)
+            {
+                sound.Device.End(ClassicChannels.Voice);
+                sound.Advance(0);
+            }
+            player.Vm.HoldTriggers(action);
+        }
+        void Heard() => heard.Add(string.Join(' ', sound.Device.Voices.Select(voice => voice.Id)));
+
+        var player = new Player();
+        player.InView.Enqueue(it => { Heard(); Turn(it, Older); });                    // two, with 7
+        player.InView.Enqueue(it => { Heard(); Turn(it, 1 << 5); });                   // one: 5 plays and 6 waits
+        player.InView.Enqueue(it => { Heard(); Turn(it, 1 << 5, voiceEnds: true); });
+        player.InView.Enqueue(it => { Heard(); Turn(it, Older, voiceEnds: true); });   // stays on the first message
+        player.InView.Enqueue(it => { Heard(); Turn(it, Newer); });                    // 6 is dropped
+        player.InView.Enqueue(it => { Heard(); Turn(it, Newer, voiceEnds: true); });
+        Play(player.Do((it, serve) =>
+        {
+            it.Vm.TryRequestTextView(Older);
+            serve();
+        }), callback: callback, sound: sound);
+        Heard();
+
+        Assert.Equal(["5 6 7 7", "5 6 7 7 5", "5 6 7 7 5", "5 6 7 7 5 6", "5 6 7 7 5 6 5", "5 6 7 7 5 6 5 7",
+                      "5 6 7 7 5 6 5 7"], heard);
+        Assert.Equal("0 three", player.Viewed);
     }
 
     [Fact]

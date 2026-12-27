@@ -66,10 +66,13 @@ public sealed record SaveRules
     /// (<see cref="NativeNumberedSaveCodec.PictureLayout"/>, the games' SAVEVERSION 200). Its writer and its reader step over
     /// the floats and the pointers other than the integers'.
     /// </summary>
-    public static SaveRules PictureScene(string versionStamp)
+    /// <param name="keepsReadText">Whether the build keeps which messages were read in <c>RT.DAT</c>: 3.37C and every
+    /// build after it does, and 3.09H has neither the file nor the skip that goes by it.</param>
+    public static SaveRules PictureScene(string versionStamp, bool keepsReadText = true)
         => new(versionStamp, holdsScene: true)
         {
             NumberedSoundEffects = NativeNumberedSaveState.ClassicSoundEffectCount, ThumbnailBitsPerPixel = 24,
+            KeepsReadText = keepsReadText,
         };
 
     public string VersionStamp { get; }
@@ -77,6 +80,10 @@ public sealed record SaveRules
     /// <summary>Whether a save holds the scene it was made in beside the banks. Without it
     /// <see cref="NumberedGfxRecordSize"/> and <see cref="NumberedSoundEffects"/> are 0.</summary>
     public bool HoldsScene { get; }
+
+    /// <summary>Whether <c>RT.DAT</c> stands beside <c>SAVE.DAT</c> with the messages the player has read. It says
+    /// nothing for a build whose saves hold no scene, which has neither file.</summary>
+    public bool KeepsReadText { get; private init; } = true;
 
     /// <summary>The size of a retained object's record, 0 for a build whose saves hold none.</summary>
     public int NumberedGfxRecordSize { get; }

@@ -39,11 +39,11 @@ namespace Ome.Engine.Model;
 /// right one what message:RMouseEvent makes of it, and a press at any other time is lost. The SYS4 builds bind the
 /// buttons to actions and latch every click (docs/engine-re.md, "The waits of 0.87D").</param>
 /// <param name="CatchUpKeepsTime">Whether op 0xcf runs one step for each whole interval that has passed and keeps the
-/// rest for the next, so that its scripts move at the pace they ask for. AGE 0.87D's (<c>0x40f5a0</c>) runs the catch-up
-/// target as soon as the interval is passed by a millisecond, which on the port's frame clock would be always, and at
-/// twice the pace; every SYS4 build's runs the on-time target alone until a second interval has passed, which would
-/// slow this generation's 10 and 20 ms steps to the frames' rate (docs/engine-re.md, "Where the port differs from 0.87D
-/// on purpose").</param>
+/// rest for the next, so that its scripts move at the pace they ask for. AGE 0.87D's (<c>0x40f5a0</c>) and 3.09H's
+/// (<c>0x41a6c0</c>) run the catch-up target as soon as the interval is passed by a millisecond, which on the port's
+/// frame clock would be always, and at twice the pace; every SYS4 build's runs the on-time target alone until a second
+/// interval has passed, which would slow this generation's 10 and 20 ms steps to the frames' rate (docs/engine-re.md,
+/// "Where the port differs from 0.87D on purpose" and the same of AGE 3.09H).</param>
 /// <param name="ReadsWheel">Whether the window procedure reads the mouse wheel. AGE 3.37C's has no case for
 /// WM_MOUSEWHEEL, and its image names neither set:WheelKeyUp nor op 0x10d's delta: a turn does nothing there
 /// (docs/engine-re.md, "The text view of 3.37C").</param>

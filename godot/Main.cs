@@ -468,7 +468,7 @@ public partial class Main : Godot.Control
                  $"contracts={table.Count}");
         INativeDatStore? nativeSaveStore = null;
         Sys4RegIniStore? settingsStore = null;
-        var sharedProfile = new SharedProfile();
+        var sharedProfile = new SharedProfile { KeepsReadText = engineBuild.Rules.Saves.KeepsReadText };
         // A build whose saves are its global banks has no SAVE.DAT or RT.DAT: its scripts write a save of their own for
         // what the games after it keep there.
         bool keepsSharedProfile = engineBuild.Rules.Saves.HoldsScene;
@@ -743,7 +743,10 @@ public partial class Main : Godot.Control
             redrawRestartsPen: engineBuild.Rules.Text.RedrawRestartsPen,
             drawsIntoSurfaces: engineBuild.Rules.Text.DrawsIntoSurfaces,
             copiesGlyphCells: engineBuild.Rules.Text.CopiesGlyphCells,
-            redrawKeepsRecords: engineBuild.Rules.Text.RedrawKeepsRecords);
+            redraw: engineBuild.Rules.Text.Redraw,
+            recordsLineBreaks: engineBuild.Rules.Text.RecordsLineBreaks,
+            rubyRecordsKeepMode: engineBuild.Rules.Text.RubyRecordsKeepMode,
+            textVersion: _catalog.StartupSettings.AntiFontVersion);
         // The input and waits native (milestone 11) runs every wait the VM blocks in, over the natives above; the lifted
         // host keeps what is left (the cursor, the Auto delays' seed and the message settings' shutdown write).
         _waits = new InputAndWaits(skipAndAuto, _audio, tick, _graphics, _movies, _shell, _text, _clock, _locator,

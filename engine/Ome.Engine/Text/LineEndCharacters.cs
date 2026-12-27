@@ -17,6 +17,10 @@ public abstract class LineEndRule
     /// <c>81 42</c> and <c>81 76</c>.</summary>
     public static LineEndRule FixedThree { get; } = new Fixed();
 
+    /// <summary>The same three, and every single-byte character: 3.09H's line builder (0x43ccd0) asks for a lead byte
+    /// before it wraps, so a Latin word or a number goes on past the right bound.</summary>
+    public static LineEndRule FixedThreeAndSingleBytes { get; } = new FixedDoubleByte();
+
     /// <summary>The catalog trailer's <c>JUSTIFYCHAR</c> values and nothing else: 4.38D's builder calls
     /// text_is_justify_character@0x457950, which compares the glyph's bytes with each entry of a list
     /// engine_initialize@0x416c00 fills from those pairs. A catalog without the key keeps no character.</summary>
@@ -28,6 +32,11 @@ public abstract class LineEndRule
     private sealed class Fixed : LineEndRule
     {
         public override LineEndCharacters For(Sys4StartupSettings settings) => LineEndCharacters.FixedThree;
+    }
+
+    private sealed class FixedDoubleByte : LineEndRule
+    {
+        public override LineEndCharacters For(Sys4StartupSettings settings) => LineEndCharacters.FixedThreeAndSingleBytes;
     }
 
     private sealed class Catalog : LineEndRule
@@ -47,11 +56,17 @@ public abstract class LineEndRule
 public sealed class LineEndCharacters
 {
     private readonly HashSet<ushort> _codes;
+    private readonly bool _singleBytes;
 
-    private LineEndCharacters(IEnumerable<ushort> codes) => _codes = [.. codes];
+    private LineEndCharacters(IEnumerable<ushort> codes, bool singleBytes = false)
+        => (_codes, _singleBytes) = ([.. codes], singleBytes);
 
     /// <summary>、 。 and 」 (<see cref="LineEndRule.FixedThree"/>).</summary>
     public static LineEndCharacters FixedThree { get; } = new([0x8141, 0x8142, 0x8176]);
+
+    /// <summary>、 。 and 」, and every single-byte character
+    /// (<see cref="LineEndRule.FixedThreeAndSingleBytes"/>).</summary>
+    public static LineEndCharacters FixedThreeAndSingleBytes { get; } = new([0x8141, 0x8142, 0x8176], singleBytes: true);
 
     /// <summary>No character: every glyph that crosses the bound wraps.</summary>
     public static LineEndCharacters None { get; } = new([]);
@@ -82,5 +97,5 @@ public sealed class LineEndCharacters
     public IReadOnlyCollection<ushort> Codes => _codes;
 
     /// <summary>Whether a glyph with this CP932 code stays on the line it overflows.</summary>
-    public bool Contains(ushort cp932) => _codes.Contains(cp932);
+    public bool Contains(ushort cp932) => _singleBytes && cp932 < 0x100 || _codes.Contains(cp932);
 }

@@ -127,7 +127,8 @@ public static class RubyTextLayout
         bool history = false,
         GlyphCoverageAlpha coverageAlpha = GlyphCoverageAlpha.Sixteenths,
         GlyphRoom? dashJoin = null,
-        FontSizeRule fontSizes = FontSizeRule.Adjusted)
+        FontSizeRule fontSizes = FontSizeRule.Adjusted,
+        GlyphBackdrop? backdrop = null)
     {
         ArgumentNullException.ThrowIfNull(rasterizer);
         ArgumentNullException.ThrowIfNull(ruby);
@@ -157,13 +158,15 @@ public static class RubyTextLayout
                         + (history ? rules.HistoryTopOffset : rules.LiveTopOffset));
         if (style.RenderMode == 3 && rules.RaiseByEffectInMode3) y = checked(y - style.EffectOffsetY);
 
-        return DrawCells(destination, requests, masks, x, y, gap, style, rules, coverageAlpha, dashJoin);
+        return DrawCells(destination, requests, masks, x, y, gap, style, drawnMode: 0, rules, coverageAlpha, dashJoin,
+                         backdrop);
     }
 
     /// <summary>
     /// Draw ruby characters side by side from the cell at (<paramref name="x"/>, <paramref name="y"/>), as op 0x82's
-    /// text_redraw_retained_group@0x451530 (SYS4433 @0x4553c0) draws a retained ruby record at its rectangle: plain, in
-    /// the ruby font, with no gap.
+    /// text_redraw_retained_group@0x451530 (SYS4433 @0x4553c0) draws a retained ruby record at its rectangle: in the
+    /// ruby font and the style's render mode, which is 0 but in 3.09H (<see cref="TextRedrawStyle.RecordChanges"/>), with
+    /// no gap.
     /// </summary>
     public static IReadOnlyList<AdvRetainedGlyphRecord> DrawAt(
         RgbaImage? destination,
@@ -185,7 +188,7 @@ public static class RubyTextLayout
         IReadOnlyList<GlyphRasterRequest> requests = CreateRequests(
             rules.HalfWidthAwareSpacing ? ControlCharactersAsSpaces(ruby) : ruby, style, policy, antialias, fontSizes);
         GlyphMask[] masks = requests.Select(rasterizer.Rasterize).ToArray();
-        return DrawCells(destination, requests, masks, x, y, 0, style, rules, coverageAlpha, dashJoin);
+        return DrawCells(destination, requests, masks, x, y, 0, style, style.RenderMode, rules, coverageAlpha, dashJoin, null);
     }
 
     private static List<AdvRetainedGlyphRecord> DrawCells(
@@ -196,11 +199,13 @@ public static class RubyTextLayout
         int y,
         int gap,
         AdvTextStyle style,
+        int drawnMode,
         RubyLayoutRules rules,
         GlyphCoverageAlpha coverageAlpha,
-        GlyphRoom? dashJoin)
+        GlyphRoom? dashJoin,
+        GlyphBackdrop? backdrop)
     {
-        AdvTextStyle plain = style with { RenderMode = 0 };
+        AdvTextStyle plain = style with { RenderMode = drawnMode };
         var records = new List<AdvRetainedGlyphRecord>(requests.Count);
         int inkY = checked(y - rules.InkRaise);
         for (int index = 0; index < requests.Count; index++)
@@ -209,6 +214,8 @@ public static class RubyTextLayout
             int right = checked(x + mask.CellWidth);
             if (destination != null)
             {
+                backdrop?.Under(destination, x, inkY, CharacterCells.HalfCells(requests[index]),
+                                style.RubyFontSize > 0 ? style.RubyFontSize : DefaultSize);
                 AgeGlyphMaskCompositor.DrawGlyph(
                     destination, mask, x, inkY,
                     AgeGlyphMaskCompositor.CellTopToBaseline(mask, requests[index].PixelHeight), plain, coverageAlpha);

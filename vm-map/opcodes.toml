@@ -11299,7 +11299,7 @@ abi_source = "kelebek+decode-validated"
 name = "redraw-retained-text-group"
 category = "adv"
 summary = "(layout_slot)(record_index)(flags)(text_color)(effect_color) - clear and redraw an ordinary retained ADV text group into its original layout."
-details = "This is the ordinary-page redraw sibling of 0x1d1's History renderer, which draws in the current style. It releases the layout's objects, clears its surface and draws each retained record again at its own rectangle, ruby records included: each text record keeps its colors (or bit 1's) and pixel height and takes the manager's current face, weight and render mode, and a ruby record draws in the ruby font in mode 0. The builds before 4.33G keep each record's render mode instead and use the current colors (or bit 1's, until a record's color changes). It stops at the next group boundary, binds one object per record unless bit 2 is set, restores the font state, and leaves the live glyph vector and text cursor alone, so later text continues the page. Flag bit 0 crosses navigation-filtered records, bit 1 overrides both colors, bit 2 suppresses the binding, and bit 3 replays retained voice records. All six Kamidori calls are CONFIG setting handlers that run right after a change, so the page behind CONFIG shows it at once (not CONFIG return paths): 0x83 supplies layout_slot/record_index, flags is 2, text_color is white, and effect_color is the configured outline color. The port builds the per-record draws (AdvTextHistory.TryBuildRedrawBatch -> TextManager.RedrawGroup -> RetainedGlyphLayoutEngine.RenderRedraw) and binds its published glyphs again over the new pixels; bit 3's voice replay is not modelled. docs/engine-re.md, 'Op 0x82 redraw'."
+details = "This is the ordinary-page redraw sibling of 0x1d1's History renderer, which draws in the current style. It releases the layout's objects, clears its surface and draws each retained record again at its own rectangle, ruby records included: each text record keeps its colors (or bit 1's) and pixel height and takes the manager's current face, weight and render mode, and a ruby record draws in the ruby font in mode 0. The builds before 4.33G keep each record's render mode instead and use the current colors (or bit 1's, until a record's color changes). It stops at the next group boundary, binds one object per record unless bit 2 is set, restores the font state, and leaves the live glyph vector and text cursor alone, so later text continues the page. Flag bit 0 crosses navigation-filtered records, bit 1 overrides both colors, bit 2 suppresses the binding, and bit 3 replays retained voice records. All six Kamidori calls are CONFIG setting handlers that run right after a change, so the page behind CONFIG shows it at once (not CONFIG return paths): 0x83 supplies layout_slot/record_index, flags is 2, text_color is white, and effect_color is the configured outline color. The port builds the per-record draws (AdvTextHistory.TryBuildRedrawBatch -> TextManager.RedrawGroup -> RetainedGlyphLayoutEngine.RenderRedraw) and binds its published glyphs again over the new pixels. In the SYS3 builds that copy their text to the screen it draws over what the surface holds and copies each record's rectangle, and their CALLBACK_TEXT.BIN sets bit 3, so a message shown again in the text view is heard again: the first voice plays at once and the text view plays the others one after another (docs/engine-re.md, 'The text view of 3.37C' and 'Text in 3.09H'). docs/engine-re.md, 'Op 0x82 redraw'."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -13254,24 +13254,29 @@ argc = 2
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u0041B860"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-text-background-surface"
+category = "adv"
+summary = "(layout)(surface) - the surface that holds what stands behind a layout's text; 2 until it is set."
+details = "It indexes the layout table itself, so 0 is layout object 0, and an empty slot is left alone. Only the third text version (the catalog's ANTIFONTVERSION 3) reads it: each glyph, each record of op 0x82 and each picture of the wait indicator first gets its ground back from there, at the place it has on the screen (docs/engine-re.md, Text in 3.09H). It outlasts a loaded save. A SYS4 build shows its text with objects, and the port stops there with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "幻燐の姫将軍2 AGE.EXE Ghidra /pg2/3.09H, 戦女神2 AGE.EXE Ghidra /bg2/3.37C and the decoded script corpus", scope = "SYS3309 and SYS3288 handlers and all 2 sites", profile_ids = ["pg2", "bg2"], engine_revisions = ["SYS3309", "SYS3288"], confidence = "high", text = "The handler stores operand 2 at +8 of the layout object that ctx+0x13fd8+0x40c holds for operand 1; the layout's constructor (3.09H 0x443300) sets 2. The text drawers 0x4402e0, 0x441260 and 0x43cb60 and the indicator 0x43e330 copy from it with 0x428b80 while the text object's +0x540 is 3. 幻燐の姫将軍2 gives layout 1 surface 3 in ADVNOVELSYS and SYSTEM3; no script of 戦女神2 has the op." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "layout object, 0 to 9"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "surface"
 observed_types = ["imm"]
 access = ["read"]
 
@@ -13282,24 +13287,29 @@ argc = 2
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u0041B8A0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-text-target-surface"
+category = "adv"
+summary = "(layout)(surface) - the surface a layout's text is copied to as it shows; 0, the screen, until it is set."
+details = "It indexes the layout table itself, so 0 is layout object 0, and an empty slot is left alone. The timed reveal and op 0x82 copy each cell from the layout's own surface (layout + 20) there, at the layout's origin. A script writes a page into surface 2 or 14 that way, to blend it in whole. It outlasts a loaded save. A SYS4 build shows its text with objects, and the port stops there with a compatibility failure."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "幻燐の姫将軍2 AGE.EXE Ghidra /pg2/3.09H, 戦女神2 AGE.EXE Ghidra /bg2/3.37C and the decoded script corpus", scope = "SYS3309 and SYS3288 handlers and all 1,340 sites", profile_ids = ["pg2", "bg2"], engine_revisions = ["SYS3309", "SYS3288"], confidence = "high", text = "The handler stores operand 2 at +4 of the layout object that ctx+0x13fd8+0x40c holds for operand 1; the constructor (3.09H 0x443300) sets 0. The reveal 0x43d5d0 and the redraw 0x43d820 copy to it with 0x428b80. 幻燐の姫将軍2 passes 0 at 670 sites, 2 at 501, 14 at 167 and 3 at 2; no script of 戦女神2 has the op." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "layout object, 0 to 9"
 observed_types = ["imm"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "surface"
 observed_types = ["imm"]
 access = ["read"]
 

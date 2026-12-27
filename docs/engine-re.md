@@ -4940,7 +4940,8 @@ Read 2026-12-26. The text object at `ctx+0x13fd8` is the SYS4 builds': layouts, 
 ruby, the wrap, the reveal's timer, the text effects and the message settings. Most of it is 4.15D's code. There are no
 objects to show a glyph with, so what a SYS4 build binds this one copies. The port's side is `TextRules.CopiesGlyphCells`,
 `GlyphCoverageAlpha.OpaqueBlend` and `Natives/TextManager.Cells.cs`. The catalog says `ANTIFONTVERSION` 2 (text object
-`+0x540`); what versions 1 and 3 do otherwise is not modelled.
+`+0x540`). Version 3 is in "Text in 3.09H". Version 1, the registered default, is not modelled: it fills the layout's
+surface with a colour where the others leave it alone, and no game's catalog read so far asks for it.
 
 - **A layout's surface.** Op `0x70` (`0x43c730`) creates surface layout + 20 in the layout's size and gives it the green key
   colour. Op `0x71` (`0x43c840`) drops the cells and leaves the surface alone (version 1 fills it). A page's script then
@@ -4956,7 +4957,8 @@ objects to show a glyph with, so what a SYS4 build binds this one copies. The po
   text starts at the pen. 4.24J's starts at the effect's offsets.
 - **The reveal** (`0x439b90`) copies a cell from the layout's surface to the screen, without its key pixels.
 - **Op `0x82`** (`0x439cb0`) keeps the records' render modes and colours as 4.24J's does ("Op `0x82` redraw"). It draws each
-  record over what the surface holds and copies the record's rectangle to the screen, unless flag 4 is set.
+  record over what the surface holds and copies the record's rectangle to the screen, unless flag 4 is set. Flag 8 plays the
+  message's voices again ("The text view of 3.37C").
 - **The wait indicator** (op `0x73` `0x415b20`; `0x43ac00`) works in surface 33, twice as wide as one picture. Op `0x72`
   (`0x4158e0`) keeps what the indicator will cover in the left half. Each picture is laid over that in the right half and
   copied to the screen from there. The first one comes a whole period after the wait began. A late turn moves one picture
@@ -4992,6 +4994,10 @@ window has two arrows that run op `0x84` with -1 and 1 (290 sites).
 - **`CALLBACK_TEXT.BIN`** runs after each step, by its name. bg2's asks op `0x83` for the direction and the message (`0x43aea0`),
   draws the window again and calls op `0x82`, with the grey `0xa0a07f` for a message that is not the newest. Ops `0x83`, `0x1d0`
   and `0x1d1` start from the viewed group, not the newest.
+- **The voices.** It passes op `0x82` flag 8, so a message shown again is heard again. Ops `0x82` and `0x1d1` (3.09H has only the
+  first) empty a queue of voices (`ctx+0x66d40`; 3.09H `+0x6651c`). Under the flag they duck the BGM and play the first voice at once, with the variant it was
+  recorded with. The others go into the queue, from where the service below plays the next one, with variant 0 and no duck,
+  once the voice channel is silent. The replay marks no voice for Auto. The port ignored the flag before 2026-12-26.
 - **The service** (`adv_text_view_service_tick@0x408a50`, run-state `0x100000`) takes over from the wait, whose indicator stands
   still. A click on a control runs its callback; any other goes to the newest message and ends the view. Actions 3 and 1 step.
   The controls' hover callbacks run. Every other trigger is dropped, so the right button opens no menu there.
@@ -5095,6 +5101,129 @@ The five others were read beside 3.37C's.
 
 **The image** is `/pg2/3.09H/AGE.EXE`. `ghidra_port_names.py` carried 364 names and plates over from `/bg2/3.37C` and 13 more
 from `/maidinbunny/0.87D`.
+
+### 3.37C against 3.09H, triaged (2026-12-26)
+
+Every one of the report's 136 opcodes that differ and 141 with a minor difference has a disposition (`adding-a-game.md`,
+step 4), and so have its 20 differing, 8 minor and 16 unpaired helpers. The report marks every opcode, since the older
+compiler lays out all code otherwise and copies the small helpers in: that is what most of its lines say. The pairs behind
+the 207 opcodes that the scripts use were compared from both images. Addresses are 3.09H's, or `3.37C=3.09H`.
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| Surfaces | ops `0xa` to `0xd`, `0xf`, `0x11`, `0x13` to `0x15`, `0x1e` to `0x23`, `0x25`, `0x26`, `0x28`, `0x2a`, `0x32` to `0x34`, `0xb2`, `0xb3`; helpers `0x401540`=`0x401530`, `0x401640`, `0x403410`=`0x401c40`, `0x404b90`=`0x444740`, `0x406670`=`0x42b6c0`, `0x420b50`=`0x4224b0`, `0x4227b0`=`0x4248d0`, `0x423620`=`0x401c40`, `0x4237b0`=`0x42ab00`, `0x4249f0`=`0x427d40`, `0x425850`=`0x428b80`, `0x426210`=`0x429a90`, `0x42b210`=`0x42b820`, `0x436910`=`0x4392e0`, `0x44e150`=`0x44dd00` | real for the clip rectangles, built: `PictureSurfaceRules.KeepsToClips`, "Drawing in 3.09H". The rest is the same in practice |
+| Two picture ops the port had none for | ops `0x17`, `0x37` | the same code in both; no script of bg2 has them, and this game's do ("Drawing in 3.09H") |
+| Text and its records | ops `0x6e` to `0x73`, `0x75` to `0x7b`, `0x82`, `0x85`, `0x89`, `0x8a`, `0x8f`, `0x196` to `0x198`, `0x1a5`, `0x1c2`, `0x1c3`, `0x1c5`; helpers `0x439000`=`0x43c9c0` and the unpaired `0x43ca90` | real, built: seven members of `TextRules`, and the third text version, "Text in 3.09H" |
+| The text view | ops `0x83`, `0x84` | the same in practice ("The text view of 3.37C") |
+| The wheel | none (the window procedure) | real, built: `InputRules.ReadsWheel` |
+| Input | ops `0x86` to `0x88`, `0x8b`, `0x8c`, `0x90`, `0x93`, `0x94`, `0x97`, `0xcd`, `0xfa`, `0xfb`, `0xfe` to `0x104`, `0x106` to `0x10e`, `0x12c`, `0x12e`, `0x19b`, `0x19c`, `0x1b8`, `0x1b9`; helpers `0x442fa0`=`0x444ab0`, `0x443370`=`0x444740` | the same in practice, but for the joystick's directions ("Where the port differs from AGE 3.09H on purpose"). Ops `0x101`, `0x19b` and `0x19c` lack the field of `set:CoexistMesSkip`, which is 0 in both games |
+| Frames, waits and coroutines | ops `0x1` to `0x3`, `0x5`, `0x6`, `0x8`, `0x9`, `0x7c`, `0x7f`, `0xa0`, `0xae`, `0xc8`, `0xcc`, `0xce`, `0xd0`, `0xd3` to `0xd6`, `0xd8`, `0xd9`, `0x140`, `0x142`, `0x149`, `0x199`, `0x19a`; helpers `0x403420`=`0x401c50`, `0x407180`=`0x4047f0`, `0x407970`=`0x405000`, `0x445240`=`0x445e70` | the same in practice. Op `0x2` brings back the run-state it saved together with the bits `0x400c` of the present one |
+| Op `0xcf`'s catch-up | op `0xcf` (`0x419250`=`0x41a6c0`) | real, built: 0.87D's, `InputRules.CatchUpKeepsTime` |
+| The delays of Auto and the reveal | op `0x72`, and the Auto command (`0x409800`) | real, built: `AutoRules.ZeroDelayEndsAtOnce`. A time of 0 is over at once, where 3.37C makes it 100 ms |
+| No message is marked as read | op `0x72`, and `0x71` and `0x6e` | real, built: `SaveRules.KeepsReadText` ("Saves and settings in 3.09H") |
+| Memory, queues and marks | ops `0x50` to `0x61`, `0x63`, `0x64`, `0x6c`, `0x74`, `0x12d`, `0x12f`, `0x130`, `0x132` to `0x13d`, `0x13f`, `0x191` to `0x195`, `0x1a2` to `0x1a4`, `0x1a6` to `0x1aa`, `0x1bb`, `0x1c1`; helpers `0x4095c0`, `0x4096b0`=`0x41fab0`, `0x4386d0`=`0x43b020`, `0x4387f0`=`0x43b2d0`, `0x438890`=`0x43b3b0`, `0x438bb0`=`0x43ad50` and the unpaired `0x405500`, `0x406f50`, `0x4385f0` | the same in practice. A cell in memory is XORed with the key and not rotated, which nothing outside it sees. Op `0x13b` has no branch for flag 4; the scripts pass `0x10000` and `0x10001` only |
+| Sound | ops `0xb4` to `0xba`, `0xbf`, `0xc0`, `0xc2` to `0xc7`, `0x1ba`, `0x1bc`, `0x1bf`, `0x1c4`; helper `0x44fb30`=`0x44e730` | the same in practice. Op `0xc4` has no flags for the next voice, and op `0x1bf` only arms the duck's release: the ops that would set more, `0x1cf` and `0x1d5`, are not in this build |
+| The settings the scripts ask for | ops `0x131`, `0x141`, `0x1b5` to `0x1b7` | the same in practice |
+| Saves | ops `0x19d`, `0x19e`, `0x1a0`, `0x1a1`, `0x1ab` to `0x1ae`, `0x1af`, `0x1b0`, `0x1b1`; helpers `0x4054b0`, `0x4066a0`, `0x40b020`, `0x40b250`, `0x40c420`, `0x436d10`, `0x437160`, `0x4371a0`, `0x437210`, `0x437280`, `0x4372f0`, all unpaired | real for the read text, built. The unpaired helpers find the save folder set:SavePath names; this build's ops write `SAVE\` into the path themselves and make the folder when it is missing ("Saves and settings in 3.09H") |
+| The debug text | ops `0x1b2` to `0x1b4`, `0x1c8` | the same in practice: `wsprintf` in place of `StringCchPrintf` |
+| Opcodes no script of the game uses | ops `0x4`, `0x7`, `0xe`, `0x10`, `0x12`, `0x16`, `0x24`, `0x27`, `0x2b` to `0x31`, `0x35`, `0x36`, `0x62`, `0x65` to `0x6b`, `0x6d`, `0x7d`, `0x7e`, `0x80`, `0x81`, `0x8d`, `0x8e`, `0x91`, `0x92`, `0x95`, `0x96`, `0xaa` to `0xad`, `0xaf` to `0xb1`, `0xbb` to `0xbe`, `0xc1`, `0xc9` to `0xcb`, `0xd1`, `0xd2`, `0xd7`, `0xfc`, `0xfd`, `0x105`, `0x13e`, `0x143` to `0x148`, `0x190`, `0x19f`, `0x1bd`, `0x1be`, `0x1c6`, `0x1c7` | not modelled as 3.09H's: a script that ran one would get what the port has for 3.37C, or stop where it has nothing |
+
+### Drawing in 3.09H
+
+Read 2026-12-26. It is 3.37C's ("Drawing in 3.37C"): a hundred surfaces, the same transitions and MMX blends (the graphics
+object's table is `0x46f684` over `0x46f3d0`). What follows differs, or the port had not needed before.
+
+- **The clip rectangles.** A plain copy is cut to both surfaces' clip rectangles (`0x450640`, `0x433060`), and three-surface
+  blends are cut together (`0x42d130`), as in 3.37C. A stretched copy (op `0xb`) and a colour blend (op `0x1e`, `0x430300`) are
+  not cut: one that crosses an edge of its surface is refused with a trace. A fill (op `0x20`, `0x429a90`) is cut to the whole
+  surface and not to its clip rectangle.
+- **Op `0x17`** (surface, direction; `0x429670`) mirrors a whole surface in place: left to right for 1, upside down for
+  anything else. Its alpha goes with it. Surface 0x20 holds the copy meanwhile and is released. A slot that is out of range
+  or empty leaves a trace. It does not mark the surface as written. BTL, BTL2 and DRAWLVUP use it (five sites).
+- **Op `0x37`** (source, destination, a rectangle of each, shift; `0x437f10`, `0x438da0`) blurs along the rows. A pixel is the
+  sum of 2^*shift* samples of the source: at -n, -n+2 and so on to 0, then at +4, +6 to +n, with n = 2^*shift*. The one at +2 is
+  left out. A sample before the rectangle takes the row's first pixel, and one behind the row's end takes the last pixel of
+  the surface's row. The sum is divided by 2^*shift*, and what a channel loses by that is carried into the next pixel, through
+  the whole rectangle. It refuses an empty slot, the same surface twice, a shift of 0 and a rectangle that crosses an edge.
+  With a shift of 1 its loop never ends. BTL uses it once, over the whole screen with a shift of 4.
+
+### Text in 3.09H
+
+Read 2026-12-26. The text object and most of its code are 3.37C's ("Text in 3.37C"). The port's side is the build's `TextRules`
+and `Text/GlyphBackdrop.cs`.
+
+- **Records.** A line break and a wrap leave no record (`0x43e1b0`), where every build from 3.37C on writes an empty one with
+  flag 8. A ruby character's record holds the render mode of the text it stands over (`0x43e730`), not 0.
+  (`RecordsLineBreaks`, `RubyRecordsKeepMode`.) The port's presented text finds the breaks by the rows the records stand on.
+- **The wrap** (`0x43ccd0`) never breaks before a single-byte character, beside the three characters that every build before
+  AGE Extend lets stand over the edge. (`LineEndRule.FixedThreeAndSingleBytes`.) Text that leaves its layout at the bottom ends
+  the run with a trace.
+- **Ruby** (`0x43d2b0`) is not raised by the render mode. (`RubyRule.FixedOffsetsUnraised`.)
+- **Sizes.** Ops `0x75` and `0x197` add a pixel to a size that is a multiple of ten, as 4.15D's does. (`FontSizeRule.TensGainOne`.)
+- **Op `0x8a`** (`0x414d20`) draws a negative number without its sign. (`SignedNumbers`.)
+- **Op `0x82`** (`0x43d820`) starts from the current colours, render mode and size, or from flag 2's colours. A record's effect
+  colour is taken where it differs from the record's before it (from the current one before the first), with flag 2 and
+  without. Its text colour and its render mode are taken so under flag 2 only. A ruby record is drawn in the ruby font
+  with the mode in force. (`TextRedrawStyle.RecordChanges`.) Flag 8 is 3.37C's.
+- **The third text version.** The catalog says `ANTIFONTVERSION` 3, where bg2's says 2. In version 3 the script names the surface
+  that stands behind a layout's text (op `0x1c2`, layout `+8`, 2 by default) and the one that the text goes to (op `0x1c3`,
+  layout `+4`, 0, the screen, by default). Before a glyph is drawn, the background comes back into its cell of the layout's
+  surface: a plain copy (`0x428b80`) from the glyph's place on the screen, as wide as the text's bytes and as high as two of them,
+  in half widths of the font (`0x4402e0`, `0x441260`, `0x43cb60`). So a glyph also takes the shadow that the one before it cast
+  into its cell, and text can be drawn again without the window's picture. The wait indicator (`0x43e330`) stands on that
+  background too, where version 2 keeps the screen in surface 33.
+- **Mode 3** of the effects draws like mode 1 (`0x441380`). No script sets it: op `0x78` has two sites, both with 1.
+- **The glyph cache** knows a glyph by the font's height and the character, not by its face ("Where the port differs from AGE 3.09H
+  on purpose").
+- **Op `0x1c5`** (text, *a*, *b*, limit; `0x415df0`) gives the text of a message: the records from *b* on, up to where the next message
+  starts (`0x43dfc0`), cut to limit × 2 bytes. A longer one loses six bytes more for the `…` behind it. SAVE names a save by it.
+
+### Auto, input and sound in 3.09H
+
+- **Auto** (`0x409800`). Turning it on always turns the message skip off and never ends the wait that is on. Its timer runs
+  while the text view's direction is not 0, which only a game loaded inside the view could show; the port holds it as 3.37C
+  does.
+- **The wheel** (`0x451360`). At a text wait, in a reveal and in the text view a turn up raises action 3 and a turn down action
+  1: a turn pages the text view. At any other time it goes to the delta that op `0x10d` reads (`ctx+0x1c34`). 3.37C has none of
+  this.
+- **Keys.** The text view's keys have no setting (3.37C's set:ReDrawTextOnKey). F1 saves the picture, and ESC opens the
+  終了 dialog. In full screen Alt shows the menu bar.
+- **Op `0x1c0`** (resource id; `0x419930`) plays a movie over the whole screen, and the script waits until it is over. The movie
+  object is a DirectShow multimedia stream (`0x445010`, `0x445420`), opened by the file's name, at the music's volume (sound:Music
+  and the music's level). While run-state bit `0x2000` is on, the tick (`0x40ae70`) copies the movie's picture from surface 2 to the
+  screen, stretched, turn after turn. A held action 4 (the left button) ends it at any time: there is no flag that forbids it, as
+  4.x's op `0x20f` has. The last picture stays on the screen. `SC000` has the one site, the opening movie `OP.MPG`
+  (800x600, 30 frames a second). Op `0x1c6` is the same with one more argument, and no script uses it.
+
+### Saves and settings in 3.09H
+
+Read 2026-12-26, and checked against the saves and the `SYS3REG.INI` that native wrote.
+
+- **A numbered save** is 3.37C's, of layout 2, with the stamp `309H` (written by `0x407310`, read by `0x407e40`). Op `0xae` writes the
+  first save version 2 only with a second of 0.
+- **No RT.DAT.** Nothing says which messages were read, so there is no read skip either, in the settings, in the menu or on op
+  `0x72`.
+- **`SYS3REG.INI`** has 3.37C's keys and order without message:ReadTextSkip and display:UseIVideoWindow (defaults `0x4474f0`,
+  loader `0x449090`).
+
+### The menu bar and the dialogs of 3.09H
+
+`/pg2/3.09H/AGERC.DLL` (dated 2003-11-27, 94,208 bytes) has 3.37C's three exports, and its menus and dialogs are 3.37C's byte for
+byte. The prune (`0x10002180`), the refresh (`0x100022d0`), the commands (`0x10002720`), 設定 (`0x100058b0`) and its OK (`0x10005090`) are
+3.37C's code, so the build has 3.37C's `ShellRules`. One thing differs: ﾊﾞｰｼﾞｮﾝ情報 (`0x10001340`) shows set:GameVersion, as 4.15D's
+does, which the engine sets from the `DisplayVersion` of the installer that the catalog's `VERREGPOS` names (`0x44a7e0`).
+
+### Where the port differs from AGE 3.09H on purpose
+
+"Read" means the original's side is from its code alone. The rows of 3.37C's table above hold here too, but for the two about
+rectangles that cross an edge (ops `0xb` and `0x1e`), which 3.09H refuses as the port does.
+
+| What | The original | The port | Why |
+|---|---|---|---|
+| A sequence that falls behind (op `0xcf`) | Runs one step more than the whole intervals that have passed as soon as one is passed by a millisecond, and starts counting again (read) | Runs one step for each whole interval and keeps the rest for the next | The port asks once a frame, where the original asks many times in an interval. Its rule would move the maps at up to twice their pace there. 0.87D's row is the same |
+| A joystick held up or down | Raises action 0 or 2 again at every poll (`0x444ab0`, read) | Raises it once each time the stick goes that way, as 3.37C does | Holding the stick would run through a menu faster than anyone can follow |
+| Two faces of one size | The cache of drawn glyphs does not tell faces apart, so a character drawn before in one face comes back in it when the script has set the other (`0x4402e0`, read) | Draws each character in the face that was set | It depends on what was drawn before, and it is an oversight |
+| Op `0x37` with a shift of 1 | Its loop never ends, and the game hangs (read) | Draws nothing and warns | No script passes it, and a hang helps nobody |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 
@@ -9792,7 +9921,7 @@ the configured outline color.
 `@0x41cef0` -> `@0x4553c0`, decoded below.
 
 The steps are 4.33G's. **4.24J's, 4.24N's, 4.15D's (`0x446260`) and 3.37C's (`0x439cb0`) differ in three points**, read
-2026-12-26 (`TextRules.RedrawKeepsRecords`). No game that ships one of the SYS4 three runs the op.
+2026-12-26 (`TextRedrawStyle.RecordMode`). No game that ships one of the SYS4 three runs the op.
 
 - A record is drawn in the render mode it was recorded in (`+0x20`), a ruby record's being 0.
 - It is drawn in the manager's current colours, or in flag 2's. Only under flag 2 is a record's colour compared with the
@@ -9809,7 +9938,7 @@ The rest as 4.33G has it:
    - a navigation-filtered record (`+0x28` bit 1) ends the walk unless flag 1 is set;
    - the next group start (`+0x70` bit 0) ends it;
    - metadata records (`0x20000000`) are skipped;
-   - voice records (`0x40000000`) are replayed only under flag 8.
+   - voice records (`0x40000000`) are replayed only under flag 8 ("The text view of 3.37C"), which no SYS4 game's script sets.
 4. For each text record:
    - It restores the record's text and effect colors (`+0x14`/`+0x18`, unless flag 2), the unidentified `+0x1c`
      (into manager `+0x558`) and the pixel height (`+0x24`). Face, weight and effect offset stay the manager's current
@@ -9841,7 +9970,7 @@ The rest as 4.33G has it:
 
 - `AdvTextHistory.TryBuildRedrawBatch` walks the group as native does and gives each record its draw style: the
   current `AdvTextStyle` with the record's colors (or flag 2's) and pixel height, and mode 0 for ruby; under
-  `RedrawKeepsRecords`, the older rule's colours and the record's own mode.
+  `TextRedrawStyle.RecordMode`, the older rule's colours and the record's own mode.
 - The text native's `RedrawGroup` (`engine/Ome.Engine/Natives/TextManager.Presentation.cs`) receives it and draws
   every record at its rectangle into a cleared layout surface (`RetainedGlyphLayoutEngine.RenderRedraw`; ruby through
   `RubyTextLayout.DrawAt`).
@@ -9853,7 +9982,8 @@ The rest as 4.33G has it:
   glyphs, so it binds the published glyphs again (`RepublishEach`). Until 2026-11-26 every redraw did that, which
   covers the same cells but binds an object per glyph: La DEA's save from CONFIG held 30 text objects to native's 7
   (`TextRedrawOpsTests.ARedrawBindsOneObjectPerRecordAndWritesItsRightAndBottomBack`).
-- Flag 8's voice replay is not modelled (`docs/backlog.md`).
+- Under flag 8 the group's voices play again (`AdvTextHistory.GroupVoices`, `Audio.ReplayVoices`), as 3.37C and 3.09H do it. The
+  builds with three voices were not read for this.
 - It is not a History presentation, which History's exit would erase.
 
 The port used to lay the whole group out again as one reflowed string through the History path. On return from

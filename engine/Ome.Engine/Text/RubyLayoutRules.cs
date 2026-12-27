@@ -15,6 +15,10 @@ public abstract class RubyRule
     /// text_history_render_records@0x4526c0.</summary>
     public static RubyRule FixedOffsets { get; } = new Fixed();
 
+    /// <summary><see cref="FixedOffsets"/> without the raise of a mode-3 effect, which 3.09H's drawer (0x43d2b0) does not
+    /// know.</summary>
+    public static RubyRule FixedOffsetsUnraised { get; } = new Fixed(raises: false);
+
     /// <summary>Offsets chosen by <c>message:RubyShiftMode</c> and <c>set:DrawMode</c>: 4.33G's
     /// adv_text_draw_ruby_over_row_sys4433@0x4590d0 and its History renderer @0x456490.</summary>
     public static RubyRule ShiftModes { get; } = new ShiftMode();
@@ -38,9 +42,10 @@ public abstract class RubyRule
         return For(rubyShiftMode ?? settings.RubyShiftMode, settings.DrawMode);
     }
 
-    private sealed class Fixed : RubyRule
+    private sealed class Fixed(bool raises = true) : RubyRule
     {
-        public override RubyLayoutRules For(int rubyShiftMode, int drawMode) => RubyLayoutRules.FixedOffsets;
+        public override RubyLayoutRules For(int rubyShiftMode, int drawMode)
+            => RubyLayoutRules.FixedOffsets with { RaiseByEffectInMode3 = raises };
     }
 
     private sealed class ShiftMode(bool raisesByTopPadding = false) : RubyRule

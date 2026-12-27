@@ -82,6 +82,11 @@ public sealed class Sys4StartupSettings
     /// at the settings' registered 0, 0, and the port reads such a value as 0. 創刻のアテリアル's catalog sets 1.</summary>
     public bool SaveWindowPosition => ReadInt("SAVEWINPOS", 0) == 1;
 
+    /// <summary>ANTIFONTVERSION (set:AntiFontVersion, registered default 1): how the SYS3 builds that copy their text to
+    /// the screen treat what stands behind it (docs/engine-re.md, "Text in 3.09H"). 戦女神2's catalog sets 2 and
+    /// 幻燐の姫将軍2's 3. The SYS4 catalogs set 3, and no SYS4 build's drawing by objects was seen to read it.</summary>
+    public int AntiFontVersion => ReadInt("ANTIFONTVERSION", 1);
+
     /// <summary>NOSETMUSIC (set:NoSetMusic, registered default 0). Nonzero gives AGERC's 設定 dialog the ｻｳﾝﾄﾞ page
     /// without sound:Music's radio buttons (dialog 102 instead of 101); Himegari's 3 also starts sound:Music at 2
     /// (<see cref="Persistence.Sys4RegIniStore.ForPath"/>). Missing or non-numeric means 0.</summary>

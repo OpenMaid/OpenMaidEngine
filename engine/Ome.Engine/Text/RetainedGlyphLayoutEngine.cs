@@ -10,6 +10,7 @@ namespace Ome.Engine.Text;
 /// <param name="RowShiftsX">Pixels each row starts right of where it would (<paramref name="CursorX"/> for the first,
 /// <paramref name="LineOriginX"/> for the rest), by row; a row past the list's end is not shifted. Presented text an
 /// entry aligns sets it (localization spec §7.2).</param>
+/// <param name="Backdrop">What puts back the ground of each cell before its glyph is drawn, or null.</param>
 public readonly record struct GlyphTextLayoutOptions(
     int CursorX,
     int CursorY,
@@ -20,7 +21,8 @@ public readonly record struct GlyphTextLayoutOptions(
     AdvTextStyle Style,
     IReadOnlyList<int>? LineBreaksBefore = null,
     AspectFontRealization? FontRealization = null,
-    IReadOnlyList<int>? RowShiftsX = null);
+    IReadOnlyList<int>? RowShiftsX = null,
+    GlyphBackdrop? Backdrop = null);
 
 /// <summary>The room a glyph takes in a layout: how far it moves the pen, and the width of the cell its record keeps
 /// (<see cref="RetainedGlyphLayoutEngine.Room"/>).</summary>
@@ -240,6 +242,8 @@ public sealed class RetainedGlyphLayoutEngine
                 int shiftX = shiftByEffect ? options.Style.EffectOffsetX : 0;
                 int glyphX = checked(drawX + shiftX);
                 int glyphY = checked((shiftByEffect ? cursorY + options.Style.EffectOffsetY : cursorY) - raise);
+                options.Backdrop?.Under(destination, cursorX, cursorY, CharacterCells.HalfCells(request), fontSize,
+                                        request.WidthPercent);
                 AgeGlyphMaskCompositor.DrawGlyph(
                     destination, mask, glyphX, glyphY,
                     AgeGlyphMaskCompositor.CellTopToBaseline(mask, request.PixelHeight), options.Style, _coverageAlpha);
@@ -298,7 +302,8 @@ public sealed class RetainedGlyphLayoutEngine
         AdvTextStyle style,
         GlyphRasterPolicy policy,
         bool antialias,
-        RubyLayoutRules rules)
+        RubyLayoutRules rules,
+        GlyphBackdrop? backdrop = null)
     {
         ArgumentNullException.ThrowIfNull(rows);
         var glyphs = new List<AdvRubyGlyph>();
@@ -307,7 +312,8 @@ public sealed class RetainedGlyphLayoutEngine
         {
             AdvTextRow row = rows[index];
             IReadOnlyList<AdvRetainedGlyphRecord> records = RenderRubyOver(
-                destination, row.Left, row.Top, row.Right - row.Left, shares[index], style, policy, antialias, rules);
+                destination, row.Left, row.Top, row.Right - row.Left, shares[index], style, policy, antialias, rules,
+                backdrop: backdrop);
             int at = 0;
             foreach (System.Text.Rune rune in shares[index].EnumerateRunes())
             {
@@ -330,10 +336,11 @@ public sealed class RetainedGlyphLayoutEngine
         GlyphRasterPolicy policy,
         bool antialias,
         RubyLayoutRules rules,
-        bool history = false)
+        bool history = false,
+        GlyphBackdrop? backdrop = null)
         => RubyTextLayout.Draw(
             destination, _rasterizer, baseLeft, baseTop, baseWidth, ruby, style, policy, antialias, rules, history,
-            _coverageAlpha, DashJoin(destination, style, policy, antialias), _fontSizes);
+            _coverageAlpha, DashJoin(destination, style, policy, antialias), _fontSizes, backdrop);
 
     /// <summary>Draw ruby characters from the cell at (<paramref name="x"/>, <paramref name="y"/>)
     /// (<see cref="RubyTextLayout.DrawAt"/>) with this engine's rasterizer.</summary>
@@ -363,7 +370,8 @@ public sealed class RetainedGlyphLayoutEngine
     /// (4.45D @0x463b40): a text record's pen moves as its glyphs are laid out, a ruby record's by the ruby size for a
     /// double-byte character and half of it for a single byte (<c>+0x355d8</c>), and a record with no text keeps its
     /// left. With <paramref name="restartsPen"/>, a text record in aspect mode 0 draws each character at its left plus
-    /// the extent of the character before it (<c>TextRules.RedrawRestartsPen</c>).
+    /// the extent of the character before it (<c>TextRules.RedrawRestartsPen</c>). <paramref name="backdrop"/> comes back
+    /// under a record's whole text before any of it is drawn.
     /// </summary>
     public IReadOnlyList<(AdvRetainedGlyphRecord Cell, bool IsRuby)> RenderRedraw(
         RgbaImage destination,
@@ -373,7 +381,8 @@ public sealed class RetainedGlyphLayoutEngine
         RubyLayoutRules rules,
         AspectFontRealization? fontRealization = null,
         IList<int>? penRights = null,
-        bool restartsPen = false)
+        bool restartsPen = false,
+        GlyphBackdrop? backdrop = null)
     {
         ArgumentNullException.ThrowIfNull(records);
         var cells = new List<(AdvRetainedGlyphRecord, bool)>();
@@ -384,6 +393,8 @@ public sealed class RetainedGlyphLayoutEngine
                 penRights?.Add(record.Rect.Left);
                 continue;
             }
+            backdrop?.Under(destination, record.Rect.Left, record.Rect.Top, CharacterCells.HalfCells(record.Text),
+                            record.Style.PrimaryFontSize);
             if (record.IsRuby)
             {
                 foreach (AdvRetainedGlyphRecord cell in RenderRubyAt(

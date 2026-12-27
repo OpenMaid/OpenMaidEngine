@@ -25,7 +25,7 @@ public sealed partial class TextManager
     // A layout's retained glyphs, which AGE 4.48I's publishers move by their row's offset (op 0x303).
     private RetainedAdvTextLayoutPresentation NewRetainedLayout(AdvTextLayoutPresentationBinding binding)
         => _copiesGlyphCells
-            ? new(binding, placement => CopyGlyphCell(binding.SourceSurfaceSlot, placement))
+            ? new(binding, placement => CopyGlyphCell(binding.LayoutSlot, binding.SourceSurfaceSlot, placement))
             : new(binding) { RowAlignment = () => History.GetRowAlignment(binding.LayoutSlot) };
 
     // Whether the layout's glyphs have somewhere to be published: objects of theirs, or the screen's own pixels.
@@ -217,11 +217,12 @@ public sealed partial class TextManager
             ? LayoutSourceText(binding, run, out sourceGlyphs, out sourceExtent)
             : null;
 
+        GlyphBackdrop? backdrop = Backdrop(binding.LayoutSlot);
         GlyphTextLayoutOptions LayoutOptions(int right, bool wrapRows, IReadOnlyList<int>? lineBreaks,
                                              IReadOnlyList<int>? rowShifts)
             => new(run.Layout.CursorX, run.Layout.CursorY, binding.ResetCursorX, right,
                    history ? int.MaxValue : run.Layout.Bottom, WrapHorizontally: wrapRows, style, lineBreaks, realization,
-                   RowShiftsX: rowShifts);
+                   RowShiftsX: rowShifts, backdrop);
 
         PresentedRunPlacement? placement = null;
         if (run.Presented is { } presented && recordedLineBreaks == null)
@@ -276,7 +277,7 @@ public sealed partial class TextManager
         {
             ruby = text.Layout.RenderRuby(
                 updated, run.Text, rendered.Rows, run.Ruby, run.Style,
-                text.Policy, _textAntialias, LiveRubyRules);
+                text.Policy, _textAntialias, LiveRubyRules, backdrop);
             // AGE's drawing order (OrderedGlyphs): each row's base glyphs, then that row's ruby.
             for (int row = 0; row < rendered.Rows.Count; row++)
             {
@@ -854,7 +855,7 @@ public sealed partial class TextManager
         AdvTextRedrawBatch batch, IReadOnlyList<int> penRights)
     {
         // 4.24J and before it bind the rectangle the record was drawn with and write nothing back.
-        if (_redrawKeepsRecords)
+        if (_redraw != TextRedrawStyle.CurrentMode)
             return batch.Records.Select(record =>
                 (new AdvRetainedGlyphRecord(record.IsRuby ? 1 : 0, record.Rect.Left, record.Rect.Top, record.Rect.Right,
                                             record.Rect.Bottom), default(GlyphPublication), (int?)null)).ToList();
@@ -908,7 +909,8 @@ public sealed partial class TextManager
             destination,
             new GlyphTextLayoutOptions(
                 first.Rect.Left, first.Rect.Top, binding.ResetCursorX, int.MaxValue, batch.Layout.Bottom,
-                WrapHorizontally: false, style, plan.BreaksBefore, text.Realization),
+                WrapHorizontally: false, style, plan.BreaksBefore, text.Realization,
+                Backdrop: Backdrop(binding.LayoutSlot)),
             plan.Glyphs);
         return drawn.Records.Select(record => (record, false)).ToArray();
     }

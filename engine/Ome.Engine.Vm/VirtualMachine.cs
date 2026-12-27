@@ -5,6 +5,7 @@ using Ome.Engine.Modding;
 using Ome.Engine.Natives;
 using Ome.Engine.Persistence;
 using Ome.Engine.Sys4;
+using Ome.Engine.Text;
 using System.Text;
 namespace Ome.Engine.Vm;
 
@@ -900,13 +901,16 @@ public sealed partial class VirtualMachine
     {
         int width = Math.Max(0, fieldWidth);
         var field = new char[Math.Max(1, width)];
-        bool signed = value < 0
-            || (value > 0 && (flags & 0x08) != 0)
-            || (value == 0 && (flags & 0x30) != 0);
+        // 3.09H's (0x414d20) has no sign: C's remainder of a negative value is negative, and goes below '0'.
+        bool hasSign = _rules.Text.SignedNumbers;
+        bool signed = hasSign
+            && (value < 0
+                || (value > 0 && (flags & 0x08) != 0)
+                || (value == 0 && (flags & 0x30) != 0));
         char sign = value < 0 || (value == 0 && (flags & 0x10) == 0 && (flags & 0x20) != 0) ? '-' : '+';
         int digitSlots = width - (signed ? 1 : 0);
         int first = 0;
-        long magnitude = value < 0 ? -(long)value : value;
+        long magnitude = value < 0 && hasSign ? -(long)value : value;
 
         for (int pos = digitSlots - 1; pos >= 0; pos--)
         {
@@ -925,12 +929,9 @@ public sealed partial class VirtualMachine
         while (length < field.Length && field[length] != '\0') length++;
         string text = new(field, first, length - first);
 
-        // Native uses the primary LOGFONT cell height as a fixed-width advance, halved for ASCII.
-        // Odd heights (and the engine's 32/33-pixel special cases) are rounded down on font rebuild.
-        int fontSize = _text.Style.PrimaryFontSize > 0 ? _text.Style.PrimaryFontSize : 24;
-        int cellAdvance = fontSize == 33 ? 31
-            : fontSize == 32 || (fontSize & 1) != 0 ? fontSize - 1
-            : fontSize;
+        // Native uses the primary LOGFONT's height as a fixed-width advance, halved for ASCII (4.33G's
+        // text_format_integer_for_draw@0x407260, 3.09H's 0x414d20 and 3.37C's 0x416470 read it from the text manager).
+        int cellAdvance = _rules.Text.FontSizes.PixelHeight(_text.Style.PrimaryFontSize);
         if ((flags & 0x04) == 0)
         {
             int divisor = (flags & 0x10000) != 0 ? 2 : 1;

@@ -7,7 +7,7 @@ public enum PictureTransitionSteps
     /// operand's interval from the picture before. No input ends one, and the triggers that arrive stay latched.</summary>
     Sixteenths,
 
-    /// <summary>AGE 3.37C (0x42b210): a fade runs over 256 levels. An interval of up to 64 ms is a sixteenth's, as in
+    /// <summary>AGE 3.37C (0x42b210), and 3.09H likewise: a fade runs over 256 levels. An interval of up to 64 ms is a sixteenth's, as in
     /// 0.87D; a longer one is divided by sixteen and each level is drawn. The levels fall due on a grid from the start,
     /// the latched triggers are dropped as a transition begins, and system:EffectSkipOnClick lets a click end it.</summary>
     Fine,
@@ -20,12 +20,15 @@ public enum PictureTransitionSteps
 /// 0x21 to 0x2a) blend into it and leave their last picture in surface 1 (docs/engine-re.md, "ARCGameEngine 0.87D" and
 /// "AGE 3.37C"). The later builds draw a frame from retained objects over a background colour.
 /// </summary>
-/// <param name="SurfaceCount">The surfaces a script can name: 40 in AGE 0.87D, 100 in 3.37C.</param>
-/// <param name="ClipsBlends">Whether a stretched copy and the blends (ops 0xb, 0x1e, 0x1f, 0x34) are cut to the clip
-/// rectangles of their surfaces, as in 3.37C. 0.87D refuses a rectangle that crosses an edge, and has no clip rectangle
-/// but the surface itself. The plain copy and the fill (ops 0x11, 0x20) are cut in both. The same builds blend with
-/// 3.37C's MMX formulas over 256 levels, and by the alpha channel a loaded picture brought (PictureSurfaceOps.Mmx.cs);
-/// 0.87D works in sixteenths and has no picture with an alpha channel.</param>
+/// <param name="SurfaceCount">The surfaces a script can name: 40 in AGE 0.87D, 100 in 3.09H and 3.37C.</param>
+/// <param name="MmxBlends">Whether the blends run the MMX workers of 3.09H and 3.37C over 256 levels, cut the three
+/// rectangles of ops 0x1f and 0x34 together, and go by the alpha channel a loaded picture brought
+/// (PictureSurfaceOps.Mmx.cs). 0.87D works in sixteenths, refuses a rectangle that crosses an edge, and has no picture
+/// with an alpha channel.</param>
+/// <param name="KeepsToClips">Whether a stretched copy, a colour blend and a fill (ops 0xb, 0x1e, 0x20) are cut to the
+/// clip rectangles of their surfaces, as in 3.37C. 0.87D and 3.09H refuse the first two when a rectangle crosses an edge
+/// (3.09H's 0x430300), and cut the fill to the whole surface (0x429a90). 3.09H has clip rectangles, and the plain copy
+/// (op 0x11) and the blends of three surfaces keep to them; in 0.87D the surface is the only one there is.</param>
 /// <param name="Transitions">The steps of the screen transitions.</param>
-public sealed record PictureSurfaceRules(int SurfaceCount, bool ClipsBlends = false,
+public sealed record PictureSurfaceRules(int SurfaceCount, bool MmxBlends = false, bool KeepsToClips = false,
                                          PictureTransitionSteps Transitions = PictureTransitionSteps.Sixteenths);

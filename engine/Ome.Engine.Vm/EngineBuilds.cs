@@ -53,7 +53,7 @@ public static class EngineBuilds
                 PublisherGrowsGlyphCells: false,
                 PublisherMovesAliasedEffectGlyphs: false,
                 // text_redraw_retained_group@0x451530 draws a record in its own render mode and in the current colours.
-                RedrawKeepsRecords: true),
+                Redraw: TextRedrawStyle.RecordMode),
             // gfx_object_blit_d3d9@0x4774c0 never sets D3DRS_ALPHATESTENABLE, so the sprite's alpha test holds.
             Gfx: new GfxRules(UnboundObjectReadsAbsent: false, SpriteAlphaTest: true),
             Audio: new AudioRules(PlayComparesStartMode: false),
@@ -153,7 +153,7 @@ public static class EngineBuilds
                 // text_redraw_retained_group@0x4553c0 restarts the pen from a record's left in aspect mode 0, and draws
                 // every record in the current render mode and in its own colours.
                 RedrawRestartsPen = true,
-                RedrawKeepsRecords = false,
+                Redraw = TextRedrawStyle.CurrentMode,
             },
             // Worker 0x486120 tests the record's bound bit before it returns the slot.
             Gfx = Age424J.Rules.Gfx with { UnboundObjectReadsAbsent = true, GuardsFrameSurface = true },
@@ -581,7 +581,7 @@ public static class EngineBuilds
             // No retained objects: the scripts draw into a hundred surfaces (0x451c20's methods), whose transitions
             // begin at 0x42b210.
             Gfx = new GfxRules(UnboundObjectReadsAbsent: false, Pictures: new PictureSurfaceRules(
-                SurfaceCount: 100, ClipsBlends: true, Transitions: PictureTransitionSteps.Fine)),
+                SurfaceCount: 100, MmxBlends: true, KeepsToClips: true, Transitions: PictureTransitionSteps.Fine)),
             // The window procedure has no case for the wheel.
             Input = Age415D.Rules.Input with { ReadsWheel = false },
             // Its AGERC.DLL is 4.15D's without the read-skip command and the map functions, which its scripts do not ask
@@ -612,8 +612,32 @@ public static class EngineBuilds
         AbiId = "SYS3309",
         Rules = Age337C.Rules with
         {
-            // The stamp follows the version, as every build's does; no save of it has been read.
-            Saves = SaveRules.PictureScene("309H"),
+            // The text of 3.37C, whose records it keeps in another way (0x43e730) and draws again by rules of its own
+            // (0x43d820). A single-byte character never wraps (0x43ccd0), a ruby is not raised (0x43d2b0), a size that is
+            // a multiple of ten gains a pixel, and a number has no sign (0x414d20).
+            Text = Age337C.Rules.Text with
+            {
+                FontSizes = FontSizeRule.TensGainOne,
+                LineEnd = LineEndRule.FixedThreeAndSingleBytes,
+                Ruby = RubyRule.FixedOffsetsUnraised,
+                Redraw = TextRedrawStyle.RecordChanges,
+                RecordsLineBreaks = false,
+                RubyRecordsKeepMode = true,
+                SignedNumbers = false,
+            },
+            // The surfaces and the MMX workers of 3.37C, but a stretched copy, a colour blend (0x430300) and a fill
+            // (0x429a90) do not read the clip rectangles.
+            Gfx = Age337C.Rules.Gfx with { Pictures = Age337C.Rules.Gfx.Pictures! with { KeepsToClips = false } },
+            // The window procedure (0x451360) reads the wheel, which 3.37C's does not: a turn at a text wait raises action
+            // 3 or 1. A timed sequence that fell behind goes on from the times it fell due (0x41a6c0).
+            Input = Age337C.Rules.Input with { ReadsWheel = true, CatchUpKeepsTime = true },
+            // Op 0x72 (0x413b60) and the Auto toggle (0x409800) hand the times to the timer as they are.
+            Auto = Age337C.Rules.Auto with { ZeroDelayEndsAtOnce = true },
+            // The stamp follows the version. No message is marked as read, and there is no RT.DAT (0x407310, 0x407e40).
+            Saves = SaveRules.PictureScene("309H", keepsReadText: false),
+            // The keys a SYS3REG.INI that native 3.09H wrote has, in its order: 3.37C's without the read skip and the
+            // movies' way (its loader 0x449090).
+            Settings = Age337C.Rules.Settings.Without("message", "ReadTextSkip").Without("display", "UseIVideoWindow"),
         },
     };
 

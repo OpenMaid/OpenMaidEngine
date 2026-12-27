@@ -130,7 +130,7 @@ public sealed partial class TextManager
     {
         if (!History.TryBuildRedrawBatch(
                 layoutSlot, firstRecordIndex, flags, overrideTextColor, overrideEffectColor, Style,
-                out AdvTextRedrawBatch redraw, keepsRecords: _redrawKeepsRecords))
+                out AdvTextRedrawBatch redraw, redraw: _redraw))
             return;
         if (redraw.Records.Any(record => !record.IsRuby && record.Text.Length > 0)
             && PresentHistoryGroup(redraw.FirstRecordIndex, flags) is { } presented)
@@ -144,7 +144,8 @@ public sealed partial class TextManager
     /// one that missed in the selected language shows its source. Records with no lookup (restored from a save, or
     /// recorded with no language selected), and lookups made in another language that now miss, are matched by their
     /// text against entries of every scope (<see cref="TextHistorySplit"/>). Line-break records outside a matched span
-    /// become "\n"; ruby is dropped. Null when nothing in the group is presented.
+    /// become "\n", and in a build that records none (<c>TextRules.RecordsLineBreaks</c>) a text record that stands below
+    /// the one before it does; ruby is dropped. Null when nothing in the group is presented.
     /// </summary>
     private PresentedText? PresentHistoryGroup(int firstRecordIndex, int flags)
     {
@@ -157,6 +158,16 @@ public sealed partial class TextManager
 
         void AppendSource(AdvTextHistoryRecord record)
             => text.Append(record.Flags.HasFlag(AdvTextHistoryRecordFlags.LineBreak) ? "\n" : record.Text);
+
+        // The break a build without records for one leaves between two rows, as the record it would have been.
+        int? row = null;
+        AdvTextHistoryRecord? BreakBefore(AdvTextHistoryRecord record)
+        {
+            if (History.RecordsLineBreaks || !IsPresentableRecord(record)) return null;
+            bool lower = row < record.Rect.Top;
+            row = record.Rect.Top;
+            return lower ? record with { Flags = AdvTextHistoryRecordFlags.LineBreak, Text = "" } : null;
+        }
 
         // Match a stretch of unresolved records by their text; breaks inside one matched span are the entry's own.
         void MatchUnresolved()
@@ -209,6 +220,7 @@ public sealed partial class TextManager
                                                          logMiss: false);
                 if (again != null || span.Language == presenter.Language.Tag)
                 {
+                    if (BreakBefore(records[index]) is { } above) unresolved.Add(above);
                     MatchUnresolved();
                     if (again != null)
                     {
@@ -217,12 +229,20 @@ public sealed partial class TextManager
                     }
                     else
                         for (int record = index; record < span.EndRecord; record++)
-                            if (IsPresentableRecord(records[record])) AppendSource(records[record]);
+                            if (IsPresentableRecord(records[record]))
+                            {
+                                if (BreakBefore(records[record]) is { } wrap) AppendSource(wrap);
+                                AppendSource(records[record]);
+                            }
+                    // The entry's own breaks lie between a span's first row and its last.
+                    for (int record = index; record < span.EndRecord; record++) BreakBefore(records[record]);
                     index = span.EndRecord - 1;
                     continue;
                 }
             }
-            if (IsPresentableRecord(records[index])) unresolved.Add(records[index]);
+            if (!IsPresentableRecord(records[index])) continue;
+            if (BreakBefore(records[index]) is { } line) unresolved.Add(line);
+            unresolved.Add(records[index]);
         }
         MatchUnresolved();
         return presentedAny ? new PresentedText(text.ToString(), presenter.Language.LineBreak, null) : null;

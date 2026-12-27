@@ -118,6 +118,40 @@ public sealed partial class Audio
         UpdateTimedWork();
     }
 
+    /// <summary>Flag 8 of ops 0x82 and 0x1d1: a message shown again is heard again (3.37C's 0x439cb0). The first of its
+    /// voices plays at once, and one after it too when the voice channel is silent. The others wait for
+    /// <see cref="PlayNextReplayedVoice"/>. Either op drops what waited from the message before, so one without the flag
+    /// passes no voices.</summary>
+    public void ReplayVoices(IReadOnlyList<(long VoiceId, int Variant)> voices)
+    {
+        _scene.ReplayedVoices.Clear();
+        for (int index = 0; index < voices.Count; index++)
+            if (index == 0 || !_playing[VoiceChannel])
+                ReplayVoice(voices[index].VoiceId, voices[index].Variant, duck: true);
+            else
+                _scene.ReplayedVoices.Enqueue(voices[index].VoiceId);
+    }
+
+    /// <summary>The text view's turn (adv_text_view_service_tick, 3.37C's 0x408a50): once the voice channel is silent, the
+    /// next voice of the message shown plays, with variant 0 and without the BGM's duck.</summary>
+    public void PlayNextReplayedVoice()
+    {
+        if (!_playing[VoiceChannel] && _scene.ReplayedVoices.TryDequeue(out long voiceId))
+            ReplayVoice(voiceId, playbackVariant: 0, duck: false);
+    }
+
+    // voice_play_indexed_asset by itself. It reads the mute request and leaves it to the next line's voice, and the
+    // replay marks no voice for Auto.
+    private void ReplayVoice(long voiceId, int playbackVariant, bool duck)
+    {
+        AudioClip? clip = _assets.Voice(voiceId);
+        bool muted = (_scene.VoiceMuteFlags[0] & VoiceMuteRequested) != 0;
+        _timeline?.Event("voice-replay", new() { ["id"] = voiceId, ["file"] = clip?.Name,
+            ["playback_variant"] = playbackVariant, ["muted"] = muted });
+        if (clip != null) DispatchVoice(0, clip, playbackVariant, muted, duck, ArmedScale(0));
+        UpdateTimedWork();
+    }
+
     /// <summary>Op 0x1d5 (voice 0) and op 0x2f7: the voice's next play (op 0xc4 or 0x2f4) is at volume 0.</summary>
     public void MuteNextVoice(int voice = 0)
     {

@@ -485,6 +485,8 @@ public sealed partial class VirtualMachine
             ["redraw-retained-text-group"] = static (vm, ins, pc) => vm.OpRedrawRetainedTextGroup(ins, pc),
             ["query-current-text-redraw"] = static (vm, ins, pc) => vm.OpQueryCurrentTextRedraw(ins, pc),
             ["step-text-view"] = static (vm, ins, pc) => vm.OpStepTextView(ins, pc),
+            ["set-text-background-surface"] = static (vm, ins, pc) => vm.OpSetTextBackgroundSurface(ins, pc),
+            ["set-text-target-surface"] = static (vm, ins, pc) => vm.OpSetTextTargetSurface(ins, pc),
             ["clear-text-history"] = static (vm, ins, pc) => vm.OpClearTextHistory(ins, pc),
             ["set-text-history-recording"] = static (vm, ins, pc) => vm.OpSetTextHistoryRecording(ins, pc),
             ["step-text-history"] = static (vm, ins, pc) => vm.OpStepTextHistory(ins, pc),

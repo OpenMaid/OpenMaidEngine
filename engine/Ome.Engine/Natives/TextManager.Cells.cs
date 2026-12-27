@@ -5,8 +5,10 @@ using Ome.Engine.Text;
 namespace Ome.Engine.Natives;
 
 // The text of a build that has no objects to show it with (TextRules.CopiesGlyphCells; AGE 3.37C, docs/engine-re.md, "Text
-// in 3.37C"): a glyph's cell is copied from its layout's surface to the screen's as it is published, op 0x82 draws into
-// the surface as it is, and the wait indicator keeps the part of the screen it covers in a surface of its own.
+// in 3.37C"): a glyph's cell is copied from its layout's surface to the screen's, or to the one op 0x1c3 names, as it is
+// published, op 0x82 draws into the surface as it is, and the wait indicator keeps the part of the screen it covers in a
+// surface of its own. In the third text version, 幻燐の姫将軍2's, the script keeps what stands behind the text in a surface
+// (op 0x1c2), and it is put back from there under each glyph and under the indicator ("Text in 3.09H").
 public sealed partial class TextManager
 {
     /// <summary>The surface the wait indicator works in, twice as wide as one of its pictures: what it covers on the
@@ -23,17 +25,30 @@ public sealed partial class TextManager
     }
 
     // 0x439b90: the key colour stays out, so the glyph's own background is left where it equals it.
-    private void CopyGlyphCell(int surface, AdvRetainedGlyphPlacement placement)
-        => CopyCellToScreen(surface, placement.Record.Left, placement.Record.Top, placement.Record.Width,
-                            placement.Record.Height, placement.LayoutOriginX, placement.LayoutOriginY);
+    private void CopyGlyphCell(int layoutSlot, int surface, AdvRetainedGlyphPlacement placement)
+        => CopyCell(layoutSlot, surface, placement.Record.Left, placement.Record.Top, placement.Record.Width,
+                    placement.Record.Height, placement.LayoutOriginX, placement.LayoutOriginY);
 
-    private void CopyCellToScreen(int surface, int left, int top, int width, int height, int originX, int originY)
-        => _graphics.CopyPictureRect(new PictureCopy(surface, Graphics.ScreenSurface, left, top, width, height,
-                                                     originX + left, originY + top, width, height, Opaque: false));
+    private void CopyCell(int layoutSlot, int surface, int left, int top, int width, int height, int originX, int originY)
+        => _graphics.CopyPictureRect(new PictureCopy(surface, History.GetLayoutSurfaces(layoutSlot).Target, left, top,
+                                                     width, height, originX + left, originY + top, width, height,
+                                                     Opaque: false));
+
+    // What puts the ground back under a layout's glyphs, or null: from the background surface at the place on the screen,
+    // a plain copy cut to both surfaces' clip rectangles (0x428b80).
+    private GlyphBackdrop? Backdrop(int layoutSlot)
+    {
+        if (!_restoresBackground) return null;
+        AdvTextLayoutSnapshot layout = History.GetLayoutObjectSnapshot(layoutSlot);
+        int surface = checked(layoutSlot + 0x14), background = History.GetLayoutSurfaces(layoutSlot).Background;
+        return new GlyphBackdrop((pixels, x, y, width, height) => _graphics.CopyPictureRectInto(
+            pixels, new PictureCopy(background, surface, layout.OriginX + x, layout.OriginY + y, width, height, x, y, width,
+                                    height, Opaque: true)));
+    }
 
     /// <summary>Op 0x82 (0x439cb0): each record drawn at its rectangle over what the layout's surface holds, and, unless
-    /// flag 4 is set, its rectangle copied to the screen. A group presented in the selected language (localization spec
-    /// §8) is drawn whole and copied glyph by glyph.</summary>
+    /// flag 4 is set, its rectangle copied to where the layout's text goes. A group presented in the selected language
+    /// (localization spec §8) is drawn whole and copied glyph by glyph.</summary>
     private void RedrawGroupInPlace(AdvTextLayoutPresentationBinding binding, AdvTextRedrawBatch batch)
     {
         int surface = binding.SourceSurfaceSlot;
@@ -46,19 +61,20 @@ public sealed partial class TextManager
                 surface, image => cells = RedrawPresented(image, binding, batch, presented, _presentedText!.Value));
             if (copies)
                 foreach ((AdvRetainedGlyphRecord cell, _) in cells)
-                    CopyCellToScreen(surface, cell.Left, cell.Top, cell.Width, cell.Height, originX, originY);
+                    CopyCell(batch.LayoutSlot, surface, cell.Left, cell.Top, cell.Width, cell.Height, originX, originY);
         }
         else
         {
             TextPipeline text = ActiveText;
+            GlyphBackdrop? backdrop = Backdrop(batch.LayoutSlot);
             foreach (AdvTextRedrawRecord record in batch.Records)
             {
                 if (record.Text.Length == 0) continue;   // a line break's rectangle is empty
                 _graphics.DrawIntoPictureSurface(surface, image => text.Layout.RenderRedraw(
-                    image, [record], text.Policy, _textAntialias, LiveRubyRules, text.Realization));
+                    image, [record], text.Policy, _textAntialias, LiveRubyRules, text.Realization, backdrop: backdrop));
                 if (copies)
-                    CopyCellToScreen(surface, record.Rect.Left, record.Rect.Top, record.Rect.Right - record.Rect.Left,
-                                     record.Rect.Bottom - record.Rect.Top, originX, originY);
+                    CopyCell(batch.LayoutSlot, surface, record.Rect.Left, record.Rect.Top,
+                             record.Rect.Right - record.Rect.Left, record.Rect.Bottom - record.Rect.Top, originX, originY);
             }
         }
         _timeline?.Event("text-redraw", new()
@@ -107,8 +123,10 @@ public sealed partial class TextManager
             return;
         AdvWaitIndicatorConfig pictures = place.Pictures;
         (int width, int height) = (pictures.CellWidth, pictures.CellHeight);
-        _graphics.CopyPictureRect(new PictureCopy(IndicatorSurface, IndicatorSurface, 0, 0, width, height, width, 0,
-                                                  width, height, Opaque: true));
+        _graphics.CopyPictureRect(IndicatorGround(turning.LayoutSlot, place.X, place.Y, width, height) with
+        {
+            Destination = IndicatorSurface, DestinationX = width, DestinationY = 0,
+        });
         _graphics.CopyPictureRect(new PictureCopy(pictures.SurfaceSlot, IndicatorSurface,
                                                   pictures.SourceX + turning.Frame * width, pictures.SourceY, width,
                                                   height, width, 0, width, height, Opaque: false));
@@ -124,9 +142,17 @@ public sealed partial class TextManager
         _scene.CopiedIndicator = null;
         if (CopiedIndicatorPlace(turning.LayoutSlot) is not { } place) return;
         (int width, int height) = (place.Pictures.CellWidth, place.Pictures.CellHeight);
-        _graphics.CopyPictureRect(new PictureCopy(IndicatorSurface, Graphics.ScreenSurface, 0, 0, width, height, place.X,
-                                                  place.Y, width, height, Opaque: true));
+        _graphics.CopyPictureRect(IndicatorGround(turning.LayoutSlot, place.X, place.Y, width, height));
     }
+
+    // What the indicator stands on, as a copy back to its place on the screen: what op 0x72 kept of the screen, or, in the
+    // third text version (0x43e330), the layout's background.
+    private PictureCopy IndicatorGround(int layoutSlot, int x, int y, int width, int height)
+        => _restoresBackground
+            ? new PictureCopy(History.GetLayoutSurfaces(layoutSlot).Background, Graphics.ScreenSurface, x, y, width, height,
+                              x, y, width, height, Opaque: true)
+            : new PictureCopy(IndicatorSurface, Graphics.ScreenSurface, 0, 0, width, height, x, y, width, height,
+                              Opaque: true);
 
     /// <summary>A callback of the text wait is about to run (adv_input_service_poll, 3.37C's 0x408f70): in a build that
     /// copies the indicator to the screen it comes off first, or the callback would draw round it and copy it about.

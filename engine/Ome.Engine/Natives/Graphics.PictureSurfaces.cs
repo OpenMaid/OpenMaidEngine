@@ -171,7 +171,7 @@ public sealed partial class Graphics
     {
         const string Function = "関数：ddCpySpriteSurfaceFast エラー：";
         if (PictureCopyRefusal(Function, copy) is { } refusal) return refusal;
-        if (copy.Opaque && _pictures!.ClipsBlends && _pictureAlphas.TryGetValue(copy.Source, out RgbaImage? alpha))
+        if (copy.Opaque && _pictures!.MmxBlends && _pictureAlphas.TryGetValue(copy.Source, out RgbaImage? alpha))
             return BlendByPictureAlpha(alpha, copy.Source, copy.Destination, copy.Destination,
                                        PictureEdges.Of(copy.SourceX, copy.SourceY, copy.Width, copy.Height),
                                        PictureEdges.Of(copy.DestinationX, copy.DestinationY, copy.Width, copy.Height),
@@ -179,8 +179,41 @@ public sealed partial class Graphics
         return CopyPlainPictureRect(copy, _pictureClips[copy.Destination]);
     }
 
+    /// <summary>The plain copy (3.09H's 0x428b80) into pixels a caller is drawing for surface
+    /// <see cref="PictureCopy.Destination"/>, cut as a copy into that surface would be. Nothing without a source.</summary>
+    internal void CopyPictureRectInto(RgbaImage pixels, PictureCopy copy)
+    {
+        if (!HoldsPictureSurface(copy.Source) || !HoldsPictureSurface(copy.Destination)
+            || CutPlainCopy(copy, _pictureClips[copy.Destination]) is not { } cut
+            || !InsidePictureSurface(copy.Source, cut.SourceX, cut.SourceY, cut.Width, cut.Height)
+            || !InsidePictureSurface(copy.Destination, cut.DestinationX, cut.DestinationY, cut.Width, cut.Height)) return;
+        RgbaImage source = ReadSurfacePixels(copy.Source)!;
+        bool overItself = ReferenceEquals(source, pixels);
+        if (overItself) source = CopyOf(source);
+        PictureSurfaceOps.Copy(source, pixels, cut.SourceX, cut.SourceY, cut.Width, cut.Height, cut.DestinationX,
+                               cut.DestinationY, copy.Opaque, _pictureKeys[copy.Source]);
+        if (overItself) _pixels.LetGo(source);
+    }
+
     // The copy without the picture's alpha, as the transitions run it.
     private string? CopyPlainPictureRect(PictureCopy copy, PictureEdges into)
+    {
+        if (CutPlainCopy(copy, into) is not { } cut) return null;
+        if (!InsidePictureSurface(copy.Source, cut.SourceX, cut.SourceY, cut.Width, cut.Height)
+            || !InsidePictureSurface(copy.Destination, cut.DestinationX, cut.DestinationY, cut.Width, cut.Height))
+            return "関数：ddCpySpriteSurfaceFast エラー：サーフェスへのコピーに失敗しました。"
+                   + $"SRCRECT L{cut.SourceX} T{cut.SourceY} R{cut.SourceX + cut.Width} B{cut.SourceY + cut.Height} "
+                   + $"DSTRECT L{cut.DestinationX} T{cut.DestinationY} DSRC = {copy.Source} "
+                   + $"DST = {copy.Destination}";     // a clip rectangle that is larger than its surface
+        int key = _pictureKeys[copy.Source];
+        WritePictureSurface(copy.Source, copy.Destination, (source, destination) =>
+            PictureSurfaceOps.Copy(source, destination, cut.SourceX, cut.SourceY, cut.Width, cut.Height, cut.DestinationX,
+                                   cut.DestinationY, copy.Opaque, key));
+        return null;
+    }
+
+    // Native's cut of a plain copy to the two clip rectangles; null for one with nothing left.
+    private PictureCopy? CutPlainCopy(PictureCopy copy, PictureEdges into)
     {
         PictureEdges from = _pictureClips[copy.Source];
         int left = copy.SourceX, top = copy.SourceY;
@@ -195,16 +228,10 @@ public sealed partial class Graphics
         right = Math.Min(right, from.Right);
         bottom = Math.Min(bottom, from.Bottom);
         if (left >= right || top >= bottom) return null;
-        int width = right - left, height = bottom - top;
-        if (!InsidePictureSurface(copy.Source, left, top, width, height)
-            || !InsidePictureSurface(copy.Destination, x, y, width, height))
-            return "関数：ddCpySpriteSurfaceFast エラー：サーフェスへのコピーに失敗しました。"
-                   + $"SRCRECT L{left} T{top} R{right} B{bottom} DSTRECT L{x} T{y} DSRC = {copy.Source} "
-                   + $"DST = {copy.Destination}";     // a clip rectangle that is larger than its surface
-        int key = _pictureKeys[copy.Source];
-        WritePictureSurface(copy.Source, copy.Destination, (source, destination) =>
-            PictureSurfaceOps.Copy(source, destination, left, top, width, height, x, y, copy.Opaque, key));
-        return null;
+        return copy with
+        {
+            SourceX = left, SourceY = top, Width = right - left, Height = bottom - top, DestinationX = x, DestinationY = y,
+        };
     }
 
     /// <summary>
@@ -219,7 +246,7 @@ public sealed partial class Graphics
         PictureEdges from = PictureEdges.Of(copy.SourceX, copy.SourceY, copy.Width, copy.Height);
         PictureEdges to = PictureEdges.Of(copy.DestinationX, copy.DestinationY, copy.DestinationWidth,
                                           copy.DestinationHeight);
-        if (clipped && _pictures!.ClipsBlends)
+        if (clipped && _pictures!.KeepsToClips)
         {
             if (!CutStretch(ref from, ref to, BlendClip(copy.Source), BlendClip(copy.Destination)))
                 return Function + $"({to.Left},{to.Top})-({to.Right},{to.Bottom}) crosses an edge and is not a whole "
@@ -287,12 +314,15 @@ public sealed partial class Graphics
         => CopyPictureRect(new PictureCopy(BackSurface, ScreenSurface, 0, 0, _screenWidth, _screenHeight, 0, 0,
                                            _screenWidth, _screenHeight, Opaque: true));
 
-    /// <summary>Op 0x20 (0.87D's 0x4154f0, 3.37C's 0x426210): a rectangle filled with 0xRRGGBB, cut to the clip rectangle.
-    /// Its left and top edges are cut after its right and bottom ones were taken from them.</summary>
+    /// <summary>Op 0x20 (0.87D's 0x4154f0, 3.09H's 0x429a90, 3.37C's 0x426210): a rectangle filled with 0xRRGGBB, cut to
+    /// the surface, or in 3.37C to its clip rectangle. Its left and top edges are cut after its right and bottom ones were
+    /// taken from them.</summary>
     public string? FillPictureRect(int slot, int x, int y, int width, int height, int rgb)
     {
         if (!HoldsPictureSurface(slot)) return "関数：ddCpySpriteSurface エラー：不正なdestsurface";
-        PictureEdges clip = _pictureClips[slot];
+        PictureEdges clip = _pictures!.KeepsToClips
+            ? _pictureClips[slot]
+            : new PictureEdges(0, 0, _slotDims[slot].W, _slotDims[slot].H);
         int right = unchecked(x + width), bottom = unchecked(y + height);
         if ((right | bottom) < 0) return null;
         int left = Math.Max(clip.Left, x), top = Math.Max(clip.Top, y);

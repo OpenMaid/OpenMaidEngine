@@ -241,7 +241,7 @@ A debug print of the engine's own memory, so it shows another number in each pro
 - **evidence:** method=native-re; confidence=high; profiles=himegari, kamidori; revisions=SYS4422, SYS4433; artifact=`Himegari SYS4422 Ghidra /v2 and Kamidori SYS4433 Ghidra /kamidori/SYS4433 (4.33F), addresses given for /kamidori/4.33G`; site=`vm-map/opcodes.toml opcode 0x82`; scope=matching handlers/workers and complete Kamidori corpus. SYS4422 op_0x82_redraw_retained_text_group@0x41edd0 calls text_redraw_retained_group@0x451530; SYS4433 equivalents are @0x41cef0 and @0x4553c0. Both validate record_index against the shared 0x48-byte record vector, clear the selected layout surface/object range, walk until the next group-start record, apply flags 1/2/4/8, and restore temporary font state. Kamidori has six calls in CONFIG1--CONFIG5 (two in CONFIG4); each immediately consumes 0x83's pair with flags 2, white text, and configured effect color. Himegari installs the equivalent handler but has no decoded corpus call.
 - **evidence:** method=frida; confidence=high; profiles=kamidori; revisions=SYS4433; artifact=`tools/drive.py native and port, tools/drive/scenarios/kamidori-config-redraw.steps`; site=`vm-map/opcodes.toml opcode 0x82`; scope=SC0000@0xfa2 behind CONFIG1 初期設定 and CONFIG2 効果 縁なし. Native redraws the furigana page behind CONFIG in the new style, ruby included, and the page stays when CONFIG closes. With the per-record redraw no pixel of the port's text window differs from native's by more than 30 after either change (2026-11-07); the earlier reflowing port duplicated the text and then left the page blank.
 
-This is the ordinary-page redraw sibling of 0x1d1's History renderer, which draws in the current style. It releases the layout's objects, clears its surface and draws each retained record again at its own rectangle, ruby records included: each text record keeps its colors (or bit 1's) and pixel height and takes the manager's current face, weight and render mode, and a ruby record draws in the ruby font in mode 0. The builds before 4.33G keep each record's render mode instead and use the current colors (or bit 1's, until a record's color changes). It stops at the next group boundary, binds one object per record unless bit 2 is set, restores the font state, and leaves the live glyph vector and text cursor alone, so later text continues the page. Flag bit 0 crosses navigation-filtered records, bit 1 overrides both colors, bit 2 suppresses the binding, and bit 3 replays retained voice records. All six Kamidori calls are CONFIG setting handlers that run right after a change, so the page behind CONFIG shows it at once (not CONFIG return paths): 0x83 supplies layout_slot/record_index, flags is 2, text_color is white, and effect_color is the configured outline color. The port builds the per-record draws (AdvTextHistory.TryBuildRedrawBatch -> TextManager.RedrawGroup -> RetainedGlyphLayoutEngine.RenderRedraw) and binds its published glyphs again over the new pixels; bit 3's voice replay is not modelled. docs/engine-re.md, 'Op 0x82 redraw'.
+This is the ordinary-page redraw sibling of 0x1d1's History renderer, which draws in the current style. It releases the layout's objects, clears its surface and draws each retained record again at its own rectangle, ruby records included: each text record keeps its colors (or bit 1's) and pixel height and takes the manager's current face, weight and render mode, and a ruby record draws in the ruby font in mode 0. The builds before 4.33G keep each record's render mode instead and use the current colors (or bit 1's, until a record's color changes). It stops at the next group boundary, binds one object per record unless bit 2 is set, restores the font state, and leaves the live glyph vector and text cursor alone, so later text continues the page. Flag bit 0 crosses navigation-filtered records, bit 1 overrides both colors, bit 2 suppresses the binding, and bit 3 replays retained voice records. All six Kamidori calls are CONFIG setting handlers that run right after a change, so the page behind CONFIG shows it at once (not CONFIG return paths): 0x83 supplies layout_slot/record_index, flags is 2, text_color is white, and effect_color is the configured outline color. The port builds the per-record draws (AdvTextHistory.TryBuildRedrawBatch -> TextManager.RedrawGroup -> RetainedGlyphLayoutEngine.RenderRedraw) and binds its published glyphs again over the new pixels. In the SYS3 builds that copy their text to the screen it draws over what the surface holds and copies each record's rectangle, and their CALLBACK_TEXT.BIN sets bit 3, so a message shown again in the text view is heard again: the first voice plays at once and the text view plays the others one after another (docs/engine-re.md, 'The text view of 3.37C' and 'Text in 3.09H'). docs/engine-re.md, 'Op 0x82 redraw'.
 
 ### 0x83 `query-current-text-redraw` (query-current-text-redraw, argc 3)
 - **observed by:** arterial (SYS4438), bg2 (SYS3288), kamidori (SYS4433), koukaku (SYS4443), ladea (SYS4445), pg2 (SYS3309), rhapsody (SYS4446)
@@ -451,6 +451,30 @@ Port status (2026-11-03): the text native (TextManager) seeds the delay from SYS
 - **grounding:** source=investigation, confidence=high
 - **depends on:** 0x70, 0x71
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x1c1`; scope=Himegari SYS4422. Ghidra /v2: op_0x1c1_set_adv_text_bounds@0x41f6c0 reads three operands and calls adv_text_layout_set_bounds@0x44ff00. That helper stores right/bottom at layout +0x24/+0x28; adv_text_layout_reset_cursor_and_bounds_record@0x455070 copies them into the initial retained record, and adv_text_layout_check_overflow@0x45efc0 compares glyph end coordinates against them. SYSTEM4 has all nine sites, paired with 0x79. Slot 1 computes (720,147), layouts 2..6 use (645,135), layout 7 (495,180), layout 8 (495,60), and layout 9 (250,368), proving these are layout-local boundary coordinates rather than width/height deltas. Port implementation retains the configured bounds in engine-owned layout snapshots and sizes ordinary/history Godot labels from right-cursor_x and bottom-cursor_y.
+
+### 0x1c2 `set-text-background-surface` (u0041B860, argc 2)
+- **observed by:** pg2 (SYS3309)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3309`
+- **semantic status:** investigated
+- **summary:** (layout)(surface) - the surface that holds what stands behind a layout's text; 2 until it is set.
+- **operand access:** `1` read · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=pg2, bg2; revisions=SYS3309, SYS3288; artifact=`幻燐の姫将軍2 AGE.EXE Ghidra /pg2/3.09H, 戦女神2 AGE.EXE Ghidra /bg2/3.37C and the decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x1c2`; scope=SYS3309 and SYS3288 handlers and all 2 sites. The handler stores operand 2 at +8 of the layout object that ctx+0x13fd8+0x40c holds for operand 1; the layout's constructor (3.09H 0x443300) sets 2. The text drawers 0x4402e0, 0x441260 and 0x43cb60 and the indicator 0x43e330 copy from it with 0x428b80 while the text object's +0x540 is 3. 幻燐の姫将軍2 gives layout 1 surface 3 in ADVNOVELSYS and SYSTEM3; no script of 戦女神2 has the op.
+
+It indexes the layout table itself, so 0 is layout object 0, and an empty slot is left alone. Only the third text version (the catalog's ANTIFONTVERSION 3) reads it: each glyph, each record of op 0x82 and each picture of the wait indicator first gets its ground back from there, at the place it has on the screen (docs/engine-re.md, Text in 3.09H). It outlasts a loaded save. A SYS4 build shows its text with objects, and the port stops there with a compatibility failure.
+
+### 0x1c3 `set-text-target-surface` (u0041B8A0, argc 2)
+- **observed by:** pg2 (SYS3309)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3309`
+- **semantic status:** investigated
+- **summary:** (layout)(surface) - the surface a layout's text is copied to as it shows; 0, the screen, until it is set.
+- **operand access:** `1` read · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=pg2, bg2; revisions=SYS3309, SYS3288; artifact=`幻燐の姫将軍2 AGE.EXE Ghidra /pg2/3.09H, 戦女神2 AGE.EXE Ghidra /bg2/3.37C and the decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x1c3`; scope=SYS3309 and SYS3288 handlers and all 1,340 sites. The handler stores operand 2 at +4 of the layout object that ctx+0x13fd8+0x40c holds for operand 1; the constructor (3.09H 0x443300) sets 0. The reveal 0x43d5d0 and the redraw 0x43d820 copy to it with 0x428b80. 幻燐の姫将軍2 passes 0 at 670 sites, 2 at 501, 14 at 167 and 3 at 2; no script of 戦女神2 has the op.
+
+It indexes the layout table itself, so 0 is layout object 0, and an empty slot is left alone. The timed reveal and op 0x82 copy each cell from the layout's own surface (layout + 20) there, at the layout's origin. A script writes a page into surface 2 or 14 that way, to blend it in whole. It outlasts a loaded save. A SYS4 build shows its text with objects, and the port stops there with a compatibility failure.
 
 ### 0x1ce `set-adv-wait-indicator-enabled` (u0041B9F0, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482), verita (SYS4424)
@@ -6236,24 +6260,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **operand access:** `1` read
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x1c0`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x1c2 `u0041B860` (u0041B860, argc 2)
-- **observed by:** pg2 (SYS3309)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3309`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x1c2`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x1c3 `u0041B8A0` (u0041B8A0, argc 2)
-- **observed by:** pg2 (SYS3309)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS3309`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x1c3`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0x1c5 `u00425800` (u00425800, argc 4)
 - **observed by:** pg2 (SYS3309)

@@ -32,11 +32,13 @@ public class PresentedHistoryTests
     /// presented glyphs 10, and with a presenter the language is active, so every run draws with the presented glyphs.
     /// </summary>
     private static (RecordingWaits Host, VirtualMachine Vm, Ome.Engine.Model.Script Script) Run(
-        TextPresenter? presenter, IReadOnlyList<(int, Operand[])> code, IReadOnlyList<string> strings)
+        TextPresenter? presenter, IReadOnlyList<(int, Operand[])> code, IReadOnlyList<string> strings,
+        bool recordsLineBreaks = true)
     {
         Ome.Engine.Model.Script script = ScriptAssembler.Assemble(Table, "SC0100", code, strings);
         var host = new RecordingWaits();
         var vm = TestText.Vm(script, Table, host, TestText.Glyphs(TestText.Fixed(20, 10), TestText.Unicode(10)));
+        vm.TextHistory.RecordsLineBreaks = recordsLineBreaks;
         vm.Text.Presenter = presenter;
         vm.Text.PresentsText = presenter != null;
         vm.Run();
@@ -171,6 +173,49 @@ public class PresentedHistoryTests
         Render(vm, script);
 
         Assert.Equal(PresentedPage, Assert.Single(host.HistoryRenders).Presented?.Text);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WithoutBreakRecordsTheBacklogBreaksWhereTheRowsDo(bool loaded)
+    {
+        // AGE 3.09H records no line break (TextRules.RecordsLineBreaks); each record still says which row it stands on.
+        var (host, vm, script) = Run(English(), Page, PageStrings, recordsLineBreaks: false);
+        Assert.DoesNotContain(vm.TextHistory.Records,
+                              record => record.Flags.HasFlag(AdvTextHistoryRecordFlags.LineBreak));
+        if (loaded)
+            vm.TextHistory.RestorePersistenceSnapshot(vm.TextHistory.Entries.ToArray(), vm.TextHistory.Records.ToArray());
+
+        Render(vm, script);
+
+        Assert.Equal(PresentedPage, Assert.Single(host.HistoryRenders).Presented?.Text);
+        Assert.Equal(PresentedPage, Assert.Single(host.Redraws).Batch.Presented?.Text);
+    }
+
+    [Fact]
+    public void AWrapWithoutARecordInsideOneEntryIsTheEntrysOwn()
+    {
+        // The message wraps between あの黒石 and を拾った。: with no break records that is one entry over two rows.
+        var (host, vm, script) = Run(English(), [
+            .. Layout(1, width: 100),
+            (0x6e, [I(0), S(0)]),
+            (0x196, [I(0), S(1), S(2)]),
+            (0x6e, [I(0), S(3)]),
+            (0x6f, [I(0)]),
+            (0x6e, [I(0), S(4)]),
+            .. Layout(2, width: 640, height: 400, y: 0),
+            (0x2, []),
+            (0x2, []),
+            (0x2, []),
+            (0x1d1, [I(2), I(0), I(0), I(0), I(0)]),     // render (instruction 12)
+            (0x2, []),
+        ], PageStrings, recordsLineBreaks: false);
+        vm.TextHistory.RestorePersistenceSnapshot(vm.TextHistory.Entries.ToArray(), vm.TextHistory.Records.ToArray());
+
+        Render(vm, script);
+
+        Assert.Equal("I picked up that black stone.\n未訳", Assert.Single(host.HistoryRenders).Presented?.Text);
     }
 
     [Fact]

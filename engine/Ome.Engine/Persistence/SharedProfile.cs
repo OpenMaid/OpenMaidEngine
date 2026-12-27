@@ -441,6 +441,9 @@ public sealed class SharedProfile
     public IReadOnlyDictionary<int, string> StringCells => _stringCells;
     public uint AccumulatedPlaySeconds => _accumulatedPlaySeconds;
     public ReadTextDatabase ReadText { get; } = new();
+    /// <summary>Whether RT.DAT is read and written (<see cref="SaveRules.KeepsReadText"/>). Without it the messages read are
+    /// known only as long as the game runs, and nothing asks for them.</summary>
+    public bool KeepsReadText { get; init; } = true;
     /// <summary>The engine setting manipulated by opcodes 0x1ca/0x1cb.</summary>
     public bool ReadMessageSkipEnabled { get; set; }
 
@@ -573,7 +576,7 @@ public sealed class SharedProfile
         }
         try
         {
-            ReadText.Load(store);
+            if (KeepsReadText) ReadText.Load(store);
         }
         catch (Exception error) when (IsRecoverableLoadError(error))
         {
@@ -603,7 +606,7 @@ public sealed class SharedProfile
             Replace(SharedProfilePayloadCodec.Decode(document.Payload, document.Metadata));
             _accumulatedPlaySeconds = document.Metadata.AccumulatedPlaySeconds;
         }
-        bool readTextLoaded = ReadText.Load(store);
+        bool readTextLoaded = KeepsReadText && ReadText.Load(store);
         return document is not null || readTextLoaded;
     }
 
@@ -625,7 +628,7 @@ public sealed class SharedProfile
             _catalogUnlocksDirty = false;
         }
         _accumulatedPlaySeconds = accumulatedPlaySeconds;
-        ReadText.Save(store);
+        if (KeepsReadText) ReadText.Save(store);
     }
 
     public SharedProfilePayload Snapshot()

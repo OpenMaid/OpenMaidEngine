@@ -431,6 +431,22 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
+    // 0x1c2 (layout object)(surface): what stands behind the layout's text, which the third text version puts back
+    private StepResult OpSetTextBackgroundSurface(Instruction ins, int pc)
+    {
+        if (!_rules.Text.CopiesGlyphCells) return UnsupportedOpcode(ins, pc);
+        _text.History.SetBackgroundSurface(unchecked((int)Read(ins.Args[0])), unchecked((int)Read(ins.Args[1])));
+        return StepResult.Next;
+    }
+
+    // 0x1c3 (layout object)(surface): where the layout's text is copied to as it shows
+    private StepResult OpSetTextTargetSurface(Instruction ins, int pc)
+    {
+        if (!_rules.Text.CopiesGlyphCells) return UnsupportedOpcode(ins, pc);
+        _text.History.SetTargetSurface(unchecked((int)Read(ins.Args[0])), unchecked((int)Read(ins.Args[1])));
+        return StepResult.Next;
+    }
+
     private StepResult OpSetFontSize(Instruction ins, int pc)
     {
         var a = ins.Args;

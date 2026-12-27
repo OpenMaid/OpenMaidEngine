@@ -70,6 +70,7 @@ public sealed partial class VirtualMachine
         if (!HistoryRecordExists(Read(a[1]))) return StepResult.Next;
         if (LayoutSlotRefused(ins, Read(a[0])) is { } refused) return refused;
         // Native History draws every record in the text manager's current style.
+        ReplayGroupVoices((int)Read(a[1]), (int)Read(a[2]));
         _text.RenderHistoryGroup(Gfx, (int)Read(a[0]), (int)Read(a[1]), (int)Read(a[2]), Read(a[3]), Read(a[4]));
         return StepResult.Next;
     }
@@ -82,9 +83,14 @@ public sealed partial class VirtualMachine
         // (text_redraw_retained_group@0x451530).
         if (!HistoryRecordExists(Read(a[1]))) return StepResult.Next;
         if (LayoutSlotRefused(ins, Read(a[0])) is { } refused) return refused;
+        ReplayGroupVoices((int)Read(a[1]), (int)Read(a[2]));
         _text.RedrawGroup(Gfx, (int)Read(a[0]), (int)Read(a[1]), (int)Read(a[2]), Read(a[3]), Read(a[4]));
         return StepResult.Next;
     }
+
+    // Flag 8 of both ops: the group is heard again.
+    private void ReplayGroupVoices(int firstRecordIndex, int flags)
+        => _audio.ReplayVoices((flags & 8) != 0 ? _text.History.GroupVoices(firstRecordIndex, flags) : []);
 
     private bool HistoryRecordExists(long record) => record >= 0 && record < _text.History.Records.Count;
 
