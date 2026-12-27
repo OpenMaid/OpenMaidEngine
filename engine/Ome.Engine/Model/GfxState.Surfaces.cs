@@ -74,6 +74,14 @@ public sealed partial class GfxState
         WriteSurfaceRecord(slot, RecordCreated, 1);
     }
 
+    /// <summary>A picture loaded from a file that is no resource (op 0x1af's thumbnail on a build whose surfaces are
+    /// pictures): resource id -1, and nothing drawn over it.</summary>
+    public void RecordPictureWithoutResource(int slot)
+    {
+        WriteSurfaceRecord(slot, RecordResourceId, -1);
+        WriteSurfaceRecord(slot, RecordCreated, 0);
+    }
+
     /// <summary>An op 0x223/0x24f target on a native with no screen (Graphics.PrepareTransitionTarget): an empty slot's
     /// record is written as gfx_surface_create_blank writes it, resource id -1 and created flag 1.</summary>
     public void RecordTransitionTargetCreated(int slot)

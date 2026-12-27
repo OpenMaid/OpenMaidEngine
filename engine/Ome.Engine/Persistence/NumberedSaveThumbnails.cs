@@ -1,3 +1,4 @@
+using Ome.Engine.Model;
 using Ome.Engine.Natives;
 
 namespace Ome.Engine.Persistence;
@@ -28,7 +29,9 @@ public static class NumberedSaveThumbnails
     }
 
     /// <summary>Op 0x1af: decode save <paramref name="slot"/>'s thumbnail into surface
-    /// <paramref name="surface"/>.</summary>
+    /// <paramref name="surface"/>. On a build whose surfaces are pictures the result is 0 for an image it cannot use too:
+    /// native writes 2, goes on to where it writes 0, and has closed the file twice (3.09H to 3.37C; 3.30D's
+    /// 0x41a8e6).</summary>
     public static int Load(Graphics? graphics, INativeDatStore? store, int slot, int surface)
     {
         if (store == null) return 1;
@@ -36,10 +39,21 @@ public static class NumberedSaveThumbnails
         {
             byte[]? encoded = store.LoadNumberedThumbnail(slot);
             if (encoded == null) return 1;
+            if (graphics?.ScreenIsSurface == true)
+            {
+                graphics.LoadThumbnailPicture(surface, DecodeOrNull(encoded));
+                return 0;
+            }
             var image = NumberedThumbnailCodec.Decode(encoded);
             return graphics?.ReplaceSurfacePixels(surface, image) == true ? 0 : 2;
         }
         catch (Exception error) when (ResultOf(error) is int result) { return result; }
+    }
+
+    private static RgbaImage? DecodeOrNull(byte[] encoded)
+    {
+        try { return NumberedThumbnailCodec.Decode(encoded); }
+        catch (Exception error) when (ResultOf(error) == 2) { return null; }
     }
 
     private static int? ResultOf(Exception error) => error switch

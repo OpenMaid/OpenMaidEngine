@@ -955,7 +955,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     and legions, the plots, the reckoning of a battle, the routines step by step, the scene dispatch and what a save keeps;
     `vm-map/globals-reiki.toml` names 573 globals and declares 24 tables; the script index and the notes on 139 scripts are
     there. Not declared: what the project site would publish (`vm-map/entities-reiki.toml`).
-  - **Next:** step 8, the comparison of the map, the fights, the plots and the shop, then step 10, M1 and M3.
+  - **Step 8 is done (2026-12-27):** fourteen weeks on the map, battles to the fall of the capital, plots, building, the menu, the
+    shop and the save page run on both as the original has them (`engine-re.md`, "The map, a week, battles and the shop against the
+    original"). One fault of the port came up and is fixed for all SYS3 builds: what a save says of the save page's surface.
+  - **Next:** step 10, M1 and M3.
 - **Onboard 空帝戦騎 (kuutei, AGE 3.21F, catalog `S3IC321`, scripts `SYS3321`).** The user, 2026-12-27: "let's get started on
   bringing kuutei up to the same standard". The fourth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27)
   and stays off `develop` until the user says so. It stands at **P3** and **M3** since 2026-12-27.

@@ -159,6 +159,49 @@ public class Age337CSavesTests
         Assert.Equal((4, 4), size);
     }
 
+    /// <summary>Op 0x1af reads a thumbnail with a picture load's own loader, and native says 0 of a file that is no
+    /// picture too, whose surface goes.</summary>
+    [Fact]
+    public void AThumbnailIsAPictureWithoutAResource()
+    {
+        string root = Directory.CreateTempSubdirectory("ome-337c-thumbnail").FullName;
+        try
+        {
+            NativeSaveIdentity identity = GameProfileRegistry.BuiltIn.Find("bg2")!.Persistence.CreateExpectedNativeIdentity(Rules);
+            var store = new DirectoryNativeDatStore(root, identity);
+            store.SaveNumberedThumbnail(4, NumberedThumbnailCodec.Encode(Image(2, 1, (x, _) => [10, 20, (byte)x, 255])));
+            store.SaveNumberedThumbnail(5, [0x42, 0x4d, 1]);
+            var saves = new SavesAndSettings(store: store);
+            Graphics graphics = Screen();
+            Assert.Null(graphics.CreatePictureSurface(60, 5, 5));
+            Assert.Null(graphics.SetPictureClip(60, 0, 0, 1, 1));
+
+            Assert.Equal(0, saves.LoadThumbnail(graphics, 4, 60));
+            Assert.Equal((-1, 0), Record(graphics, 60));
+            Assert.Equal((2, 1, 0), graphics.QueryPictureSurface(60));
+            Assert.Null(graphics.FillPictureRect(60, 0, 0, 2, 1, 0xff0000));      // the clip is the thumbnail's
+            Assert.Equal(255, graphics.SurfacePixels(60)!.Pixels[4]);
+
+            Assert.Null(graphics.CreatePictureSurface(60, 5, 5));
+            Assert.Equal(0, saves.LoadThumbnail(graphics, 5, 60));
+            Assert.Equal(-1, Record(graphics, 60).Resource);
+            Assert.False(graphics.TryGetSurfaceSize(60, out _));
+
+            Assert.Equal(1, saves.LoadThumbnail(graphics, 6, 60));                // no file: nothing changes
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private static (int Resource, int Written) Record(Graphics graphics, int slot)
+    {
+        graphics.State.SnapshotSurfaceRecords();
+        byte[] records = graphics.State.CapturePictureRecords();
+        return (Int(records, slot * 12), Int(records, slot * 12 + 8));
+    }
+
     [Fact]
     public void ALoadGoesOnPastAPictureItCannotRead()
     {

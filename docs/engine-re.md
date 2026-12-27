@@ -5523,6 +5523,31 @@ are 1999-2005. The refresh (`0x10002370`), the commands (`0x10002800`), 設定 a
 (`0x10001150`), and ﾊﾞｰｼﾞｮﾝ情報 (`0x10001854`) shows a product ID that starts with eight `$` without them and grayed. The port
 shows no product ID.
 
+### The map, a week, battles and the shop against the original (2026-12-27)
+
+The parts behind the prologue were played on both side by side, with the random numbers made equal (`rand-seed 13`, and a new
+seed before each week). Both ran a copy of the install whose `GAMESTART.BIN` was compiled with `oms-compile`: it goes to the
+map at once (`system_mode` 2) with some items, a skill, money and the merchant invited, so native AGE runs a script our
+compiler made. The affairs' scenes were left out.
+
+| What | How it compares |
+|---|---|
+| Weeks 1 to 14, each ended with 待機: the review pages, the other countries' moves, the marches and falls | the same pages. The autosaves of weeks 5 to 14 differ in their time stamp, the play time and the save page's own lists, and in nothing else |
+| 軍事 with its legions, a march and the battle settings; 策略 with a treaty, a declaration of war, an exploring party and refugees taken in; 建設 from level 1 to 3; an enemy's plot | the same |
+| The pages of the menu, and the options | the same |
+| Battles: formation, skills and targets chosen by hand, and 自動攻撃; a base taken; the capital lost, which ends the game | Every page that waits is the same to the pixel, and so are the results and the week's save. The animations were compared at a quarter of the port's speed: 126 of 135 native pictures have an exact twin, and the rest show cards on their way between two of the port's |
+| The merchant's shop: buying, the items, selling | the same, and so is the week's save |
+| The save page: a save, a load from the title, a copy (of an autosave too), a move, a deletion | the same pictures and the same files |
+
+What differs between two pictures is what the clock moves: the marks and arrows of the map, the capital's glow, the wait mark,
+and the shop's sign, which native turns every 60 ms or so under the driver where the script asks for 50: its copies to the
+window are slow under Frida here, as めいどいんばに～'s are ("ARCGameEngine 0.87D").
+
+One fault of the port came up and is fixed, for every SYS3 build with op `0x1af`: a save said of the surface the save page draws
+its thumbnails in that something had been drawn over it. Native reads a thumbnail with the loader of op `0xa` (`0x409060`),
+whose record says that nothing was. That loader also gives the surface its whole clip rectangle, and for a file that is no
+picture the op ends with 0, not 2 (`0x41a8e1` jumps over the 2 alone).
+
 ### Where the port differs from AGE 3.30D on purpose
 
 "Read" means the original's side is from its code alone. The rows of 3.37C's table above hold here too, but for the two about

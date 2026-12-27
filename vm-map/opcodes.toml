@@ -5571,7 +5571,7 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = []
-evidence = "Ghidra /v2: op_0x1af_load_numbered_save_thumbnail@0x428240 opens SAVE%2.2d.STH and passes it plus operand 3's surface slot to the active renderer decoder. Corpus: one call in SAVE.BIN."
+evidence = "Ghidra /v2: op_0x1af_load_numbered_save_thumbnail@0x428240 opens SAVE%2.2d.STH and passes it plus operand 3's surface slot to the active renderer decoder. Corpus: one call in SAVE.BIN. AGE 3.09H to 3.37C (3.30D 0x41a840) read it with op 0xa's loader and resource id -1, and end with 0 for a file that is no picture: they write 2 and fall through to the 0."
 
 [[opcode.semantics.args]]
 i = 1

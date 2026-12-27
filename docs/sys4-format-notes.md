@@ -734,7 +734,8 @@ the container's. Integers are plain in the file, though the engine keeps them sc
 A surface record is `{resource id, reload flag, written flag}`. The live table is `ctx+0x3c98`; op `0x71` copies it to
 `ctx+0x4148`, which a save writes.
 
-- A load of a picture (op `0xa`, or op `0x86`'s) writes its id and written `0`; one that fails writes id `-1`.
+- A load of a picture (op `0xa`, or op `0x86`'s) writes its id and written `0`; one that fails writes id `-1`. Op `0x1af` reads a
+  save's thumbnail with the same loader, and the id it gives is `-1`.
 - Op `0xd` writes id `-1` and written `1`, and op `0xf` id `-1`.
 - Each op that draws into a surface writes `1` in its destination's record before it looks at anything else
   (`0x451400` to `0x451a80`).

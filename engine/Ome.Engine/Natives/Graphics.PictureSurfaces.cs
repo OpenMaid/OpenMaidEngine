@@ -79,6 +79,21 @@ public sealed partial class Graphics
         return refusal;
     }
 
+    /// <summary>Op 0x1af on such a build: native reads the save's thumbnail with op 0xa's loader and gives it no resource
+    /// id (3.30D's 0x409060, called at 0x41a8d3), so a save says of the slot what it says after a load, that nothing is
+    /// drawn over its picture. Null for a file that holds no picture, which leaves the slot released.</summary>
+    public void LoadThumbnailPicture(int slot, RgbaImage? image)
+    {
+        if (image == null || !ReplaceSurfacePixels(slot, image))
+        {
+            ReleasePictureSurface(slot);
+            return;
+        }
+        _pictureAlphas.Remove(slot);
+        ResetPictureClip(slot);
+        State.RecordPictureWithoutResource(slot);
+    }
+
     private static bool HasAlpha(RgbaImage image)
     {
         for (int at = 3; at < image.Pixels.Length; at += 4)
