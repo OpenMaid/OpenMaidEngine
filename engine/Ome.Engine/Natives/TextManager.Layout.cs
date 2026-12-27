@@ -381,8 +381,12 @@ public sealed partial class TextManager
         };
 
         _graphics.PublishWrittenSurfacePixels(binding.SourceSurfaceSlot, updated);
-        gfx.CreateSurface(binding.SourceSurfaceSlot);
+        KeepDrawnLayoutSurface(gfx, binding.SourceSurfaceSlot);
     }
+
+    // The layout's surface once its text is drawn: no picture, and drawn into, which a save says of a surface. Where the
+    // text is copied to the screen it is the engine's own drawing, below the ops' (3.09H's 0x4402e0), which records nothing.
+    private void KeepDrawnLayoutSurface(GfxState gfx, int surface) => gfx.CreateSurface(surface, recorded: !_copiesGlyphCells);
 
     /// <summary>Ops 0x7a, 0x6f and 0x71 move a layout's pending record; slot 0 is the current layout. The
     /// follow-last-glyph wait indicator anchors there.</summary>
@@ -799,7 +803,7 @@ public sealed partial class TextManager
         }
 
         _graphics.PublishWrittenSurfacePixels(binding.SourceSurfaceSlot, updated);
-        gfx.CreateSurface(binding.SourceSurfaceSlot);
+        KeepDrawnLayoutSurface(gfx, binding.SourceSurfaceSlot);
         gfx.EraseRange(binding.FirstObjectHandle, binding.ObjectCapacity);
         if (bind && presentation != null)
         {
@@ -975,7 +979,7 @@ public sealed partial class TextManager
             };
             RedrawPresented(updated, binding, batch, presented, presentedText.Value);
             _graphics.PublishWrittenSurfacePixels(binding.SourceSurfaceSlot, updated);
-            gfx.CreateSurface(binding.SourceSurfaceSlot);
+            KeepDrawnLayoutSurface(gfx, binding.SourceSurfaceSlot);
             if (published > 0 && presentation != null)
             {
                 gfx.EraseRange(binding.FirstObjectHandle, binding.ObjectCapacity);
@@ -1024,7 +1028,7 @@ public sealed partial class TextManager
                 drawn += characters;
             }
             _graphics.PublishWrittenSurfacePixels(binding.SourceSurfaceSlot, updated);
-            gfx.CreateSurface(binding.SourceSurfaceSlot);
+            KeepDrawnLayoutSurface(gfx, binding.SourceSurfaceSlot);
             if (published > 0)
             {
                 gfx.EraseRange(binding.FirstObjectHandle, binding.ObjectCapacity);

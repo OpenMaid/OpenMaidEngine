@@ -1680,7 +1680,8 @@ them. All pass on both targets, and the last leaves identical `SYS3REG.INI` file
 `pg2-opening.steps` plays 幻燐の姫将軍2's opening through the title, GAMESTART's choice of the game or its novel and the
 settings page a new game begins with, to the eighth page of SC000, the game's P2 gate. `pg2-text-view.steps` goes on from
 there and pages back through its messages. Both targets pass both, and their shots are the same pixels but for the book
-that turns at the window's lower right (2026-12-26).
+that turns at the window's lower right (2026-12-26). `pg2-save-load.steps` is its save round trip and `pg2-options.steps`
+its menu bar, 設定 and Option page. Both pass on both targets, and the last leaves identical `SYS3REG.INI` files (2026-12-26).
 `maidinbunny-options.steps` changes a value in each row of its Option page, leaves it and opens it again, and
 `maidinbunny-menu.steps` chooses the settings its menu bar holds, each twice to see the check it made. Start both with
 `--sound`. Both targets pass both, and the settings files they leave hold the same values (2026-12-25).

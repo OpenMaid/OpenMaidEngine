@@ -5210,6 +5210,10 @@ Read 2026-12-26, and checked against the saves and the `SYS3REG.INI` that native
 - **`SYS3REG.INI`** has 3.37C's keys and order without message:ReadTextSkip and display:UseIVideoWindow (defaults `0x4474f0`,
   loader `0x449090`).
 
+**Checked** (2026-12-26). `tools/drive/scenarios/pg2-save-load.steps` passes on both targets with the same pictures, each
+target loads the other's save, and the two `SAVE00.DAT` and `SAVE.DAT` differ in their times alone. `pg2-options.steps`
+leaves the same `SYS3REG.INI` on both. The live menu bar (`GetMenuString`) has the port's items and labels.
+
 ### The menu bar and the dialogs of 3.09H
 
 `/pg2/3.09H/AGERC.DLL` (dated 2003-11-27, 94,208 bytes) has 3.37C's three exports, and its menus and dialogs are 3.37C's byte for
@@ -5228,6 +5232,7 @@ rectangles that cross an edge (ops `0xb` and `0x1e`), which 3.09H refuses as the
 | A joystick held up or down | Raises action 0 or 2 again at every poll (`0x444ab0`, read) | Raises it once each time the stick goes that way, as 3.37C does | Holding the stick would run through a menu faster than anyone can follow |
 | Two faces of one size | The cache of drawn glyphs does not tell faces apart, so a character drawn before in one face comes back in it when the script has set the other (`0x4402e0`, read) | Draws each character in the face that was set | It depends on what was drawn before, and it is an oversight |
 | Op `0x37` with a shift of 1, or above 8 | With 1 its loop never ends, and the game hangs. Above 8 the sum of a channel's samples does not fit its 16 bits, and the picture comes out wrong (read) | Draws nothing and warns | No script passes either, and a hang helps nobody |
+| The menu and the wheel on a page with a timed callback | The text wait is off while the callback runs, and the engine takes many of its window's messages just then. A menu opened in that moment has ﾒｯｾｰｼﾞｳｲﾝﾄﾞｳを消す grayed (79 of 150 refreshes on the first page of `SC000`, measured 2026-12-26), and a turn of the wheel does not page the text view: it goes to the delta that op `0x10d` reads (`0x451e1a`; seen) | Both work for as long as the page waits | Whether they work would be a matter of luck. Space and the Left and Right keys do the same in both |
 | A movie that op `0x1c0` cannot open | Says so in a box ("ムービーを再生できません．コーデックがインストールされていない可能性があります．", `0x419930`), whose はい goes on after the op and whose いいえ ends the game (read) | Logs a line and goes on after the op, as はい does | The port brings its own decoder, so what is left is a missing file, and the story can go on without its movie. The port's other movie ops do the same |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)

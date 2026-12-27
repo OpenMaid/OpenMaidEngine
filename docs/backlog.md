@@ -942,7 +942,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 6 is done (2026-12-26), P2:** every opcode its scripts use has a handler. The boot reaches `SC000`'s first page with none
     skipped, in the natural boot test and in `pg2-opening.steps`, and the screens are native's to the pixel but for the
     turning wait mark.
-  - **Next:** step 7, the saves, the settings and the menu.
+  - **Step 7 is done (2026-12-26), P3:** each engine loads the other's save, and the settings, the menu bar and the dialogs are
+    3.09H's. `pg2-options.steps` leaves the same `SYS3REG.INI` on both targets.
+  - **Next:** step 8, the parts the opening does not reach (a battle's blur and mirror, the field, the opening movie), and
+    step 9, the data tables.
 
   Done at P3 and M3, or where the user stops it.
 - **Onboard 戦女神2 (bg2, AGE 3.37C, catalog `S3IC288`, scripts `SYS3288` and `SYS3290`).** The user, 2026-12-26, on logging

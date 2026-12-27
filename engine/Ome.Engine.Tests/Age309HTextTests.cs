@@ -61,6 +61,21 @@ public class Age309HTextTests
                      (At(played.Graphics, LayoutSurface, 7, 3), At(played.Graphics, LayoutSurface, 8, 3)));
     }
 
+    /// <summary>A layout's text is the engine's own drawing: it records nothing of the layout's surface, so a save says of it
+    /// what native's does (docs/engine-re.md, "Saves and settings in 3.37C").</summary>
+    [Fact]
+    public void ATextLeavesNoMarkOnItsLayoutsSurface()
+    {
+        Player played = new Player().Play(EngineBuilds.Age309H, Table, Width, Height,
+            [Op(Size, 4), Op(Colour, Red), Op(Define, Layout, 30, 22, LayoutX, LayoutY), Op(ResetCursor, Layout, 0, 0),
+             Op(Reset, Layout), Text(0), (Exit, [])], ["あ"], 3);
+        Assert.Equal(Red, At(played.Graphics, LayoutSurface, 0, 0));
+        played.Graphics.State.SnapshotSurfaceRecords();
+        byte[] records = played.Graphics.State.CapturePictureRecords();
+        int record = LayoutSurface * GfxState.PictureRecordSize;
+        Assert.Equal((-1, 0), (BitConverter.ToInt32(records, record), BitConverter.ToInt32(records, record + 8)));
+    }
+
     [Fact]
     public void ASingleByteCharacterGetsHalfACellBack()
     {

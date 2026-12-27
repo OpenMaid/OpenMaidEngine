@@ -18,6 +18,16 @@ point = "adv.next"        # where `advance` clicks: the middle of the canvas
 "config.done" = [716, 352]       # CONFIG, as a new game calls it: the settings are taken and the story starts
 "text.older" = [759, 572]        # the window's page arrows: the message before, and the one after
 "text.newer" = [779, 572]
+# The menu a right click on a page opens (MENU) is a wheel of icons, clockwise from the top: 側室, 次週へ, 環境設定, 閉じる,
+# LOAD, SAVE, 戦闘準備 and 情報. A slot of the page the two in the middle open (SAVE) is a row, 50 pixels from the next, and it
+# asks its question in SBUNKI.
+"menu.settings" = [720, 175]
+"menu.close" = [690, 240]
+"menu.save" = [558, 242]
+"menu.load" = [627, 268]
+"slot.0" = [400, 50]
+"confirm.yes" = [400, 286]       # the first of the two answers
+"confirm.no" = [400, 316]
 
 [sandbox]
 settings_file = "SYS3REG.INI"

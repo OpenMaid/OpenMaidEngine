@@ -1,0 +1,63 @@
+# 幻燐の姫将軍2's menu bar and 設定 (docs/engine-re.md, "The menu bar and the dialogs of 3.09H"): 終了 over the title
+# cancels; on SC000's first page Space hides the window and shows it again, and `option` steps set controls of 設定's
+# three pages; 終了's タイトルに戻る then resets the scene at once, and the title's Option page (CONFIG) shows the values the
+# ﾒｯｾｰｼﾞ page set. Natively AGERC's dialogs, on the port the engine shell.
+#
+# Compare the CONFIG shots, and SYS3REG.INI after `stop`:
+#   py -3.11 -X utf8 tools/drive.py --game pg2 native|port start
+#   py -3.11 -X utf8 tools/drive.py --game pg2 native|port run tools/drive/scenarios/pg2-options.steps
+#   py -3.11 -X utf8 tools/drive.py --game pg2 native|port stop
+
+rand-seed 13
+wait-state script=TITLE timeout=90
+settle timeout=20
+close-request                              # 終了 over the title
+wait 1
+dialogs text=終了
+answer ｷｬﾝｾﾙ
+wait 1
+click title.start
+wait-state script=GAMESTART timeout=30
+settle timeout=20
+move start.game
+wait 0.5
+click start.game hold=300
+wait-state script=CONFIG timeout=60
+settle timeout=20
+move config.done
+wait 0.5
+click config.done hold=200
+wait-state top=SC000@0x2ae1 timeout=60     # page 1
+settle timeout=20
+shot pg2-options-page
+key space                                  # native grays the menu's command half the time here (docs/engine-re.md, "Where the
+wait 1.5                                   # port differs from AGE 3.09H on purpose")
+shot pg2-options-hidden
+key space
+wait 1.5
+shot pg2-options-shown
+
+options                                    # the sandbox's values
+option message-speed 30
+option window-opacity 4
+option auto-wait-voice 900
+option smooth-text off
+option se off
+option lower-bgm-level 20
+option effect-skip on
+options                                    # the values set above
+expect top=SC000@0x2ae1
+
+close-request
+wait 1
+answer タイトルに戻る(&T)
+answer OK
+wait-state script=TITLE timeout=90
+settle timeout=20
+shot pg2-options-title
+move title.option
+wait 0.4                                   # the title takes a click only on the item under the pointer
+click title.option
+wait-state script=CONFIG timeout=30
+settle timeout=20
+shot pg2-options-config
