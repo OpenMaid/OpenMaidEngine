@@ -177,6 +177,39 @@ public class MenuServicesTests
         Assert.Equal(1, vm.Globals.GetValueOrDefault(CallbackRan));
     }
 
+    // adv_toggle_auto_mode (4.24J 0x406b70, 3.37C 0x404a80, 3.30D 0x406150) clears the wait's run-state itself, and only
+    // the poll marks a page as read.
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void APageThatTheAutoToggleEndsIsNotMarkedAsRead(bool toggles, bool marked)
+    {
+        // Two messages: the toggle comes at the first one's wait, and the second one's is marked again. The next message's
+        // op 0x71 writes the marks.
+        Script built = Build("MENU_AUTO_READ", (0x71, new[] { I(0) }), (0x72, new[] { I(0) }), (0x71, new[] { I(0) }),
+                             (0x72, new[] { I(0) }), (0x71, new[] { I(0) }));
+        var script = new Script
+        {
+            Name = built.Name, Header = built.Header, Instructions = built.Instructions, IndexByOffset = built.IndexByOffset,
+            Strings = built.Strings, BodyDwords = built.BodyDwords,
+            ReadMessageOffsets = [built.Instructions[0].Offset, built.Instructions[2].Offset],
+        };
+        var profile = new Ome.Engine.Persistence.SharedProfile();
+        var host = new MenuHost();
+        var vm = new VirtualMachine(script, Table, host, new VmOptions(), SettingCallback(), saves: new SavesAndSettings(profile: profile));
+        host.Vm = vm;
+        host.AtWait = v =>
+        {
+            if (toggles && host.EndedWaits == 0) v.Shell.RequestAutoMessageToggle();
+        };
+
+        vm.Run();
+
+        Assert.Equal(toggles ? 1 : 0, host.EndedWaits);
+        Assert.Equal((marked, true), (profile.ReadText.IsMessageRead(script.PackedId, 0),
+                                      profile.ReadText.IsMessageRead(script.PackedId, 1)));
+    }
+
     // AGE 3.09H's adv_toggle_auto_mode@0x409800 sets the two fields and nothing else.
     [Fact]
     public void AutoToggleOfABuildThatLeavesTheWait()

@@ -690,6 +690,8 @@ public static class EngineBuilds
             // 3.21F's: the click that cancels Skip works as the button goes down (0x4062a0), and a page that Auto turns is
             // not marked as read (0x409580).
             Auto = Age321F.Rules.Auto,
+            // Its AGERC.DLL's menu, commands (0x10002800) and 設定 are 3.21F's.
+            Shell = Age321F.Rules.Shell,
             // The stamp follows the version. The numbered saves have 3.37C's layout, and the messages read are marked.
             Saves = SaveRules.PictureScene("330D"),
             // The keys a SYS3REG.INI that native 3.30D wrote has, in its order: 3.37C's without the movies' way (its writer

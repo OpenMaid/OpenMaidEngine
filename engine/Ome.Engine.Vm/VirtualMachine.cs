@@ -52,6 +52,7 @@ public sealed partial class VirtualMachine
     // callback's ret re-runs the wait.
     private bool _advTextWaitPolling;
     private bool _advInputPollPageless;   // the polling wait is op 0xfa's
+    private bool _autoToggleEndedWait;    // the menu's Auto ended the polling wait, so its page is not marked as read
     // The stop and return-to-title requests: the input and waits native's copy when the VM is built with it, so a
     // request ends its waits too (engine layering plan §3.3).
     private readonly StopAndReload _stopAndReload;

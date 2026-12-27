@@ -525,6 +525,11 @@ def test_profiles():
           "the models table's keys are checked")
     check(raises(native.agent_config, profile, {0x1C: Path("C:/箱")}, engine_ctx, contains="ASCII"),
           "sandbox paths must be ASCII")
+    labels = core.parse_profile('[native.button_labels]\n"ｷｬﾝｾﾙ" = "Cancel"\n"戻る(&T)" = "Return(&T)"\n')
+    check(labels.button_names("戻る(T)") == {"戻る(t)", "return(t)"} and labels.button_names("OK") == {"ok"},
+          "a translated shell's buttons answer to the original's labels too")
+    check(raises(core.parse_profile, '[native.button_labels]\nx = 1\n', contains="button_labels"),
+          "a button label is a text")
     check(raises(core.parse_profile, '[[native.dialog]]\nmatch = "x"\nanswer = "maybe"\n', contains="dialog policy"),
           "dialog answers are checked")
     check(raises(core.parse_profile, '[points]\n"a" = [1]\n', contains="[x, y]"), "points need two numbers")

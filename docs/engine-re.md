@@ -5508,6 +5508,21 @@ value of the games before it, it comes off first and starts again after a whole 
 - **A picture of the screen** (`0x406900`) goes to system:SaveBMPPath. 3.37C looks the desktop's folder up when that is empty.
 - **Append catalogs**: `0x436740` opens every `*.AAI` beside the program, as 3.37C does (`0x438930`).
 
+**Checked** (2026-12-27). `tools/drive/scenarios/reiki-save-load.steps` passes on both targets with the same pictures, and each
+engine loads the other's save and goes on from its page. `SAVE00.DAT` and `SAVE.DAT` differ in their time stamps and play time
+alone, `SAVE00.STH` is the same file, and `RT.DAT` marks the same messages and differs only in a record pointer that native
+ignores. A page that a click ends is marked; one that Auto turns, or that choosing Auto in the menu ends, is not.
+`reiki-options.steps`, and a press on each control of the options page, leave the same pictures and identical `SYS3REG.INI` files.
+
+### The menu bar and the dialogs of 3.30D
+
+`/reiki/3.30D/AGERC.DLL` (dated 2005-08-10, 94,208 bytes) has 3.21F's menu 110, item for item, but the installed file's menu
+bar and its 終了 dialog are in English: the file belongs with the fan translation whose notes lie in the install. Dialog 2's years
+are 1999-2005. The refresh (`0x10002370`), the commands (`0x10002800`), 設定 and its OK are 3.21F's code, so the build has
+3.21F's `ShellRules`. Two things are new: a dialog opens over the middle of the game's window or, with none, of the screen
+(`0x10001150`), and ﾊﾞｰｼﾞｮﾝ情報 (`0x10001854`) shows a product ID that starts with eight `$` without them and grayed. The port
+shows no product ID.
+
 ### Where the port differs from AGE 3.30D on purpose
 
 "Read" means the original's side is from its code alone. The rows of 3.37C's table above hold here too, but for the two about
@@ -5517,6 +5532,7 @@ every other poll) and of the menu and the wheel on a page with a timed callback.
 | What | The original | The port | Why |
 |---|---|---|---|
 | The last two entries of the catalog in `SAVE.DAT` | Are left out of the file: whether they were ever opened is forgotten when the game ends (`0x4048e0`, read) | Are written too | It is an oversight in the length, 4.15D's as well. Native reads a file of either length |
+| The language of the menu bar and the 終了 dialog | The installed `AGERC.DLL`'s, which is in English here | The engine's own, in the language set for it, whatever the DLL holds | The port does not load the DLL (engine shell design) |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 
@@ -7036,7 +7052,7 @@ it calls `+0x20` `launch_script_by_name("CALLBACK_SETTING.BIN")`, which the laun
 | Id | Service | Native function | Effect |
 |---|---|---|---|
 | `0x9c63` ﾒｯｾｰｼﾞｽｷｯﾌﾟ | `+0x88` | `adv_toggle_skip_mode@0x406c20` | Flips the persistent Skip; enabling clears Auto unless `set:CoexistMesSkip`. With the skip service on (`ctx+0x55100`, set by scene reset and op `0x19c`, cleared by op `0x19b`), enabling starts fast-forward at once. Disabling leaves run-state `0x08000000` for `adv_interpreter_tick@0x410fb0` to clear: each tick clears it while action 6 is up (no longer injected) and `adv_read_skip_state` is 0 (corrected 2026-11-09; this row named op `0xfa`, which Himegari never runs). |
-| `0x9c65` ｵｰﾄﾒｯｾｰｼﾞ | `+0x84` | `adv_toggle_auto_mode@0x406b70` | Enabling sets `0x55104`, clears Skip unless `CoexistMesSkip`, and arms the sleep timer with `AutoMessageTime1` (100 if unset) unless a voice is pending. With the skip service on it clears run-state `0x80000000`: the polling text wait ends at once, so the page advances immediately. Disabling only clears `0x55104`. |
+| `0x9c65` ｵｰﾄﾒｯｾｰｼﾞ | `+0x84` | `adv_toggle_auto_mode@0x406b70` | Enabling sets `0x55104`, clears Skip unless `CoexistMesSkip`, and arms the sleep timer with `AutoMessageTime1` (100 if unset) unless a voice is pending. With the skip service on it clears run-state `0x80000000`: the polling text wait ends at once, so the page advances immediately. The poll does not see that page end, so it is not marked as read (3.37C's `0x404a80` and 3.30D's `0x406150` alike). Disabling only clears `0x55104`. |
 | `0x9c6f` 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ | `+0xd8` (thunk `0x45f8b0`) | `adv_toggle_read_skip_and_refresh@0x406cd0` | Toggles `message:ReadTextSkip` first. At a text wait, turning it off clears `adv_read_skip_state` (`0x6dbd4`); turning it on checks ReadTextDB: a read message starts fast-forward (run-state `0x08000000`, `0x6dbd4` = 1, indicator stopped); an unread one clears `0x6dbd4` only if Skip is off. |
 | `0x9c64` | `+0x8c` | `iage_service_request_hide_window@0x45f700` | ORs `0x80000000` into the trigger mask while hidden (any trigger ends that wait), else bit `0x20` (action 5), which a polling text wait takes as Space's hide ("ADV hide window" below). |
 

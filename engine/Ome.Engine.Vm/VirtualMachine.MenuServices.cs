@@ -93,10 +93,12 @@ public sealed partial class VirtualMachine : IVmMenuServices
 
     /// <summary>adv_toggle_auto_mode (SkipAndAuto.ToggleAutoMessageFromMenu). Enabling Auto with the skip service
     /// enabled clears run-state 0x80000000, so a polling text wait ends at once and the next page comes without
-    /// input, but in 3.09H.</summary>
+    /// input, but in 3.09H. The poll that marks a page as read does not run again, so this page is not marked.</summary>
     private void ToggleAutoMessageFromMenu()
     {
-        if (_skip.ToggleAutoMessageFromMenu(_rules.Auto.ToggleEndsWait) && _advTextWaitPolling) _waits.EndInputWait();
+        if (!_skip.ToggleAutoMessageFromMenu(_rules.Auto.ToggleEndsWait) || !_advTextWaitPolling) return;
+        _autoToggleEndedWait = true;
+        _waits.EndInputWait();
     }
 
     /// <summary>The 設定 dialog's OK: MessageSpeed as op 0x1b5 sets it (IAGEService +0x10 writes ctx+0x14e9c),

@@ -56,8 +56,9 @@ public class SceneReloadTests
             // The handler table, and which operands the ABI reads as floats.
             "_handlers", "_floatOperands",
             // A wait's flags, set and cleared within the wait; no wait runs at a reload.
-            "_advTextWaitPolling", "_advInputPollPageless", "_advWaitCoroutineYieldRequested", "_hiddenWindowWaiting",
-            "_hiddenWindowWheelTriggers", "_surfaceTextWait", "_textViewOpen", "_textViewPolling", "_textViewRequested",
+            "_advTextWaitPolling", "_advInputPollPageless", "_autoToggleEndedWait", "_advWaitCoroutineYieldRequested",
+            "_hiddenWindowWaiting", "_hiddenWindowWheelTriggers", "_surfaceTextWait", "_textViewOpen", "_textViewPolling",
+            "_textViewRequested",
             // Input: the pointer stays where it is, and the reset polls the latch and discards it (TakeHeldTriggers).
             "_pointerX", "_pointerY", "_heldTriggers",
             // The buttons GetAsyncKeyState reads, which a reset does not change, and the one-shot click suppressor

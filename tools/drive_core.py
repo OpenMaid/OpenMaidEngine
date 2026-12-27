@@ -435,6 +435,14 @@ class Profile:
     local_saves: str | None = None              # the suffix of the save files it keeps beside its executable
     local_saves_folder: str | None = None       # or the folder there that it keeps them in
     registry: RegistrySettings | None = None    # its settings are registry values
+    button_labels: dict[str, str] = field(default_factory=dict)   # the original's dialog buttons -> the install's
+
+    def button_names(self, button: str) -> set[str]:
+        """The labels an `answer` step's button may have in this install, folded for comparing: the one the step gives
+        and, where the install's shell is translated, that one's label there."""
+        plain = lambda label: label.replace("&", "").lower()
+        return {plain(button)} | {plain(label) for original, label in self.button_labels.items()
+                                  if plain(original) == plain(button)}
 
     @property
     def saves_beside_program(self) -> bool:
@@ -525,7 +533,10 @@ def parse_profile(text: str) -> Profile:
         refused.append(ClassRefusal(_clsid(entry["clsid"]), str(entry.get("name", "")), str(entry.get("reason", ""))))
     if len({refusal.clsid for refusal in refused}) != len(refused):
         raise DriveError("[[native.refuse_class]] names a class twice")
-    unknown = set(native) - {"dialog", "build", "refuse_class", "registry"} - set(NATIVE_HOOK_TABLES) - set(NATIVE_KEYS)
+    labels = native.get("button_labels", {})
+    if not isinstance(labels, dict) or not all(isinstance(label, str) and label for label in labels.values()):
+        raise DriveError("[native.button_labels] takes the original's button label = the install's")
+    unknown = set(native) - {"dialog", "build", "refuse_class", "registry", "button_labels"} - set(NATIVE_HOOK_TABLES) - set(NATIVE_KEYS)
     if unknown:
         raise DriveError(f"unknown [native] table(s): {', '.join(sorted(unknown))}")
     builds = tuple(_native_build(name, entry, native) for name, entry in native.get("build", {}).items())
@@ -534,6 +545,7 @@ def parse_profile(text: str) -> Profile:
         raise DriveError("two [native.build] tables give the same sha256")
     return Profile(points, advance, sandbox.get("settings_file", ""), settings, quiet, tuple(dialogs), engine,
                    keep_polling, rand, models, keep_active, direct_input, builds, tuple(refused), registry=registry,
+                   button_labels=dict(labels),
                    **{key: native[key] for key in NATIVE_KEYS if key in native})
 
 

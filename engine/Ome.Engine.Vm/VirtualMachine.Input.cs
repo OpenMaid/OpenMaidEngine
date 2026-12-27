@@ -17,15 +17,19 @@ public sealed partial class VirtualMachine : IInterpreterInput
     /// <summary>Native run-state 0x80000000: the engine runs adv_input_service_poll@0x411230 in place of the interpreter
     /// until a click, fast-forward, Auto or a callback ends the wait. Op 0x72 enters it for a text page. Op 0xfa enters
     /// it with no page: no wait indicator, no page break, and the text stays. Either way the end queues the frame's
-    /// current message as read, unless Auto ended it in a build whose Auto marks none (<c>AutoRules.TurnMarksRead</c>).</summary>
+    /// current message as read, unless Auto ended it in a build whose Auto marks none (<c>AutoRules.TurnMarksRead</c>) or
+    /// the menu's Auto did, which clears the state behind the poll's back in every build.</summary>
     private void WaitAtAdvInputPoll(int layoutSlot, bool textPage)
     {
         _advWaitCoroutineYieldRequested = 0; // a request belongs to the wait it reached
         _textViewRequested = 0;
         bool outerWaitPolling = _advTextWaitPolling;
         bool outerPageless = _advInputPollPageless;
+        bool outerEndedByToggle = _autoToggleEndedWait;
+        bool endedByToggle;
         _advTextWaitPolling = true;
         _advInputPollPageless = !textPage;
+        _autoToggleEndedWait = false;
         // A text page starts the wait indicator from its first frame, and the page's later reveals animate again
         // (op_0x72_handler clears ctx+0x55108).
         if (textPage) _text.BeginPageWait(layoutSlot);
@@ -40,8 +44,10 @@ public sealed partial class VirtualMachine : IInterpreterInput
             _text.StopWaitIndicator();
             _advTextWaitPolling = outerWaitPolling;
             _advInputPollPageless = outerPageless;
+            endedByToggle = _autoToggleEndedWait;
+            _autoToggleEndedWait = outerEndedByToggle;
         }
-        if (_rules.Auto.TurnMarksRead || !_waits.AutoEndedWait)
+        if (!endedByToggle && (_rules.Auto.TurnMarksRead || !_waits.AutoEndedWait))
             _saves.Profile.ReadText.QueueMessage(
                 _cur.Script.PackedId, CurrentReadMessageIndex(),
                 _cur.Script.ReadMessageOffsets.Count);

@@ -20,6 +20,20 @@ point = "adv.next"        # where `advance` clicks: the middle of the canvas
 "text.older" = [729, 581]
 "text.newer" = [755, 581]
 "text.hide" = [780, 581]
+# The buttons of the pages a right click opens (MENU), and the save page they lead to (SAVE): 100 slots, ten in a row, 48 apart.
+"menu.save" = [331, 515]
+"menu.load" = [431, 515]
+"menu.option" = [531, 515]       # the options (-> CONFIG)
+"menu.back" = [731, 515]
+"option.fade-off" = [669, 72]    # on the options page (CONFIG)
+"option.speed-down" = [622, 162]
+"option.back" = [712, 398]
+"slot.0" = [76, 93]
+"save.exit" = [724, 575]
+"save.yes" = [343, 367]          # the question before a save (SAVESUB), under its choice of icons
+"save.no" = [457, 367]
+"load.yes" = [400, 285]          # the question before a load (SBUNKI)
+"load.no" = [400, 316]
 
 [sandbox]
 settings_file = "SYS3REG.INI"
@@ -64,6 +78,13 @@ op60_rand_return = 0x413cfd
 sha256 = "3a0ed142b023f6d1932ba7cc143a74965eebeb6d3521d4dd99781f6aa69960ca"   # packed, as installed
 
 # A start after a run that did not quit (its marker $$AGE.TMP is still there), as 4.72's (tools/drive/fuukan.toml).
+# The install's AGERC.DLL is the fan translation's: its menu bar and the exit dialog are in English. An `answer` step names a
+# button as the original and the port do.
+[native.button_labels]
+"ｷｬﾝｾﾙ" = "Cancel"
+"プログラムを終了する(&E)" = "Exit(&E)"
+"タイトルに戻る(&T)" = "Return to title(&T)"
+
 [[native.dialog]]
 match = "前回プログラムが正常に終了しなかったこと検知しました．"
 answer = "no"

@@ -1112,13 +1112,14 @@ class Daemon:
         button = request.get("button")
         if not isinstance(button, str):
             raise DriveError("'answer' needs a string 'button'")
-        wanted = button.replace("&", "").lower()
+        wanted = self.profile.button_names(button)
         for box in win32().dialogs(self.age_pid):
             for handle, text in box["buttons"]:
-                if text.replace("&", "").lower() == wanted:
+                label = text.replace("&", "").lower()
+                if label in wanted:
                     before = self.api.clicks()
                     win32().post(handle, BM_CLICK, 0, 0)
-                    self.event("dialog", text=box["text"], answered=wanted, via="answer")
+                    self.event("dialog", text=box["text"], answered=label, via="answer")
                     self.wait_click(handle, before)
                     return {"text": box["text"], "answered": text}
         raise DriveError(f"no open message box has a {button!r} button")

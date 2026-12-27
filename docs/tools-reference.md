@@ -1692,7 +1692,9 @@ with the keys and the window's arrows. Both targets pass both, and their shots a
 `reiki-opening.steps` plays 冥色の隷姫's opening from its logo and movie through the title and the settings page a new game
 begins with to the thirteenth page of SC480, the prologue, the game's P2 gate. `reiki-text-view.steps` goes on from there and pages
 back through its messages with the keys and two of the buttons at the screen's lower right. Both targets pass both, and their
-shots are the same pixels but for the wait mark (2026-12-27).
+shots are the same pixels but for the wait mark (2026-12-27). `reiki-save-load.steps` is its save round trip, through the
+pages a right click opens, and `reiki-options.steps` its menu bar, 設定 and options page. Both pass on both targets, and the
+last leaves identical `SYS3REG.INI` files (2026-12-27).
 `maidinbunny-options.steps` changes a value in each row of its Option page, leaves it and opens it again, and
 `maidinbunny-menu.steps` chooses the settings its menu bar holds, each twice to see the check it made. Start both with
 `--sound`. Both targets pass both, and the settings files they leave hold the same values (2026-12-25).
@@ -1983,7 +1985,7 @@ font among them; the files' headers give the commands. `text_geometry_compare.py
 **Profiles.** `tools/drive/<game>.toml` holds the facts for both targets: `[advance]`, `[points]`, `[sandbox]`
 (`settings_file`, `[sandbox.settings]`, `[sandbox.quiet]`), and native-only `[native.engine]`,
 `[native.keep_polling]`, `[native.rand]`, `[native.models]`, `[native.keep_active]`, `[native.direct_input]`,
-`[native.registry]`, `[native.build."NAME"]`, `[[native.dialog]]` and
+`[native.registry]`, `[native.build."NAME"]`, `[native.button_labels]`, `[[native.dialog]]` and
 `[[native.refuse_class]]`. Unknown sections are refused, and so are unknown keys in `[native.engine]` and
 `[native.keep_polling]`. A profile without
 `[native.engine]` still drives native AGE; it just has no `state`.
@@ -2096,6 +2098,8 @@ target's sandbox can seed the other's.
   - The Windows rules behind this are in `docs/engine-re.md`, "Driving native AGE", The foreground.
 - `DispatchMessageA/W` and `IsDialogMessageA/W` count the `BM_CLICK`s AGE's thread takes, for `answer` (a modal
   dialog's loop dispatches through `IsDialogMessage`, which bypasses the exported `DispatchMessage`).
+- `[native.button_labels]` names the dialog buttons of an install whose `AGERC.DLL` is translated, the original's label to
+  the install's (`tools/drive/reiki.toml`), so an `answer` step works on both targets with the original's.
 - `MessageBoxA` answers the boxes the profile's `[[native.dialog]]` policy names without showing them. Himegari's
   registration box on copied installs gets **Yes**. Other boxes are shown and reported (`dialogs`), and `answer
   BUTTON` presses one.

@@ -1,0 +1,80 @@
+# 冥色の隷姫's menu bar and 設定 (docs/engine-re.md, "The menu bar and the dialogs of 3.30D"): 終了 over the title cancels; on
+# SC480's first page Space hides the window and shows it again, `menu` turns 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ on, and `option` steps set
+# controls of 設定's three pages; 終了's タイトルに戻る then resets the scene at once, and the title's options page shows the
+# values the ﾒｯｾｰｼﾞ page set, two of which it changes. Natively AGERC's dialogs, on the port the engine shell.
+#
+# Compare the shots, and SYS3REG.INI after `stop`:
+#   py -3.11 -X utf8 tools/drive.py --game reiki native|port start
+#   py -3.11 -X utf8 tools/drive.py --game reiki native|port run tools/drive/scenarios/reiki-options.steps
+#   py -3.11 -X utf8 tools/drive.py --game reiki native|port stop
+
+rand-seed 13
+wait-state script=OP timeout=90
+wait 1
+click adv.next                             # ends the movie
+wait-state script=TITLE timeout=60
+wait 4                                     # its entries come in
+close-request                              # 終了 over the title
+wait 1
+dialogs
+answer ｷｬﾝｾﾙ
+wait 1
+move title.start
+wait 0.5
+click title.start hold=200
+wait-state script=GAMESTART timeout=60
+settle timeout=20
+move start.game
+wait 0.5
+click start.game hold=200
+wait-state top=SC480@0x3b31 timeout=60     # page 1
+settle timeout=20
+shot reiki-options-page
+key space
+wait 1.5
+shot reiki-options-hidden
+key space
+wait 1.5
+shot reiki-options-shown
+
+options                                    # the sandbox's values
+menu read-skip                             # it shows its check from then on, and the page goes on waiting
+option message-speed 30
+option window-opacity 4
+option auto-wait-voice 900
+option smooth-text off
+option se off
+option lower-bgm-level 20
+option effect-skip on
+options                                    # the values set above
+expect top=SC480@0x3b31
+
+close-request
+wait 1
+answer タイトルに戻る(&T)
+answer OK
+wait-state script=TITLE timeout=90         # at once, without the logo and the movie
+wait 4
+move title.option
+wait 0.5
+click title.option hold=200
+wait-state script=CONFIG timeout=10
+wait 1
+settle timeout=20
+shot reiki-options-config
+move option.fade-off
+wait 0.3
+click option.fade-off hold=150
+wait 0.5
+move option.speed-down
+wait 0.3
+click option.speed-down hold=150
+wait 0.5
+move option.back
+wait 0.3
+shot reiki-options-config-changed
+click option.back hold=150
+wait-state script=TITLE timeout=20
+settle timeout=20
+shot reiki-options-title
+options
