@@ -6,7 +6,7 @@ the agent (``tools/drive/native-agent.js``), and only then resumes it, so every 
 instruction. AGE runs in a kill-on-close job owned by the daemon, so it never outlives the hooks. The daemon then
 serves the shared protocol (JSON lines over 127.0.0.1, token in ``hello``; spec §4) until AGE exits:
 
-    state pointer click key wheel wait settle shot close     (common)
+    state pointer click button key wheel wait settle shot close     (common)
     dialogs answer window menu rand detach                   (native capabilities)
 
 Inside the driven AGE only:
@@ -639,6 +639,7 @@ class Daemon:
         self.profile_root: Path | None = None   # the sandbox's profile folder
         self.answered: set[int] = set()
         self.cursor: tuple[int, int] = (0, 0)
+        self.left_held = False      # by a `press` step
         self.server: socket.socket | None = None
         self.connection: socket.socket | None = None
         self.answering = False                  # a request is running: its reply must still go out
@@ -879,7 +880,17 @@ class Daemon:
         hwnd = self.require_window()
         self.api.setcursor(x, y)
         self.cursor = (x, y)
-        win32().post_input(hwnd, WM_MOUSEMOVE, 0, lparam(x, y))
+        win32().post_input(hwnd, WM_MOUSEMOVE, 1 if self.left_held else 0, lparam(x, y))       # MK_LBUTTON
+
+    def button(self, x: int, y: int, down: bool) -> None:
+        """Put the left button down at a point and leave it down, or let it go there: the two halves of a drag."""
+        hwnd = self.require_window()
+        self.move(x, y)
+        time.sleep(0.12)
+        self.api.setkey(1, down)
+        self.left_held = down
+        win32().post_input(hwnd, WM_LBUTTONDOWN if down else WM_LBUTTONUP, int(down), lparam(x, y))
+        time.sleep(0.05)
 
     def click(self, x: int, y: int, right: bool, hold: float) -> None:
         hwnd = self.require_window()
@@ -891,6 +902,8 @@ class Daemon:
         win32().post_input(hwnd, down, vk, lparam(x, y))
         time.sleep(hold)
         self.api.setkey(vk, False)
+        if not right:
+            self.left_held = False
         win32().post_input(hwnd, up, 0, lparam(x, y))
         time.sleep(0.05)
 
@@ -1001,6 +1014,13 @@ class Daemon:
         self.click(x, y, button == "right", hold / 1000)
         warp = self.take_warps()
         return {"x": x, "y": y, **({"cursor_moved_to": warp} if warp else {})}
+
+    def op_button(self, request: dict[str, Any]) -> dict[str, Any]:
+        x, y = _int(request, "x"), _int(request, "y")
+        if not isinstance(request.get("down"), bool):
+            raise DriveError("button needs down, true or false")
+        self.button(x, y, request["down"])
+        return {"x": x, "y": y}
 
     def op_key(self, request: dict[str, Any]) -> dict[str, Any]:
         vk = _int(request, "vk")
@@ -1341,8 +1361,8 @@ class Daemon:
         name = op.replace("-", "_") if isinstance(op, str) else None   # wire ops may hyphenate (close-request)
         handler = getattr(self, f"op_{name}", None) if name is not None and name.isidentifier() else None
         if handler is None:
-            raise DriveError(f"unknown op {op!r} (the native target supports state, pointer, click, key, wheel, "
-                             f"wait, settle, shot, close, close-request, {', '.join(CAPABILITIES)})")
+            raise DriveError(f"unknown op {op!r} (the native target supports state, pointer, click, button, key, "
+                             f"wheel, wait, settle, shot, close, close-request, {', '.join(CAPABILITIES)})")
         return handler(request)
 
     # protocol --------------------------------------------------------------------------------------

@@ -257,6 +257,21 @@ public class DriveControlTests
     }
 
     [Fact]
+    public void AButtonStaysDownFromAPressToItsRelease()
+    {
+        var backend = new FakeBackend();
+        var dispatcher = new DriveDispatcher(backend);
+        Run(dispatcher, backend, """{"id":1,"op":"button","x":10,"y":20,"down":true}""");
+        Run(dispatcher, backend, """{"id":2,"op":"pointer","x":30,"y":40}""");
+        Run(dispatcher, backend, """{"id":3,"op":"button","x":50,"y":60,"down":false}""");
+        Assert.Equal(new[]
+        {
+            "0:pointer 10,20", "50:left down 10,20", "0:pointer 30,40", "0:pointer 50,60", "50:left up 50,60",
+        }, backend.Events);
+        Assert.False((bool)Run(dispatcher, backend, """{"id":4,"op":"button","x":1,"y":1,"down":1}""")["ok"]!);
+    }
+
+    [Fact]
     public void AnAltKeyChordHoldsAltAroundTheKey()
     {
         var backend = new FakeBackend();

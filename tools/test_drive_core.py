@@ -44,6 +44,7 @@ def test_step_parsing():
           "an option value may contain @ and =-free text")
     check(raises(core.parse_step, "jump 1 2", contains="unknown step"), "unknown steps are rejected")
     check(raises(core.parse_step, "click", contains="takes 1..2"), "argument counts are checked")
+    check(raises(core.parse_step, "press here now", contains="integer coordinates"), "a press takes a point or numbers")
     check(raises(core.parse_step, "click 1 2 speed=3", contains="no option"), "unknown options are rejected")
     check(raises(core.parse_step, "settle timeout=soon", contains="not a number"), "numeric options must parse")
     check(raises(core.parse_step, "key esc", contains="WM_CLOSE"), "ESC is refused at parse time")
@@ -719,7 +720,7 @@ def test_client_and_executor():
             return {"ok": True, "result": {**at("TITLE@0x229"), "pokes": 4}}
         if op == "shot":
             return {"ok": True, "result": {"path": request["path"], "width": 800, "height": 600}}
-        if op in ("speed", "pointer", "key", "wheel", "close"):
+        if op in ("speed", "pointer", "button", "key", "wheel", "close"):
             return {"ok": True, "result": {}}
         return {"ok": False, "error": f"unknown op '{op}'"}
 
@@ -731,6 +732,8 @@ def test_client_and_executor():
         "advance 2",
         "expect top=SC0000@0x8a9 waiting=input",
         "rclick 10 20 hold=40",
+        "press here",
+        "release 30 40",
         "key enter",
         "wheel down 2",
         "speed 4",
@@ -747,8 +750,8 @@ def test_client_and_executor():
                                      sleep=slept.append)
             ok = executor.run(steps, results.append)
         shot_path = str((Path(directory) / "page3.png").resolve())
-    check(not ok and [r["ok"] for r in results] == [True] * 11 + [False], "the run stops at the first failing step")
-    check("SC0000@0x8a9" in results[11]["error"], "a failed expect says where the VM is")
+    check(not ok and [r["ok"] for r in results] == [True] * 13 + [False], "the run stops at the first failing step")
+    check("SC0000@0x8a9" in results[13]["error"], "a failed expect says where the VM is")
     wait = server.requests[1]
     check(wait == {"id": 2, "op": "wait", "until": {"script": "TITLE"}, "timeout_ms": 120000,
                    "poke": {"x": 400, "y": 300, "every_ms": 3000}}, "wait-state click= every= becomes wait with poke")
@@ -762,6 +765,8 @@ def test_client_and_executor():
     check((rclick["x"], rclick["y"], rclick["hold_ms"]) == (10, 20, 40), "rclick sends the right button and hold")
     check(results[5]["cursor_moved_to"] == [355, 299], "a cursor warp is reported with the click")
     check(any(e["kind"] == "dialog" for e in results[5].get("events", [])), "server events ride along with results")
+    check([(r["x"], r["y"], r["down"]) for r in server.requests if r["op"] == "button"] == [(9, 8, True), (30, 40, False)],
+          "press and release send the button's two halves")
     key = next(r for r in server.requests if r["op"] == "key")
     check(key["vk"] == 0x0D and key["hold_ms"] == 150, "keys send their VK and a default hold")
     wheel = next(r for r in server.requests if r["op"] == "wheel")

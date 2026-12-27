@@ -828,6 +828,9 @@ STEPS = {
     "move": _spec(1, 2, "", "move X Y | move POINT          park the cursor (hover)"),
     "click": _spec(1, 2, "hold", "click X Y | click POINT [hold=MS]   left click"),
     "rclick": _spec(1, 2, "hold", "rclick X Y | rclick POINT [hold=MS] right click (opens the ADV menu)"),
+    "press": _spec(1, 2, "", "press X Y | press POINT        put the left button down there and keep it down (a drag: press, "
+                   "move, release)"),
+    "release": _spec(1, 2, "", "release X Y | release POINT    let the left button go there"),
     "key": _spec(1, 1, "hold", "key [alt+]NAME|0xVK [hold=MS] press a key, alt+ with Alt held; ESC and Alt+F4 are "
                  "refused (F1 saves a screenshot BMP in the sandbox Desktop)"),
     "wheel": _spec(1, 2, "", "wheel up|down [N]             turn the wheel N notches at the cursor"),
@@ -978,7 +981,7 @@ def _validate(step: Step) -> None:
             float(step.options[key])
         except ValueError:
             raise DriveError(f"{step.name}: {key}={step.options[key]!r} is not a number") from None
-    if step.name in ("move", "click", "rclick") and len(step.args) == 2:
+    if step.name in ("move", "click", "rclick", "press", "release") and len(step.args) == 2:
         _coordinates(step.args)
     elif step.name == "key":
         key_chord(step.args[0])
@@ -1337,6 +1340,9 @@ class Executor:
         elif step.name in ("click", "rclick"):
             x, y = resolve_point(step.args, self.points)
             return self.click(x, y, "right" if step.name == "rclick" else "left", hold)
+        elif step.name in ("press", "release"):
+            x, y = resolve_point(step.args, self.points)
+            self.client.call("button", x=x, y=y, down=step.name == "press")
         elif step.name == "key":
             alt, vk = key_chord(step.args[0])
             self.client.call("key", vk=vk, hold_ms=hold, **({"alt": True} if alt else {}))

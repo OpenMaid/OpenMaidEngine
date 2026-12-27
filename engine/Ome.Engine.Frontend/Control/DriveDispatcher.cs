@@ -173,6 +173,14 @@ public sealed class DriveDispatcher
             case "click":
                 return new ClickOperation(request, reply, _backend, nowMs, request.Int("x"), request.Int("y"),
                     ParseButton(request.Text("button", "left")), request.Int("hold_ms", DefaultClickHoldMs));
+            case "button":
+                return new ButtonOperation(request, reply, _backend, nowMs, request.Int("x"), request.Int("y"),
+                    request.Element("down").ValueKind switch
+                    {
+                        JsonValueKind.True => true,
+                        JsonValueKind.False => false,
+                        _ => throw new DriveProtocolException("button needs down, true or false"),
+                    });
             case "key":
                 return new KeyOperation(request, reply, _backend, nowMs, request.Int("vk"),
                     request.Int("hold_ms", DefaultKeyHoldMs), request.Bool("alt"));
@@ -324,8 +332,8 @@ public sealed class DriveDispatcher
             }
             default:
                 throw new DriveProtocolException(
-                    $"unknown op '{request.Op}' (the {_backend.Target} supports state, pointer, click, key, wheel, " +
-                    $"wait, settle, shot, close, close-request{string.Concat(_backend.Capabilities.Select(c => ", " + c))})");
+                    $"unknown op '{request.Op}' (the {_backend.Target} supports state, pointer, click, button, " +
+                    $"key, wheel, wait, settle, shot, close, close-request{string.Concat(_backend.Capabilities.Select(c => ", " + c))})");
         }
     }
 
@@ -412,6 +420,24 @@ public sealed class DriveDispatcher
             if (_backend.TakeCursorWarp() is (int warpX, int warpY))
                 result["cursor_moved_to"] = new JsonArray(warpX, warpY);
             return result;
+        }
+    }
+
+    /// <summary>The left button put down at a point and left down, or let go there: the two halves of a drag, with a
+    /// click's time between the cursor and the button.</summary>
+    private sealed class ButtonOperation(DriveRequest request, Action<string> reply, IDriveBackend backend, long startMs,
+                                         int x, int y, bool down) : Operation(request, reply)
+    {
+        private int _phase;
+
+        public override JsonNode? Poll(long nowMs)
+        {
+            long at = startMs + PointerLeadMs;
+            if (_phase == 0) { backend.Pointer(x, y); _phase = 1; }
+            if (_phase == 1 && nowMs >= at) { backend.Button(DriveButton.Left, down, x, y); _phase = 2; }
+            if (_phase != 2 || nowMs < at + ReleaseTailMs) return null;
+            Done = true;
+            return new JsonObject { ["x"] = x, ["y"] = y };
         }
     }
 
