@@ -73,6 +73,7 @@ CORE_TESTS = (
     "test_sys4load.py",
     "test_parse_sys4ini.py",
     "test_global_map.py",
+    "test_globals_scopes.py",
     "frida/test_dump_engine.py",
     "frida/test_map_imports.py",
 )

@@ -1,0 +1,5237 @@
+# vm-map/globals-kuutei.toml -- CANONICAL living global-variable registry for 空帝戦騎
+# (kuutei, AGE 3.21F, a SYS3 game; hand-edited). Global addresses are per game, so this is separate from the
+# other games' registries; the schema is identical (the type implies the bank: `string...` entries are
+# string-bank cells, everything else integer cells).
+# Generated artifacts (build/games/kuutei/globals.json, docs/global-reference-kuutei.md) come from this file via
+# `tools/globals_build.py --game kuutei --build`. Do not edit those.
+# Layouts and evidence: docs/kuutei-data-tables.md. Only what is understood has a name here.
+[meta]
+note = "Curated 空帝戦騎 global addresses. Names started 2026-12-27 from the table layouts of tools/init_layout.py and the scripts that write and read each cell."
+
+# ---- The root loop and the options (docs/kuutei-data-tables.md, "The start", "The options") ----
+
+[[global]]
+address = "0x0"
+name = "system_mode"
+category = "index-pointer"
+type = "int"
+usage = "The mode SYSTEM3 runs next, once a pass of its loop. EUSHULLY and HMODE set 10 for the scenes they show again. Set by ALLMAP@0x9cf, FIELD@0x9394, MPSC05@0x27a7, MPSC06@0x2cd9 and 90 more scripts; read by AROUNDMES@0x3b, BADEV@0x1148, BASE@0x3b, BEUSHULLY@0x3b and 187 more scripts."
+values = { "1" = "Scene", "2" = "World map", "3" = "Map", "4" = "Battle on its own", "10" = "Recollection" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2d4"
+name = "current_scene_script_id"
+category = "index-pointer"
+type = "int"
+usage = "The script id of the scene SYSTEM3 runs in mode 1. A scene that ends sets the next one, and so does the world map for the place entered. Set by ALLMAP@0x9db, FIELD@0x9399, TITLE@0x85e, SC070@0x6ec47 and 8 more scripts; read by SYSTEM3@0x428, TITLE@0xace."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad83"
+name = "scene_page_label"
+category = "counter"
+type = "int"
+usage = "Where in a script of many scenes to begin: a map's scenes (MPSC...) begin at one of 0x3e9 and on, a chapter's script at its start for 0. The script that ran sets it back to 0. Set by ALLMAP@0x9ca, FIELD@0x93a3, MPSC05@0x27b6, MPSC06@0x2ce8 and 88 more scripts; read by MPSC05@0x6c3, MPSC06@0x6c3, MPSC07@0x6c3, MPSC08@0x6c3 and 47 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x757"
+name = "place_chooser_on"
+category = "ui-toggle"
+type = "int"
+usage = "1 while a place goes on offering its choices, 0 when its scene goes on to the world map or a map. Set by ALLMAP@0x9e0, FIELD@0x939e, MPSC05@0x27b1, MPSC06@0x2ce3 and 91 more scripts; read by SC_DEBUG@0x6ee, SC000@0x6ee, SC020@0x6ee, SC030@0x6ee and 30 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x758"
+name = "place_entry_asking"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the world map calls a place's script only to learn whether something is offered there: the script then sets its place's cell of place_has_event and returns. 0 when it runs. Set by ALLMAP@0x6f9; read by SC_DEBUG@0x6c6, SC000@0x6c6, SC020@0x6c6, SC030@0x6c6 and 30 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3"
+name = "options_initialized"
+category = "ui-toggle"
+type = "int"
+usage = "1 once the options were stored in the shared profile: SYSTEM3 writes their defaults on the first run and reads them back on every other. Set by CALLBACK_LOAD@0x7e, SYSTEM3@0x8b and 1 more script; read by CALLBACK_LOAD@0x81, SYSTEM3@0x8e and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xc"
+name = "pad_buttons"
+category = "index-pointer"
+type = "int[6]"
+usage = "The joystick button of each of the six input actions, which SYSTEM3 maps with op 0x107. An option of CONFIG, kept in the shared profile. Set by SYSTEM3@0xad; read by CONFIG@0x19e6, SYSTEM3@0x134."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2d3"
+name = "save_questions_shown"
+category = "ui-toggle"
+type = "int"
+usage = "セーブロードの確認: 1 makes SAVE ask before it saves over, loads or deletes. An option of CONFIG, kept in the shared profile. Set by CONFIG@0x1006, SYSTEM3@0x9b; read by CONFIG@0x100b, SAVE@0x7ad, SYSTEM3@0x100."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2d5"
+name = "scene_window_picture"
+category = "index-pointer"
+type = "int"
+usage = "ADV背景壁紙, the picture of a scene's frame: A (0x7d4) or B (0x4b9e). An option of CONFIG, kept in the shared profile. Set by CALLBACK_LOAD@0x88, CONFIG@0x9ab, SYSTEM3@0xa7 and 1 more script; read by AROUNDMES@0xc38, BADEV@0x26e, BEUSHULLY@0x9d5, CALLBACK_LOAD@0xf3 and 115 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2d6"
+name = "message_window_picture"
+category = "index-pointer"
+type = "int"
+usage = "The message window's picture, which SYSTEM3 loads into surface 0x11 (0x7d5). Set by CALLBACK_LOAD@0x8b, SYSTEM3@0xaa and 1 more script; read by CALLBACK_LOAD@0xf8, SYSTEM3@0x113 and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2fc"
+name = "window_side_buttons_shown"
+category = "ui-toggle"
+type = "int"
+usage = "メッセージウィンドウの装飾: 1 shows the wheel and the buttons at the message window's sides and lets them be pressed. An option of CONFIG, kept in the shared profile. Set by CALLBACK_LOAD@0x8e, CONFIG@0x9f6, SYSTEM3@0x95 and 1 more script; read by AROUNDMES@0x69, BADEV@0x18fc, BASE@0x69, BEUSHULLY@0x69 and 183 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2fd"
+name = "window_frame_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 draws the message window's frame. CONFIG sets it with window_side_buttons_shown. Set by CALLBACK_LOAD@0x91, CONFIG@0x9fb, SYSTEM3@0x98; read by AROUNDMES@0x16d82, BADEV@0x13ab, BASE@0x8c8, BEUSHULLY@0x3968 and 184 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2fe"
+name = "effects_skipped"
+category = "ui-toggle"
+type = "int"
+usage = "画面切り替えフェード: 1 (OFF) shows pictures and menus at once instead of fading or sliding them. An option of CONFIG, kept in the shared profile. Set by CONFIG@0xea8, SYSTEM3@0xa1; read by ADDMONEY@0x45, AROUNDMES@0xb1d, BADEV@0x153, BASE@0x1c0d and 170 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c1d"
+name = "field_frame_time"
+category = "counter"
+type = "int"
+usage = "ゲームスピード: milliseconds between two frames of the map, 50, 40, 33, 25, 20 or 1. A 0 becomes 40 at the start (SYSTEM3). An option of CONFIG, kept in the shared profile. Set by CONFIG@0x964, SYSTEM3@0x9e; read by CONFIG@0x969, FIELD@0xc8a, SYSTEM3@0x103."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c1e"
+name = "field_frames_dropped"
+category = "ui-toggle"
+type = "int"
+usage = "描画モード: 1 (齣落ち) lets the map leave out frames, 0 (通常) draws each. An option of CONFIG, kept in the shared profile. Set by CONFIG@0xf70, SYSTEM3@0xa4; read by CONFIG@0xf75, FIELD@0x7c0."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c1f"
+name = "player_battle_animations_shown"
+category = "ui-toggle"
+type = "int"
+usage = "戦闘アニメ 主人公vsCPU: 1 plays the battle's own screen for the player's battles. An option of CONFIG, kept in the shared profile. Set by CONFIG@0x1038, SYSTEM3@0xbf; read by BTL@0x2e7, CONFIG@0x103d, SYSTEM3@0x150."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c20"
+name = "cpu_battle_animations_shown"
+category = "ui-toggle"
+type = "int"
+usage = "戦闘アニメ CPUvsCPU: the same for the battles of the others. An option of CONFIG, kept in the shared profile. Set by CONFIG@0x106a, SYSTEM3@0xc2; read by BTL@0x3af, CONFIG@0x106f, SYSTEM3@0x153."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c21"
+name = "confirm_questions_shown"
+category = "ui-toggle"
+type = "int"
+usage = "確認メッセージ: 1 asks before a card is used and before the title is left for. An option of CONFIG, kept in the shared profile. Set by CONFIG@0xfd4, SYSTEM3@0xdd; read by CONFIG@0xfd9, GAMESTART@0x1f7, SELTARGET@0x17fc, SYSTEM3@0x172."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c22"
+name = "guide_messages_shown"
+category = "ui-toggle"
+type = "int"
+usage = "ナビメッセージ: 1 shows the guide's talk on the map and in the dock. An option of CONFIG, kept in the shared profile. Set by CONFIG@0xfa2, SYSTEM3@0xe0; read by CONFIG@0xfa7, DOCK@0x359, DOCKSUB1@0x4d, DOCKSUB2@0xc0 and 2 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa2f7"
+name = "read_messages_skipped_only"
+category = "ui-toggle"
+type = "int"
+usage = "既読のみスキップ: 1 lets the menu's skip run over messages already read alone. An option of CONFIG, kept in the shared profile. Set by CONFIG@0xb1d, SYSTEM3@0xc5; read by CONFIG@0xb22, MENU@0x8d9, SYSTEM3@0x16f."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa2f8"
+name = "portrait_effect"
+category = "index-pointer"
+type = "int"
+usage = "ADVエフェクト 顔: how a scene's portraits come and go. An option of CONFIG, kept in the shared profile. Set by CONFIG@0xb4f, SYSTEM3@0xc8; read by CONFIG@0xb54, ECA101@0x0, ECA102@0x0, ECA103@0x0 and 20 more scripts."
+values = { "0" = "豪華", "1" = "標準", "2" = "無し" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa2f9"
+name = "name_plate_fixed"
+category = "ui-toggle"
+type = "int"
+usage = "ADVエフェクト 名前: 0 (ON) slides the speaker's name in, 1 (OFF) shows it at once. An option of CONFIG, kept in the shared profile. Set by CONFIG@0xb9a, SYSTEM3@0xcb; read by CONFIG@0xb9f, NAMEMOVE@0x111, SYSTEM3@0x17b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa2fa"
+name = "map_effects_skipped"
+category = "ui-toggle"
+type = "int"
+usage = "マップの演出 エフェクト: 1 (OFF) leaves out the map's effects. An option of CONFIG, kept in the shared profile. Set by CONFIG@0xf3e, SYSTEM3@0xd4; read by CDEFF001@0x7, CDEFF006@0x0, CDEFF007@0x0, CDEFF008@0x0 and 16 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa2fb"
+name = "hands_free"
+category = "ui-toggle"
+type = "int[2]"
+usage = "ハンズフリー: 1 turns the pages by themselves: cell 0 in a map's events (イベント), cell 1 in the talk that comes again and again (汎用) and on the pages that wait for a click. An option of CONFIG, kept in the shared profile. Set by CONFIG@0xcec, SYSTEM3@0xd7; read by CONFIG@0xcf1, ADDMONEY@0xd7, FORT@0xc5, GAMEOVER@0x11d and 76 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa312"
+name = "map_talk_skipped"
+category = "ui-toggle"
+type = "int"
+usage = "マップの演出 汎用会話: 1 (OFF) leaves out the talk that comes again and again on the map. An option of CONFIG, kept in the shared profile. Set by CONFIG@0xeda, SYSTEM3@0xce; read by AROUNDMES@0x6c6, BADEV@0x8, CHECKMES@0x6c6, CONFIG@0xedf and 13 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa313"
+name = "enemy_roulette_skipped"
+category = "ui-toggle"
+type = "int"
+usage = "マップの演出 敵ルーレット: 1 (OFF) stops the roulette of the others at once. An option of CONFIG, kept in the shared profile. Set by CONFIG@0xf0c, SYSTEM3@0xd1; read by CONFIG@0xf11, FIELD@0x865b."
+source = "investigation"
+confidence = "high"
+
+# ---- What the engine's scenes share: the message window and the pictures of a scene ----
+
+[[global]]
+address = "0x78c"
+name = "portrait_animation_on"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the interval interrupt that moves the portraits is on: every portrait_animation_interval it runs FANIME, which SYSTEM3 keeps in script slot 0x1f. Set by AROUNDMES@0xa52, BADEV@0x88, BASE@0x234d, BEUSHULLY@0x7ef and 74 more scripts; read by ALLMAP@0x976, AROUNDMES@0xb41, BADEV@0x177, BASE@0x700 and 169 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x78d"
+name = "portrait_animation_interval"
+category = "counter"
+type = "int"
+usage = "The time between two steps of the portraits, in milliseconds (100). Set by AROUNDMES@0xa4d, BADEV@0x83, BEUSHULLY@0x7ea, CHECKMES@0xa4d and 71 more scripts; read by ALLMAP@0x988, AROUNDMES@0xb48, BADEV@0x17e, BASE@0x7ff and 178 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2d9"
+name = "scene_portrait_center_x"
+category = "counter"
+type = "int"
+usage = "Where the portrait on surface 6 stands: its left edge. It stands on the screen's bottom. Set by SC050@0x348eb, SC260@0x9e9; read by AROUNDMES@0x16c38, BADEV@0x1261, BASE@0xa61, BEUSHULLY@0x381e and 182 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2da"
+name = "scene_portrait_center_width"
+category = "counter"
+type = "int"
+usage = "The width of the center portrait. Read by AROUNDMES@0x16c38, BADEV@0x1261, BASE@0xa61, BEUSHULLY@0x381e and 182 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2db"
+name = "scene_portrait_center_height"
+category = "counter"
+type = "int"
+usage = "The height of the center portrait. Read by AROUNDMES@0x16c31, BADEV@0x125a, BASE@0xa5a, BEUSHULLY@0x3817 and 182 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2dc"
+name = "scene_portrait_left_x"
+category = "counter"
+type = "int"
+usage = "Where the portrait on surface 7 stands: its left edge. It stands on the screen's bottom. Set by BASE@0x1e16, BEUSHULLY@0xa2f, MPSC06@0x24753, MPSC07@0x3e78e and 42 more scripts; read by AROUNDMES@0x16bcc, BADEV@0x11f5, BASE@0x9f5, BEUSHULLY@0x37b2 and 182 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2dd"
+name = "scene_portrait_left_width"
+category = "counter"
+type = "int"
+usage = "The width of the left portrait. Read by AROUNDMES@0x16bcc, BADEV@0x11f5, BASE@0x9f5, BEUSHULLY@0xa26 and 182 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2de"
+name = "scene_portrait_left_height"
+category = "counter"
+type = "int"
+usage = "The height of the left portrait. Read by AROUNDMES@0x16bc5, BADEV@0x11ee, BASE@0x9ee, BEUSHULLY@0xa26 and 182 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2df"
+name = "scene_portrait_right_x"
+category = "counter"
+type = "int"
+usage = "Where the portrait on surface 8 stands: its left edge. It stands on the screen's bottom. Set by MPSC06@0x24778, MPSC07@0x3e7b3, MPSC08@0x2a8c4, MPSC11A@0x22f6a and 39 more scripts; read by AROUNDMES@0x16c02, BADEV@0x122b, BASE@0xa2b, BEUSHULLY@0x37e8 and 182 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2e0"
+name = "scene_portrait_right_width"
+category = "counter"
+type = "int"
+usage = "The width of the right portrait. Read by AROUNDMES@0x16c02, BADEV@0x122b, BASE@0xa2b, BEUSHULLY@0x37e8 and 182 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2e1"
+name = "scene_portrait_right_height"
+category = "counter"
+type = "int"
+usage = "The height of the right portrait. Read by AROUNDMES@0x16bfb, BADEV@0x1224, BASE@0xa24, BEUSHULLY@0x37e1 and 182 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2e2"
+name = "face_1_eyes_x"
+category = "counter"
+type = "int"
+usage = "In the face at the message window's left, where the moving eyes begin: x. SETAM1 sets it for the picture. Set by SETAM1@0x1d; read by FANIME@0x84, FIELD@0x8440."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2e3"
+name = "face_1_eyes_y"
+category = "counter"
+type = "int"
+usage = "In the face at the message window's left, where the moving eyes begin: y. SETAM1 sets it for the picture. Set by SETAM1@0x22; read by FANIME@0x8b, FIELD@0x8447."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2e4"
+name = "face_1_eyes_width"
+category = "counter"
+type = "int"
+usage = "In the face at the message window's left, the width of the moving eyes. SETAM1 sets it for the picture. Set by SETAM1@0x13; read by FANIME@0x92, FIELD@0x844e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2e5"
+name = "face_1_eyes_height"
+category = "counter"
+type = "int"
+usage = "In the face at the message window's left, the height of the moving eyes. SETAM1 sets it for the picture. Set by SETAM1@0x18; read by FANIME@0x7d, FIELD@0x8439."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2e6"
+name = "face_1_mouth_x"
+category = "counter"
+type = "int"
+usage = "In the face at the message window's left, where the moving mouth begin: x. SETAM1 sets it for the picture. Set by SETAM1@0x40; read by FANIME@0xd2, FIELD@0x84b8."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2e7"
+name = "face_1_mouth_y"
+category = "counter"
+type = "int"
+usage = "In the face at the message window's left, where the moving mouth begin: y. SETAM1 sets it for the picture. Set by SETAM1@0x45; read by FANIME@0xd9, FIELD@0x84bf."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2e8"
+name = "face_1_mouth_width"
+category = "counter"
+type = "int"
+usage = "In the face at the message window's left, the width of the moving mouth. SETAM1 sets it for the picture. Set by SETAM1@0x36; read by FANIME@0xe0, FIELD@0x84c6."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2e9"
+name = "face_1_mouth_height"
+category = "counter"
+type = "int"
+usage = "In the face at the message window's left, the height of the moving mouth. SETAM1 sets it for the picture. Set by SETAM1@0x3b; read by FANIME@0xcb, FIELD@0x84b1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2ea"
+name = "face_2_eyes_x"
+category = "counter"
+type = "int"
+usage = "In the second face, at the window above, where the moving eyes begin: x. SETAM2 sets it for the picture. Set by SETAM2@0x1d; read by FANIME@0x2d6."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2eb"
+name = "face_2_eyes_y"
+category = "counter"
+type = "int"
+usage = "In the second face, at the window above, where the moving eyes begin: y. SETAM2 sets it for the picture. Set by SETAM2@0x22; read by FANIME@0x2dd."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2ec"
+name = "face_2_eyes_width"
+category = "counter"
+type = "int"
+usage = "In the second face, at the window above, the width of the moving eyes. SETAM2 sets it for the picture. Set by SETAM2@0x13; read by FANIME@0x2e4."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2ed"
+name = "face_2_eyes_height"
+category = "counter"
+type = "int"
+usage = "In the second face, at the window above, the height of the moving eyes. SETAM2 sets it for the picture. Set by SETAM2@0x18; read by FANIME@0x2cf."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2ee"
+name = "face_2_mouth_x"
+category = "counter"
+type = "int"
+usage = "In the second face, at the window above, where the moving mouth begin: x. SETAM2 sets it for the picture. Set by SETAM2@0x40; read by FANIME@0x324."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2ef"
+name = "face_2_mouth_y"
+category = "counter"
+type = "int"
+usage = "In the second face, at the window above, where the moving mouth begin: y. SETAM2 sets it for the picture. Set by SETAM2@0x45; read by FANIME@0x32b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2f0"
+name = "face_2_mouth_width"
+category = "counter"
+type = "int"
+usage = "In the second face, at the window above, the width of the moving mouth. SETAM2 sets it for the picture. Set by SETAM2@0x36; read by FANIME@0x332."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2f1"
+name = "face_2_mouth_height"
+category = "counter"
+type = "int"
+usage = "In the second face, at the window above, the height of the moving mouth. SETAM2 sets it for the picture. Set by SETAM2@0x3b; read by FANIME@0x31d."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2f2"
+name = "scene_portrait_center_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 while a portrait stands in the center. Set by AROUNDMES@0x16a8e, BASE@0x22c9, BEUSHULLY@0x3674, CHECKMES@0x16a9b and 145 more scripts; read by AROUNDMES@0x16c15, BADEV@0x123e, BASE@0xa3e, BEUSHULLY@0x37fb and 182 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2f3"
+name = "scene_portrait_left_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 while a portrait stands at the left. Set by AROUNDMES@0x16a9b, BASE@0x1dfe, BEUSHULLY@0xa17, CHECKMES@0x16aa8 and 147 more scripts; read by AROUNDMES@0x16ba9, BADEV@0x11d2, BASE@0x9d2, BEUSHULLY@0x378f and 182 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2f4"
+name = "scene_portrait_right_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 while a portrait stands at the right. Set by AROUNDMES@0x16aa8, BASE@0x22e3, BEUSHULLY@0x368e, CHECKMES@0x16ab5 and 147 more scripts; read by AROUNDMES@0x16bdf, BADEV@0x1208, BASE@0xa08, BEUSHULLY@0x37c5 and 182 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2f5"
+name = "scene_background_shown"
+category = "ui-toggle"
+type = "int"
+usage = "Not 0 while a background picture stands on surface 5 over the frame picture. Set by AROUNDMES@0x16a81, BASE@0x22bc, BEUSHULLY@0x3667, CHECKMES@0x16a8e and 147 more scripts; read by AROUNDMES@0x16b8f, BADEV@0x11b8, BASE@0x9b8, BEUSHULLY@0x3775 and 182 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2f6"
+name = "scene_screen_kind"
+category = "index-pointer"
+type = "int"
+usage = "What surface 4 holds behind a scene: 0 the frame picture with a background on it, 1 an event picture (shown from scene_picture_y down), 2 another picture of the whole screen. Set by AROUNDMES@0x16a79, BASE@0x22b4, BEUSHULLY@0x365f, CHECKMES@0x16a86 and 147 more scripts; read by AROUNDMES@0x16b3b, BADEV@0x1164, BASE@0x964, BEUSHULLY@0x3721 and 183 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2f7"
+name = "face_1_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the face at the message window's left is shown. Set by AROUNDMES@0x9e8, BADEV@0x1e, BASE@0x1ed0, BEUSHULLY@0x785 and 165 more scripts; read by AROUNDMES@0x17084, BADEV@0x16ad, BASE@0xead, BEUSHULLY@0x3c6a and 184 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2f8"
+name = "face_2_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the second face is shown. Set by AROUNDMES@0x9fa, BADEV@0x30, BASE@0x2302, BEUSHULLY@0x797 and 163 more scripts; read by AROUNDMES@0x171a8, BADEV@0x17d1, BASE@0xfd1, BEUSHULLY@0x3d8e and 183 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2f9"
+name = "loop_i"
+category = "counter"
+type = "int"
+usage = "A loop counter the scenes share. Set by ALLMAP@0x740; read by BASE@0x1e0d, BEUSHULLY@0xa26, MPSC06@0xe109, MPSC07@0x2d745 and 100 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2fa"
+name = "message_window_shown"
+category = "index-pointer"
+type = "int"
+usage = "Which message windows are on the screen, so that a redraw draws them too: 0 none, 1 the lower one, 2 the upper one as well. Set by AROUNDMES@0x643, BADEV@0x76, BASE@0x643, BEUSHULLY@0x643 and 155 more scripts; read by AROUNDMES@0x324, BADEV@0x133c, BASE@0x324, BEUSHULLY@0x324 and 186 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2fb"
+name = "message_window_shown_before"
+category = "index-pointer"
+type = "int"
+usage = "message_window_shown as it was before the window was hidden. Set by AROUNDMES@0x63e, BASE@0x63e, BEUSHULLY@0x63e, CHECKMES@0x63e and 129 more scripts; read by AROUNDMES@0x671, BASE@0x671, BEUSHULLY@0x671, CHECKMES@0x671 and 129 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2ff"
+name = "message_window_alpha"
+category = "counter"
+type = "int"
+usage = "The message window's transparency, 0 to 16, as op get-message-window-alpha gives it; the text redraw query writes its third answer here too. Set by AROUNDMES@0x26c, BADEV@0x1343, BADEVMES@0x1e5, BASE@0x26c and 190 more scripts; read by AROUNDMES@0x619, BADEV@0x1346, BADEVMES@0x1fa, BASE@0x619 and 190 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x301"
+name = "message_skip_on"
+category = "ui-toggle"
+type = "int"
+usage = "Whether messages are being skipped, as op get-message-skip-enabled gives it to the menu. Set by SYSTEM3@0x34a, MPEV05@0x229, MPEV06@0x1f2, MPEV07@0x1b9 and 29 more scripts; read by MENU@0x8e7."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x302"
+name = "cursor_nudge"
+category = "ui-toggle"
+type = "int"
+usage = "0 and 1 in turn: a window button moves the cursor one dot up or down with it, so that the engine sees the pointer move. Set by AROUNDMES@0x31b, BASE@0x31b, BEUSHULLY@0x31b, CHECKMES@0x31b and 162 more scripts; read by AROUNDMES@0x2fa, BASE@0x2fa, BEUSHULLY@0x2fa, CHECKMES@0x2fa and 129 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x303"
+name = "scratch_x"
+category = "counter"
+type = "int"
+usage = "Scratch: the cursor's x, or the first answer of the text redraw query. Set by AROUNDMES@0x26c, BADEVMES@0x1e5, BASE@0x26c, BEUSHULLY@0x26c and 156 more scripts; read by AROUNDMES@0x273, BASE@0x273, BEUSHULLY@0x273, CHECKMES@0x273 and 129 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x304"
+name = "scratch_y"
+category = "counter"
+type = "int"
+usage = "Scratch: the cursor's y, or the second answer of the text redraw query. Set by AROUNDMES@0x26c, BADEVMES@0x1e5, BASE@0x26c, BEUSHULLY@0x26c and 156 more scripts; read by AROUNDMES@0x2f5, BASE@0x2f5, BEUSHULLY@0x2f5, CHECKMES@0x2f5 and 129 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x305"
+name = "window_wheel_lit"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the cursor is on the wheel at the message window's left, which opens the menu. Set by AROUNDMES@0x2a1, BASE@0x2a1, BEUSHULLY@0x2a1, CHECKMES@0x2a1 and 162 more scripts; read by AROUNDMES@0x173a7, BADEV@0x19d0, BASE@0x11d0, BEUSHULLY@0x3f8d and 182 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x306"
+name = "window_right_button_lit"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the cursor is on the middle button at its right. Set by AROUNDMES@0x368, BASE@0x368, BEUSHULLY@0x368, CHECKMES@0x368 and 162 more scripts; read by AROUNDMES@0x17377, BADEV@0x19a0, BASE@0x11a0, BEUSHULLY@0x3f5d and 182 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x307"
+name = "window_upper_arrow_lit"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the cursor is on the arrow that goes one message back. Set by AROUNDMES@0x3ff, BASE@0x3ff, BEUSHULLY@0x3ff, CHECKMES@0x3ff and 162 more scripts; read by AROUNDMES@0x17319, BADEV@0x1942, BASE@0x1142, BEUSHULLY@0x3eff and 182 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x308"
+name = "window_lower_arrow_lit"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the cursor is on the arrow that goes one message on. Set by AROUNDMES@0x4c0, BASE@0x4c0, BEUSHULLY@0x4c0, CHECKMES@0x4c0 and 162 more scripts; read by AROUNDMES@0x17336, BADEV@0x195f, BASE@0x115f, BEUSHULLY@0x3f1c and 182 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x2"
+name = "window_closing"
+category = "ui-toggle"
+type = "int"
+usage = "0 while a menu or a question slides in, 1 while it slides out: the caller sets it for MENUMOVE, BUNKIMOVE and SBUNKIMOVE. Set by BUNKI@0x5d1, MENU@0x405, MES@0x425, SBUNKI@0x504; read by BUNKIMOVE@0x15e, MENUMOVE@0xa9, SBUNKIMOVE@0xc9."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x759"
+name = "scene_keep_voice"
+category = "ui-toggle"
+type = "int"
+usage = "1 keeps the voice playing when the next page comes; a page that finds 0 stops it. Set by AROUNDMES@0xda5, BADEV@0x551, BADEVMES@0x28e, BASE@0x1bf2 and 156 more scripts; read by AROUNDMES@0xd96, BADEV@0x542, BADEVMES@0x27f, BASE@0x1be3 and 156 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x75a"
+name = "face_1_blink_frames"
+category = "counter"
+type = "int"
+usage = "How many frames a blink of this face has (5). SETAM1 sets it. Set by SETAM1@0x2c; read by FANIME@0x59, FIELD@0x8415."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x75b"
+name = "face_1_blink_frame"
+category = "counter"
+type = "int"
+usage = "The frame the blink is at. Set by FANIME@0x60, FIELD@0x841c, SETAM1@0x27; read by FANIME@0x76, FIELD@0x8432."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x75c"
+name = "face_1_blink_wait"
+category = "counter"
+type = "int"
+usage = "Counts down to the next blink, drawn from 0 to 99. Set by AROUNDMES@0xc86, BASE@0x1ee9, BEUSHULLY@0xb15, CHECKMES@0xc86 and 84 more scripts; read by FANIME@0x46, FIELD@0x8402."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x75d"
+name = "face_2_blink_frames"
+category = "counter"
+type = "int"
+usage = "How many frames a blink of this face has (5). SETAM2 sets it. Set by SETAM2@0x2c; read by FANIME@0x2ab."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x75e"
+name = "face_2_blink_frame"
+category = "counter"
+type = "int"
+usage = "The frame the blink is at. Set by FANIME@0x2b2, SETAM2@0x27; read by FANIME@0x2c8."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x75f"
+name = "face_2_blink_wait"
+category = "counter"
+type = "int"
+usage = "Counts down to the next blink, drawn from 0 to 99. Set by FANIME@0x2ab, MPSC05@0xf94, MPSC06@0xd59, MPSC07@0x1779 and 24 more scripts; read by FANIME@0x298."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x760"
+name = "face_1_mouth_frames"
+category = "counter"
+type = "int"
+usage = "How many pictures this face's mouth has (3). SETAM1 sets it. Set by SETAM1@0x4f; read by FANIME@0x106, FIELD@0x8501."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x761"
+name = "face_1_mouth_frame"
+category = "counter"
+type = "int"
+usage = "The one shown. Set by FANIME@0x10e, FIELD@0x8509, SETAM1@0x4a; read by FANIME@0xcb, FIELD@0x84b1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x762"
+name = "face_2_mouth_frames"
+category = "counter"
+type = "int"
+usage = "How many pictures this face's mouth has (3). SETAM2 sets it. Set by SETAM2@0x4f; read by FANIME@0x358."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x763"
+name = "face_2_mouth_frame"
+category = "counter"
+type = "int"
+usage = "The one shown. Set by FANIME@0x360, SETAM2@0x4a; read by FANIME@0x31d."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x764"
+name = "face_1_blink_order"
+category = "data-table"
+type = "int[20]"
+usage = "The eye picture of each frame of a blink (0, 3, 2, 1, 0). Set by SETAM1@0x31; read by FANIME@0x76, FIELD@0x8432."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x778"
+name = "face_2_blink_order"
+category = "data-table"
+type = "int[20]"
+usage = "The same for the second face. Set by SETAM2@0x31; read by FANIME@0x2c8."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x78e"
+name = "portrait_center_layer"
+category = "index-pointer"
+type = "int"
+usage = "How the center portrait is drawn: 1 dimmed, behind the half-black sheet, 2 in front of it, 0 not at all. Set by AROUNDMES@0x16a93, BASE@0x92b, BEUSHULLY@0xa39, CHECKMES@0x16aa0 and 147 more scripts; read by AROUNDMES@0x16c1c, BADEV@0x1245, BASE@0xa45, BEUSHULLY@0x3802 and 182 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x78f"
+name = "portrait_left_layer"
+category = "index-pointer"
+type = "int"
+usage = "The same for the left one. Set by AROUNDMES@0x16aa0, BASE@0x926, BEUSHULLY@0xa1c, CHECKMES@0x16aad and 147 more scripts; read by AROUNDMES@0x16bb0, BADEV@0x11d9, BASE@0x9d9, BEUSHULLY@0x3796 and 182 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x790"
+name = "portrait_right_layer"
+category = "index-pointer"
+type = "int"
+usage = "The same for the right one. Set by AROUNDMES@0x16aad, BASE@0x930, BEUSHULLY@0xa3e, CHECKMES@0x16aba and 147 more scripts; read by AROUNDMES@0x16be6, BADEV@0x120f, BASE@0xa0f, BEUSHULLY@0x37cc and 182 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x791"
+name = "face_1_eyes_move"
+category = "ui-toggle"
+type = "int"
+usage = "1 lets the first face blink. Set by AROUNDMES@0x9ed, BADEV@0x23, BASE@0x1c31, BEUSHULLY@0x78a and 190 more scripts; read by DOCK@0x12, FANIME@0x25."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x792"
+name = "face_2_eyes_move"
+category = "ui-toggle"
+type = "int"
+usage = "1 lets the second face blink. Set by AROUNDMES@0x9ff, BADEV@0x35, BASE@0x1c36, BEUSHULLY@0x79c and 189 more scripts; read by FANIME@0x277."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x793"
+name = "face_1_mouth_moves"
+category = "ui-toggle"
+type = "int"
+usage = "1 moves the first face's mouth while the voice plays; it is cleared at the voice's end. Set by AROUNDMES@0xdad, BASE@0x2001, BEUSHULLY@0xc2d, CHECKMES@0xdad and 133 more scripts; read by FANIME@0xbd, FIELD@0x84a3."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x794"
+name = "face_2_mouth_moves"
+category = "ui-toggle"
+type = "int"
+usage = "The same for the second face. Set by AROUNDMES@0xdb2, BASE@0x2006, BEUSHULLY@0xc32, CHECKMES@0xdb2 and 132 more scripts; read by FANIME@0x30f."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x799"
+name = "speaker_window_alphas"
+category = "counter"
+type = "int[2]"
+usage = "The transparency the two message windows' names were drawn at, plus one, and 0 for none. Set by AROUNDMES@0xcf7, BADEV@0x769, BADEVMES@0x1e0, BASE@0x91e and 156 more scripts; read by AROUNDMES@0x1741c, BADEV@0x1a45, BASE@0x2ca8, BEUSHULLY@0x4002 and 185 more scripts."
+source = "investigation"
+confidence = "low"
+
+[[global]]
+address = "0x79b"
+name = "speaker_name_lengths"
+category = "counter"
+type = "int[2]"
+usage = "How long the speaker's name in each message window is, in half characters; 0 without a name. Set by AROUNDMES@0xa3b, BADEV@0x71, BASE@0x2343, BEUSHULLY@0x7d8 and 166 more scripts; read by AROUNDMES@0x16d36, BADEV@0x135f, BADEVMES@0x1eea, BASE@0xb5f and 186 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x79d"
+name = "stored_speaker_name_length"
+category = "counter"
+type = "int"
+usage = "The first name's length as it was when the page was kept for the text view. Set by AROUNDMES@0x17842, BADEVMES@0x1eea, BASE@0x30ce, BEUSHULLY@0x4428 and 153 more scripts; read by CALLBACK_TEXT@0x81."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x79e"
+name = "message_surface"
+category = "index-pointer"
+type = "int"
+usage = "The surface the message is written on. Set by AROUNDMES@0xa45, BADEV@0x7b, BADEVMES@0x1ca, BASE@0x1f35 and 158 more scripts; read by AROUNDMES@0x614, BADEV@0x1500, BADEVMES@0x1bc, BASE@0x614 and 189 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xa719"
+name = "face_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture of the face to load, which its caller sets for SETAM1 and SETAM2. Set by AROUNDMES@0xc81, BASE@0x1ee4, BEUSHULLY@0xb10, CHECKMES@0xc81 and 83 more scripts; read by DOCK@0x1c, FIELD@0x1488, SETAM1@0x0, SETAM2@0x0."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa73b"
+name = "portrait_move_time"
+category = "counter"
+type = "int"
+usage = "The time of one step of a portrait's coming and going, in milliseconds (10). Set by AROUNDMES@0xccb, BASE@0x1f1f, BEUSHULLY@0xb4b, CHECKMES@0xccb and 81 more scripts; read by ECA101@0x65, ECA102@0x65, ECA103@0x65, ECA104@0x65 and 18 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xa73c"
+name = "map_scene_over_scene"
+category = "ui-toggle"
+type = "int"
+usage = "1 while a map's scene (MPSC...) has the whole screen, so that a redraw draws its pictures and not the map. Set by MPSC05@0x27ca, MPSC06@0x2cfc, MPSC07@0x2713, MPSC08@0x3f25 and 25 more scripts; read by AROUNDMES@0x172f6, BADEV@0x191f, BASE@0x111f, BEUSHULLY@0x3edc and 182 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xa737"
+name = "recollection_on"
+category = "ui-toggle"
+type = "int"
+usage = "1 while a gallery shows a scene again. Set by EUSHULLY@0x6c3, HMODE@0x0; read by AROUNDMES@0xac, BASE@0xac, BEUSHULLY@0xac, CHECKMES@0xac and 163 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x3c0c"
+name = "text_font"
+category = "index-pointer"
+type = "int"
+usage = "Which of the scripts' fonts is set, so that each sets it only when it differs: 0 the message text, 8 the map's windows. Set by ADDMONEY@0x32c, ALLMAP@0x8c7, AROUNDMES@0xa7c, BADEV@0xb2 and 123 more scripts; read by ADDMONEY@0x30d, ALLMAP@0x8a2, AROUNDMES@0xa57, BADEV@0x8d and 123 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x3c23"
+name = "scene_over_map"
+category = "ui-toggle"
+type = "int"
+usage = "1 while a scene plays over the map or over a menu's page. Set by AROUNDMES@0xa9d, BADEV@0xd3, BEUSHULLY@0x83a, CHECKMES@0xa9d and 68 more scripts; read by CALLBACK_LOAD@0xe5, CONFIG@0x1a6e, MPSC06@0xee78, MPSC07@0x3751b and 79 more scripts."
+source = "investigation"
+confidence = "low"
+
+[[global]]
+address = "0xb5e9"
+name = "map_event_talking"
+category = "ui-toggle"
+type = "int"
+usage = "1 while a map's event talks, 0 for the talk that comes again and again: which cell of hands_free holds (1 less this). Set by FIELD@0x6069; read by AROUNDMES@0xb4d, BADEV@0x183, BEUSHULLY@0x8ea, CHECKMES@0xb4d and 58 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x9982"
+name = "scene_picture_y"
+category = "counter"
+type = "int"
+usage = "Where in an event picture the shown part begins. Set by HIDEWIN@0x124, MPSC06@0xe125, MPSC07@0x2d761, MPSC09C@0x2109b and 73 more scripts; read by AROUNDMES@0x16b50, BADEV@0x1179, BASE@0x979, BEUSHULLY@0x3736 and 183 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x9983"
+name = "window_hidden"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the message window is hidden to show the picture. Set by AROUNDMES@0x16a86, BASE@0x22c1, BEUSHULLY@0x366c, CHECKMES@0x16a93 and 141 more scripts; read by AROUNDMES@0x665, BASE@0x665, BEUSHULLY@0x665, CHECKMES@0x665 and 129 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xca"
+name = "speaker_names"
+category = "string-table"
+type = "string[2]"
+usage = "Who speaks in each of the two message windows. Set by AROUNDMES@0xc61, BASE@0x1eb5, BEUSHULLY@0xae1, CALLBACK_TEXT@0xa7 and 130 more scripts; read by AROUNDMES@0x16d79, BADEV@0x13a2, BADEVMES@0x1ef6, BASE@0xba2 and 186 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xcc"
+name = "stored_speaker_name"
+category = "string-table"
+type = "string"
+usage = "The first speaker's name as it was when the page was kept for the text view. Set by AROUNDMES@0x1784e, BADEVMES@0x1ef6, BASE@0x30da, BEUSHULLY@0x4434 and 153 more scripts; read by CALLBACK_TEXT@0x88."
+source = "investigation"
+confidence = "med"
+
+# ---- Questions and menus ----
+
+[[global]]
+address = "0xa71a"
+name = "choice_count"
+category = "counter"
+type = "int"
+usage = "How many entries of choice_texts are filled, for BUNKI and MES. Set by ALLMAP@0x633, BASE@0x725, BEUSHULLY@0x11f2, BTL@0x889 and 47 more scripts; read by ALLMAP@0x620, BASE@0x70d, BEUSHULLY@0x11da, BTL@0x871 and 48 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa71b"
+name = "choice_result"
+category = "choice-output"
+type = "int"
+usage = "BUNKI's answer: the number of the entry, or -1. Set by BUNKI@0xc9; read by ALLMAP@0x99c, BASE@0x804, BEUSHULLY@0x1296, BTL@0x8f7 and 104 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa71c"
+name = "choice_values"
+category = "data-table"
+type = "int[10]"
+usage = "What an entry stands for, which the caller looks up by the answer. Set by ALLMAP@0x944, BASE@0x719, BEUSHULLY@0x11e6, BTL@0x87d and 40 more scripts; read by BUNKI@0x778."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xa726"
+name = "choice_flags"
+category = "index-pointer"
+type = "int"
+usage = "How BUNKI shows the question, in bits: 0x4 with it one entry is a way out by the right button, 0x10 at choice_x and choice_y. Set by ALLMAP@0x8cc, BASE@0x708, BTL@0x8db, BUNKI@0x2f and 6 more scripts; read by BUNKI@0x2f, BUNKIMOVE@0x63, SAVE@0x10e7."
+source = "investigation"
+confidence = "low"
+
+[[global]]
+address = "0xa727"
+name = "choice_x"
+category = "counter"
+type = "int"
+usage = "Where the question stands when its flags say so: x. Set by ALLMAP@0x902; read by BUNKI@0x182, BUNKIMOVE@0xad."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa728"
+name = "choice_y"
+category = "counter"
+type = "int"
+usage = "Where it stands: y. Set by ALLMAP@0x91e; read by BUNKI@0x187, BUNKIMOVE@0xb2."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa729"
+name = "small_choice_count"
+category = "counter"
+type = "int"
+usage = "How many entries of small_choice_texts are filled, for SBUNKI. Set by SAVE@0x8f7, SBUNKI@0xabe, SELTARGET@0x180f, STORAGE@0x11b3; read by SAVE@0x8eb, SBUNKI@0x98, SBUNKIMOVE@0x0, SELTARGET@0x1803 and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa72a"
+name = "small_choice_result"
+category = "choice-output"
+type = "int"
+usage = "SBUNKI's answer: the number of the entry, or -1. Set by SBUNKI@0x91; read by SAVE@0x969, SBUNKI@0xa7b, SELTARGET@0x1847, STORAGE@0x11d3."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa735"
+name = "small_choice_flags"
+category = "index-pointer"
+type = "int"
+usage = "How SBUNKI shows the question. Set by SAVE@0x8d8, SBUNKI@0xadb, SELTARGET@0x183f, STORAGE@0x11a2; read by SBUNKI@0x100, SBUNKIMOVE@0x63."
+source = "investigation"
+confidence = "low"
+
+[[global]]
+address = "0x132"
+name = "choice_texts"
+category = "string-table"
+type = "string[10]"
+usage = "The entries of BUNKI's question, and the lines of MES's page. Set by ALLMAP@0x620, BASE@0x70d, BEUSHULLY@0x11da, BTL@0x871 and 45 more scripts; read by BUNKI@0xda, BUNKIMOVE@0x5, MES@0x43."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x13c"
+name = "small_choice_texts"
+category = "string-table"
+type = "string[10]"
+usage = "The entries of SBUNKI's question, on the pages of SAVE, STORAGE and SELTARGET. Set by SAVE@0x8eb, SELTARGET@0x1803, STORAGE@0x11a7; read by SBUNKI@0xa2, SBUNKIMOVE@0x5."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c26"
+name = "menu_order"
+category = "index-pointer"
+type = "int[8]"
+usage = "Which buttons MENU's ring has and in what order; the caller writes it, and 0 ends it. Set by ALLMAP@0xf, BASE@0x6ca, CALLBACK_LOAD@0x1d, FIELD@0x216 and 60 more scripts; read by MENU@0x780, MENUMOVE@0x87."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xb5ee"
+name = "menu_direct_page"
+category = "index-pointer"
+type = "int"
+usage = "The page of the menu a key asked for, 1 to 7: MENU opens it at once and clears this. Set by ALLMAP@0x3bf, AROUNDMES@0x574, BASE@0x574, BEUSHULLY@0x574 and 134 more scripts; read by MENU@0x73."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xb5ea"
+name = "menu_by_key"
+category = "ui-toggle"
+type = "int"
+usage = "1 when a key opened the menu for one of its pages. Set by ALLMAP@0x3ba, AROUNDMES@0x56f, BASE@0x56f, BEUSHULLY@0x56f and 134 more scripts; read by BEUSHULLY@0x6cb, FIELD@0x1448, MENU@0x3e."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xa715"
+name = "save_page_saves"
+category = "ui-toggle"
+type = "int"
+usage = "1 when the save page was opened to save, 0 to load. Set by FIELD@0x11c5, MENU@0x866, TITLE@0x87e, SC000@0xa9b; read by SAVE@0x7bb."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa325"
+name = "save_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture of the scene in play, by which SAVE finds the small one of the slot (save_pictures). Set by MPSC06@0xe07d, MPSC07@0x2d6b9, MPSC09C@0x20ff3, MPSC10A@0x11945 and 71 more scripts; read by SAVE@0x1070."
+source = "investigation"
+confidence = "med"
+
+# ---- The save page (SAVE), kept in the shared profile ----
+
+[[global]]
+address = "0x16"
+name = "save_captain_clears"
+category = "data-table"
+type = "int[100][4]"
+usage = "captain_clears as it was when the slot was saved, by slot and captain. Set by SAVE@0xc7a; read by SAVE@0xc98."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1a6"
+name = "save_captains"
+category = "data-table"
+type = "int[100]"
+usage = "The captain of each slot's play. Set by SAVE@0xcb7; read by SAVE@0xcd1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x20a"
+name = "save_difficulties"
+category = "data-table"
+type = "int[100]"
+usage = "The difficulty of each slot's play, -1 for an arena play. Set by SAVE@0xce9; read by SAVE@0xd03."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x26e"
+name = "save_captain_levels"
+category = "data-table"
+type = "int[100]"
+usage = "The captain's level in each slot. Set by SAVE@0xd1b; read by SAVE@0xd35."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2d2"
+name = "save_page"
+category = "counter"
+type = "int"
+usage = "The page of ten slots that SAVE shows, 0 to 9. Set by SAVE@0x23e; read by SAVE@0x838."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3f100"
+name = "save_pictures"
+category = "data-table"
+type = "int[308][2]"
+usage = "MOINIT's table: a scene's picture and the small one SAVE shows for it. Set by MOINIT@0x0; read by SAVE@0x1076."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x0"
+name = "save_titles"
+category = "string-table"
+type = "string[100]"
+usage = "Each slot's first line: the chapter or the map. Set by SAVE@0xbf9; read by SAVE@0xc13."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x64"
+name = "save_places"
+category = "string-table"
+type = "string[100]"
+usage = "Each slot's second line: the place. Set by SAVE@0xc2b; read by SAVE@0xc45."
+source = "investigation"
+confidence = "high"
+
+# ---- The story (docs/kuutei-data-tables.md, "The story") ----
+
+[[global]]
+address = "0x30b"
+name = "story_flags"
+category = "story-flag"
+type = "int[1000]"
+usage = "The story's flags, one cell each. A scene has those from its number on: SC020 sets 20 as it begins and 21 as it ends. 500 is set by the four islands' scenes, 501 to 504 say which captain is played, 505 to 610 are what happened on the maps, and an important card's id (901 to 952) that it was had (PUTCARD). GAMESTART clears them for a new play. Set by GAMESTART@0x341, SHOP@0xbb8, BEUSHULLY@0xabd, MPSC07@0x2cf52 and 65 more scripts; read by CDMODE@0x16e, GAMESTART@0x332, SPEND01@0x1966, GAMEOVER@0x220 and 59 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6f3"
+name = "scene_flags"
+category = "story-flag"
+type = "int[100]"
+usage = "Flags of the scene in play alone. A chapter's script clears all 100 as it starts. Set by SC_DEBUG@0x6d8, SC000@0x6d8, SC020@0x6d8, SC030@0x6d8 and 30 more scripts; read by SC250@0x7d8, SC330@0x760, SC335@0x760, SC340@0x760 and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4203"
+name = "chosen_captain"
+category = "index-pointer"
+type = "int"
+usage = "Whose play it is: 0 ガウェン, 1 パティ, 2 ベンベスター, 3 マシスト. The first index of every captain_* cell, and the ship of the same id. Set by GAMESTART@0x53f, SC_DEBUG@0x798, TITLE@0xaf5 and 1 more script; read by ADDMONEY@0x468, BACKCHP@0x0, BTL@0x271, CALCBTL@0x263d and 100 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x9981"
+name = "difficulty"
+category = "index-pointer"
+type = "int"
+usage = "How strong the enemies are, 0 to 3: their levels are 0, 1, 2 and 4 higher, and money lying on a map is taken from the column of this number. Set by GAMESTART@0x50c; read by BTL@0x301, DRAWITEM@0x10a, FIELD@0x3d2, INFO@0x6f3 and 2 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa32c"
+name = "arena_mode"
+category = "ui-toggle"
+type = "int"
+usage = "1 in a play of the arena alone, the fifth entry of GAMESTART: enemies have half their values and the money taken into a map may be five times as much. Set by GAMESTART@0x346; read by FIELD@0x1c7a, INFO@0x6f8, MAPINFO@0x18, SAVE@0x128c and 1 more script."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xa32d"
+name = "arena_round"
+category = "counter"
+type = "int"
+usage = "Which round of the arena is on, for the scenes of the arena's maps. Set by SC250@0x760; read by MPEV19A@0x33a, MPEV19B@0x26a, MPEV19C@0x3c9, MPEV19D@0xfa and 1 more script."
+source = "investigation"
+confidence = "low"
+
+[[global]]
+address = "0x795"
+name = "captain_clears"
+category = "counter"
+type = "int[4]"
+usage = "How many plays were finished with each captain. The ending's scene adds one, SAVE keeps it with a slot, and more is open after the first. Set by SC210@0x54b22; read by END@0x10bd, FIELD@0xe8a, GAMESTART@0x57e, INFO@0x766 and 51 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c2e"
+name = "place_states"
+category = "data-table"
+type = "int[60]"
+usage = "What the world map shows of a place, by place id, in bits: 0x1 it may be entered (CHECKCARDEVENT sets it for a place whose map piece, important card 903 + place, is held), 0x2 it is marked, 0x4 its map can be fought, 0x8 the story goes on there. Set by GAMESTART@0x4a7, CHECKCARDEVENT@0x50, SC_DEBUG@0xab1; read by ALLMAP@0x6e5."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xc7e8"
+name = "place_has_event"
+category = "data-table"
+type = "int[50]"
+usage = "1 when the place's script has something to offer: ALLMAP clears the array and asks each script (place_entry_asking). Set by ALLMAP@0x6f4, SC_DEBUG@0xc66, SC020@0x77d, SC030@0x77d and 29 more scripts; read by ALLMAP@0x567."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c6a"
+name = "current_place_id"
+category = "index-pointer"
+type = "int"
+usage = "The place on the world map the player is at or the world map asks for. Set by ALLMAP@0x73b; read by ALLMAP@0x6ef, SC_DEBUG@0xc66, SC020@0x77d, SC030@0x77d and 29 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xc81a"
+name = "world_map_from_scene"
+category = "ui-toggle"
+type = "int"
+usage = "1 once when the world map opens straight from another page and need not be built up again. Set by ALLMAP@0x6a; read by ALLMAP@0x5c."
+source = "investigation"
+confidence = "low"
+
+[[global]]
+address = "0xc8"
+name = "chapter_name"
+category = "string-table"
+type = "string"
+usage = "The chapter's name, which SAVE writes to the slot and INFO shows. Set by SC_DEBUG@0x752, SC000@0x76f, SC020@0x793, SC030@0x793 and 13 more scripts; read by INFO@0x69b, SAVE@0x117a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xc9"
+name = "place_name"
+category = "string-table"
+type = "string"
+usage = "The place's name, SAVE's second line of a slot. Set by ALLMAP@0x76a, SC_DEBUG@0x757, SPEND01@0x44e6, SPEND03@0x988e and 35 more scripts; read by SAVE@0x11dc."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xf7"
+name = "next_goal_text"
+category = "string-table"
+type = "string"
+usage = "Where the story goes on, in words, for INFO. Set by MPSC06@0x7de71, MPSC08@0x2da24, SC_DEBUG@0x75c, SC000@0xb05 and 9 more scripts; read by INFO@0x6c2."
+source = "investigation"
+confidence = "med"
+
+# ---- Cards (docs/kuutei-data-tables.md, "Cards") ----
+
+[[global]]
+address = "0x36c"
+name = "card_names"
+category = "string-table"
+type = "string[1000]"
+usage = "The card's name. Set by CDINIT@0x0, SELTARGET@0x5dd, STATUS@0x872; read by BADEVMES@0x15e7, GOODEVMES@0x1891, BTL@0x863, RTN_M031@0x32f and 37 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x754"
+name = "card_rank_names"
+category = "string-table"
+type = "string[1000][6]"
+usage = "What the card is called at each rank: a crew card's six ranks. For the others the first alone is its kind in words (移動, 休み, 地図の欠片 …), by which effects of one kind find each other. Set by CDINIT@0x19, STATUS@0x91e; read by BTL@0xee5, CARD@0x3d05, CDMODE@0x15fb, CHOICECARD@0x41b4 and 5 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1ec4"
+name = "card_texts"
+category = "string-table"
+type = "string[1000][10]"
+usage = "Its lines of text. Set by CDINIT@0xf7; read by BTL@0x1b6d, CARD@0x3fba, CDMODE@0x1820, CHOICECARD@0x4385 and 4 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x27cff"
+name = "card_numbers"
+category = "data-table"
+type = "int[1000]"
+usage = "Its number in the registry of cards, within its kind; 0 for one the registry leaves out. Set by CDINIT@0xf, CHOICECARD@0x1cd1, STATUS@0x9a, STORAGE@0xa79; read by BTL@0x20d3, CARD@0x1bf5, CDMODE@0x77a, CHOICECARD@0x1cf7 and 6 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x280e7"
+name = "card_pictures"
+category = "data-table"
+type = "int[1000]"
+usage = "Its picture. Set by CDINIT@0x5; read by BTL@0x201e, CARD@0x3b6b, CDMODE@0x14a2, CHOICECARD@0x3ec5 and 5 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x284cf"
+name = "card_types"
+category = "data-table"
+type = "int[1000]"
+usage = "What kind of card it is. Set by CDINIT@0xa, CDMODE@0x7a7, CHOICECARD@0x2c94, DISPOSE@0x77b and 5 more scripts; read by BTL@0x348, CARD@0x1f4, CDMODE@0x126c, CHECKENABLE@0x46 and 17 more scripts."
+values = { "1" = "Crew", "2" = "Battle", "3" = "Event", "4" = "Important", "5" = "Monster crew", "6" = "Ship's basic weapon", "7" = "Attack only enemies have", "8" = "Enemy's basic attack" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x288b7"
+name = "crew_genders"
+category = "data-table"
+type = "int[1000]"
+usage = "For a crew card with a person on it. No script reads it. Set by CDINIT@0x14."
+values = { "1" = "A man", "2" = "A woman" }
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x28c9f"
+name = "card_tradable"
+category = "data-table"
+type = "int[1000]"
+usage = "1 when a shop buys and sells it and it can be disposed of. Set by CDINIT@0x9dc; read by CARD@0x3b1a, CHOICECARD@0x3e74, DISPOSE@0x790, SHOPEN@0x18b and 2 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x29087"
+name = "card_rarities"
+category = "data-table"
+type = "int[1000]"
+usage = "Its rank, 0 to 5: who may use a battle card (a crew's rank has to be as high), what is seized first, and for a crew card the rank it starts at. Set by CDINIT@0x23c, RTN_B003@0x69, RTN_B004@0x69, RTN_B005@0x69 and 20 more scripts; read by CHINIT@0x55, EPINIT@0x1a3a, BTL@0x12b5, CARD@0x1804 and 30 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2946f"
+name = "crew_abilities"
+category = "data-table"
+type = "int[1000][6]"
+usage = "For a crew card, the ability it has at each rank (ability table), 0 for none. Set by CDINIT@0x1e; read by CALCBTL@0x46e, CARD@0x2f45, CDMODE@0x1668, CHOICECARD@0x420c and 13 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2abdf"
+name = "crew_ability_chances"
+category = "data-table"
+type = "int[1000][6]"
+usage = "How often that ability sets in, in percent, at each rank. Set by CDINIT@0x23, CALCBTL@0x498; read by RTN_B031@0x88, RTN_B032@0x78, RTN_B033@0x78, RTN_B034@0x78 and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c34f"
+name = "crew_attack_percents"
+category = "data-table"
+type = "int[1000][6]"
+usage = "What a crew makes of an attack's strength at each rank, in percent. Set by CDINIT@0x28; read by CALCBTL@0x2178, CARD@0x3e09, CDMODE@0x168f, CHOICECARD@0x422c and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2dabf"
+name = "crew_hit_bonuses"
+category = "data-table"
+type = "int[1000][6]"
+usage = "What a crew adds to an attack's chance to hit at each rank. Set by CDINIT@0x2d; read by CALCBTL@0x210a, CARD@0x3e33, CDMODE@0x16b5, CHOICECARD@0x424b and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x32cc7"
+name = "card_kinds"
+category = "data-table"
+type = "int[1000]"
+usage = "For a battle card its reach: 1 対空, 2 水平, 3 対地, 4 全方位, 5 support. For an event card what it is used on: 0 any ship, 7 one enemy, 8 oneself, 9 a cell it is laid on, 10 every ship, 11 one's own force, 12 all enemies, 13 nothing, it works while it is held. Set by CDINIT@0x471a, BTLRTN@0x1b4, CALCBTL@0x671, RTN_B002@0x34 and 5 more scripts; read by BTL@0x10de, BTLRTN@0x1c2, CALCBTL@0x115, CARD@0x238 and 45 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x330af"
+name = "card_act_again_flags"
+category = "data-table"
+type = "int[1000]"
+usage = "使用後行動選択: 1 when the ship may still act after it used the card on the map. Set by CDINIT@0x9c9e; read by CARD@0xbe1, FIELD@0x283e, MAPRTN@0x1ec."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x33497"
+name = "card_powers"
+category = "data-table"
+type = "int[1000]"
+usage = "A battle card's strength; an event card's effect in percent where it has one. Set by CDINIT@0x471f; read by FIELD@0x2215, CALCBTL@0x221f, BTL@0x19d1, CARD@0x40be and 12 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3387f"
+name = "card_shots"
+category = "data-table"
+type = "int[1000]"
+usage = "How many times it strikes. Set by CDINIT@0x4724; read by BTL@0x19e5, CALCBTL@0x2259, CARD@0x40d2, CDMODE@0x1938 and 7 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x33c67"
+name = "card_hits"
+category = "data-table"
+type = "int[1000]"
+usage = "Its chance to hit, in percent, before the ships' and the crew's own part. Set by CDINIT@0x4729; read by BTL@0x1b1a, CALCBTL@0x1a9, CARD@0x4207, CDMODE@0x1a6d and 5 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3404f"
+name = "card_criticals"
+category = "data-table"
+type = "int[1000]"
+usage = "What it adds to the chance of a critical blow. Set by CDINIT@0x472e, STORAGE@0x28e3; read by BTL@0x1b2e, CALCBTL@0x1b7, CARD@0x421b, CDMODE@0x1a81 and 4 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x34437"
+name = "card_speeds"
+category = "data-table"
+type = "int[1000]"
+usage = "Its speed, -12 to 21: the higher one acts first in a battle. Set by CDINIT@0x4774, STORAGE@0x27e0; read by BTL@0x1a2b, CALCBTL@0x19b, CARD@0x4118, CDMODE@0x197e and 13 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3481f"
+name = "card_defenses_up"
+category = "data-table"
+type = "int[1000]"
+usage = "What a support card adds to the armor against blows from above. Set by CDINIT@0x920d; read by CALCBTL@0x1d3."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x34c07"
+name = "card_defenses_level"
+category = "data-table"
+type = "int[1000]"
+usage = "The same against blows from the same height. Set by CDINIT@0x9212; read by CALCBTL@0x1e1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x34fef"
+name = "card_defenses_down"
+category = "data-table"
+type = "int[1000]"
+usage = "The same against blows from below. Set by CDINIT@0x9217, CALCBTL@0x1ef."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x353d7"
+name = "card_durabilities"
+category = "data-table"
+type = "int[1000]"
+usage = "耐久率: the chance in percent that the card is kept after it was used, and that an effect with it goes on. Set by CDINIT@0x4733, STATUS@0x87e; read by BTL@0x90a, CALCBTL@0x25e4, FIELD@0x1c4, USECARD@0x2892."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x357bf"
+name = "card_repairs"
+category = "data-table"
+type = "int[1000]"
+usage = "How much HP it gives back: a support card's in points, an event card's in percent. Set by CDINIT@0x8cb3; read by FIELD@0x1ff4, CALCBTL@0x2573, RTN_B037@0x42, RTN_B038@0xb1 and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x35ba7"
+name = "card_durations"
+category = "data-table"
+type = "int[1000]"
+usage = "How many turns its effect lasts. Set by CDINIT@0x9032; read by CALCBTL@0x135, FIELD@0x1b6, USECARD@0x272e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x35f8f"
+name = "card_battle_effects"
+category = "data-table"
+type = "int[1000]"
+usage = "What BTL plays for it: the picture of its effect. Set by CDINIT@0x4738; read by CALCBTL@0x13b2."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x36377"
+name = "card_battle_effect_kinds"
+category = "data-table"
+type = "int[1000]"
+usage = "How that effect moves. Set by CDINIT@0x473d; read by CALCBTL@0x13c9."
+source = "investigation"
+confidence = "low"
+
+[[global]]
+address = "0x3675f"
+name = "card_battle_effect_values"
+category = "data-table"
+type = "int[1000]"
+usage = "A number that goes with it. Read by CALCBTL@0x13e0."
+source = "investigation"
+confidence = "low"
+
+[[global]]
+address = "0x36b47"
+name = "card_sounds"
+category = "data-table"
+type = "int[1000]"
+usage = "The sound of its effect. Set by CDINIT@0x4742; read by CALCBTL@0x1586."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x36f2f"
+name = "card_prices"
+category = "data-table"
+type = "int[1000]"
+usage = "What a shop asks for it. Set by CDINIT@0xa83, SHOPSUB@0xa9e; read by DOCKSUB2@0x2a7, RTN_B009@0x7e, RTN_B010@0x7e, SHOPEN@0x63."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x37317"
+name = "card_sell_prices"
+category = "data-table"
+type = "int[1000]"
+usage = "What a shop pays for it. Set by CDINIT@0xa88, DISPOSE@0x857; read by SHOPEN@0x7f, SHOPSUB@0xba8."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2f22f"
+name = "faction_voices"
+category = "data-table"
+type = "int[1000][15]"
+usage = "What a ship's crew says in a battle, by the ship's faction: cells 0 to 11 as it strikes or is struck, 12 to 14 at a blow that ends it. Set by CDINIT@0xac; read by CALCBTL@0x1710."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x6410"
+name = "card_seen"
+category = "data-table"
+type = "int[1000]"
+usage = "1 once any play had the card; kept in the shared profile, it opens the card in the registry (CDMODE). Set by BTL@0x372, CDMODE@0x769, GAMESTART@0x6a7, PUTCARD@0x2dd and 3 more scripts; read by BTL@0x37e, CDMODE@0x12a5, GAMESTART@0x6b3, PUTCARD@0x2e9 and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+# ---- Abilities and combination attacks (docs/kuutei-data-tables.md, "Abilities") ----
+
+[[global]]
+address = "0x45d4"
+name = "ability_names"
+category = "string-table"
+type = "string[1000]"
+usage = "The ability's name (特殊能力), 1 to 34. Set by SPINIT@0x0; read by CARD@0x2f63, CDMODE@0x1678, CHOICECARD@0x421c, DISPOSE@0x18a9 and 11 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3773b"
+name = "ability_kinds"
+category = "data-table"
+type = "int[1000]"
+usage = "Where it works. Set by SPINIT@0xa; read by CALCBTL@0x47e, SETMAPSP@0x232."
+values = { "0" = "None", "1" = "In a battle", "2" = "On the map" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x37b23"
+name = "combo_crew"
+category = "data-table"
+type = "int[50][5]"
+usage = "Which crew cards have to act in one battle for the combination attack (合体攻撃). Set by SPINIT@0x15e; read by CALCBTL@0x1b1b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x37c1d"
+name = "combo_max_hp_percents"
+category = "data-table"
+type = "int[50]"
+usage = "At or below how many percent of its HP the ship has to be. Set by SPINIT@0x168; read by CALCBTL@0x1ae9."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x37c4f"
+name = "combo_cards"
+category = "data-table"
+type = "int[50]"
+usage = "The card the combination attack is, 451 to 480. Set by SPINIT@0x159, CALCBTL@0x1085; read by CALCBTL@0x156f."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x37c81"
+name = "combo_effects"
+category = "data-table"
+type = "int[50]"
+usage = "How BTL plays it. Set by SPINIT@0x16d, BTL@0x33cd."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x37cb3"
+name = "combo_pictures"
+category = "data-table"
+type = "int[50][4]"
+usage = "The pictures it shows of the crew, cells 1 to 3. Set by SPINIT@0x172, BTL@0x3382; read by BTL@0x3335."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x37d7b"
+name = "combo_name_pictures"
+category = "data-table"
+type = "int[50]"
+usage = "The picture of its name. Set by SPINIT@0x181; read by BTL@0x3ba2."
+source = "investigation"
+confidence = "low"
+
+# ---- Ships (docs/kuutei-data-tables.md, "Ships and captains") ----
+
+[[global]]
+address = "0x178"
+name = "ship_type_names"
+category = "string-table"
+type = "string[500]"
+usage = "The ship's name. Those of 0 to 3 are the captains' own. Set by EBINIT@0x0, BACKCHP@0x0; read by EPINIT@0x3d7, DOCK@0xea1, SETENP@0xc8."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xc81b"
+name = "ship_type_pictures"
+category = "data-table"
+type = "int[500]"
+usage = "Its picture on the map. Set by EBINIT@0x5; read by MMODE@0xa, FIELD@0x6ea, TITLE@0xbe1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xca0f"
+name = "ship_type_battle_pictures"
+category = "data-table"
+type = "int[500][2]"
+usage = "Its pictures in a battle. Set by EBINIT@0x19; read by FIELD@0x713, TITLE@0xc0a."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xcdf7"
+name = "ship_type_portraits"
+category = "data-table"
+type = "int[500][3]"
+usage = "Its pictures in the windows. Set by EBINIT@0xa; read by DOCK@0x9c7, FIELD@0x74e, TITLE@0xc45."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xd3d3"
+name = "ship_type_factions"
+category = "data-table"
+type = "int[500]"
+usage = "Whose ship it is, which picks the crew's voices. Set by EBINIT@0x23, BACKCHP@0xc; read by SETENP@0xd4."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xd5c7"
+name = "ship_type_crew_slots"
+category = "data-table"
+type = "int[500]"
+usage = "How many crew cards it holds. Set by EBINIT@0x28; read by SETENP@0x3a9."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xd7bb"
+name = "ship_type_battle_slots"
+category = "data-table"
+type = "int[500]"
+usage = "How many battle cards. Set by EBINIT@0x2d; read by SETENP@0x3bc."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xd9af"
+name = "ship_type_event_slots"
+category = "data-table"
+type = "int[500]"
+usage = "How many event cards. Set by EBINIT@0x32; read by SETENP@0x3cf."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xdba3"
+name = "ship_type_ex"
+category = "data-table"
+type = "int[500]"
+usage = "Its EX, which STATUS shows. The captains' own begins at 0 and rises with the points of each map. Read by SETENP@0x3e2."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xdd97"
+name = "ship_type_default_cards"
+category = "data-table"
+type = "int[500]"
+usage = "Its basic weapon, which a crew without a card uses. Set by EBINIT@0x37; read by SETENP@0x3f5."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xdf8b"
+name = "ship_type_repair_costs"
+category = "data-table"
+type = "int[500]"
+usage = "What coming back after it was sunk costs for each of its levels (回復費用). FIELD looks it up by the ship's number on the map, not by its type. Set by EBINIT@0x3c; read by FIELD@0x36b9."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xe17f"
+name = "ship_type_hp_steps"
+category = "data-table"
+type = "int[500][21]"
+usage = "Its HP: cell 0 the start, cell 1 to 20 what each level adds. A level above 20 adds cell 20 again. Set by EBINIT@0x41; read by DOCKSUB1@0x315, SETENP@0x43a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x10a83"
+name = "ship_type_attack_up_steps"
+category = "data-table"
+type = "int[500][21]"
+usage = "Its attack on one that is higher: cell 0 the start, cell 1 to 20 what each level adds. A level above 20 adds cell 20 again. Set by EBINIT@0x46; read by DOCKSUB1@0x371, SETENP@0x45a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x13387"
+name = "ship_type_attack_level_steps"
+category = "data-table"
+type = "int[500][21]"
+usage = "Its attack on one at the same height: cell 0 the start, cell 1 to 20 what each level adds. A level above 20 adds cell 20 again. Set by EBINIT@0x4b; read by DOCKSUB1@0x3cd, SETENP@0x47a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x15c8b"
+name = "ship_type_attack_down_steps"
+category = "data-table"
+type = "int[500][21]"
+usage = "Its attack on one that is lower: cell 0 the start, cell 1 to 20 what each level adds. A level above 20 adds cell 20 again. Set by EBINIT@0x50; read by DOCKSUB1@0x429, SETENP@0x49a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1858f"
+name = "ship_type_evasion_steps"
+category = "data-table"
+type = "int[500][21]"
+usage = "Its 旋回力, which makes it harder to hit and lets it act first: cell 0 the start, cell 1 to 20 what each level adds. A level above 20 adds cell 20 again. Set by EBINIT@0x55; read by DOCKSUB1@0x485, SETENP@0x4ba."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1ae93"
+name = "ship_type_thrust_steps"
+category = "data-table"
+type = "int[500][21]"
+usage = "Its 推進力, which adds to every chance to hit: cell 0 the start, cell 1 to 20 what each level adds. A level above 20 adds cell 20 again. Set by EBINIT@0x5a; read by DOCKSUB1@0x4e1, SETENP@0x4da."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1d797"
+name = "ship_type_armor_up_steps"
+category = "data-table"
+type = "int[500][21]"
+usage = "Its armor against blows from above: cell 0 the start, cell 1 to 20 what each level adds. A level above 20 adds cell 20 again. Set by EBINIT@0x5f; read by DOCKSUB1@0x53d, SETENP@0x4fa."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2009b"
+name = "ship_type_armor_level_steps"
+category = "data-table"
+type = "int[500][21]"
+usage = "Its armor against blows from the same height: cell 0 the start, cell 1 to 20 what each level adds. A level above 20 adds cell 20 again. Set by EBINIT@0x64; read by DOCKSUB1@0x599, SETENP@0x51a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2299f"
+name = "ship_type_armor_down_steps"
+category = "data-table"
+type = "int[500][21]"
+usage = "Its armor against blows from below: cell 0 the start, cell 1 to 20 what each level adds. A level above 20 adds cell 20 again. Set by EBINIT@0x69; read by DOCKSUB1@0x5f5, SETENP@0x53a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x252a3"
+name = "ship_type_protection_steps"
+category = "data-table"
+type = "int[500][21]"
+usage = "Its 加護, the chance of a critical blow: cell 0 the start, cell 1 to 20 what each level adds. A level above 20 adds cell 20 again. Set by EBINIT@0x6e; read by DOCKSUB1@0x651, SETENP@0x55a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x27ba7"
+name = "start_crew"
+category = "data-table"
+type = "int[4][11]"
+usage = "The crew a captain begins a new play with, by slot from 1. Set by EBINIT@0x73."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x27bd3"
+name = "start_battle_cards"
+category = "data-table"
+type = "int[4][30]"
+usage = "The battle cards. Set by EBINIT@0x87."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x27c4b"
+name = "start_event_cards"
+category = "data-table"
+type = "int[4][30]"
+usage = "The event cards. Set by EBINIT@0xf0."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x27cc3"
+name = "start_other_cards"
+category = "data-table"
+type = "int[4][10]"
+usage = "The basic weapon and the important cards. Set by EBINIT@0x118; read by GAMESTART@0x368."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x27ceb"
+name = "start_crew_order"
+category = "data-table"
+type = "int[4][5]"
+usage = "The order of the crew: which slot stands at each of the five posts. Set by EBINIT@0x78."
+source = "investigation"
+confidence = "high"
+
+# ---- Captains: what a save keeps of the four plays (docs/kuutei-data-tables.md, "Ships and captains") ----
+
+[[global]]
+address = "0x3c6b"
+name = "captain_crew_slots"
+category = "counter"
+type = "int[4]"
+usage = "How many crew cards the ship holds (30). Set by CHINIT@0x0, BACKCHP@0x18, CARD@0x124a, CHOICECARD@0x13dd and 2 more scripts; read by CARD@0x301, CHECKCARDEVENT@0x97, CHOICECARD@0x72e, GAMESTART@0x660 and 5 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c6f"
+name = "captain_battle_slots"
+category = "counter"
+type = "int[4]"
+usage = "How many battle cards. Set by CHINIT@0x5, BACKCHP@0x24, CARD@0x12f1, CHOICECARD@0x13e9 and 2 more scripts; read by CARD@0x139b, CHECKCARDEVENT@0xdd, CHOICECARD@0x7fd, GAMESTART@0x6f0 and 5 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c73"
+name = "captain_event_slots"
+category = "counter"
+type = "int[4]"
+usage = "How many event cards. Set by CHINIT@0xa, BACKCHP@0x30, CARD@0x12fd, CHOICECARD@0x13f5 and 2 more scripts; read by CARD@0x13a7, CHECKCARDEVENT@0x123, CHOICECARD@0x89d, GAMESTART@0x780 and 5 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c77"
+name = "captain_level"
+category = "counter"
+type = "int[4]"
+usage = "The ship's level, EX / 50 + 1, 20 at most (BACKCHP). Set by CHINIT@0xf, BACKCHP@0x10e, DOCKSUB1@0x204; read by BACKCHP@0x11c, DOCK@0xe51, GAMESTART@0x59a, SAVE@0x12f9 and 2 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c7b"
+name = "captain_ex"
+category = "counter"
+type = "int[4]"
+usage = "EX, 999 at most: a map's points are added when it is won. Set by BACKCHP@0x48; read by BACKCHP@0xdf, DOCK@0xe67, SETENP@0x110."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c7f"
+name = "captain_default_card"
+category = "index-pointer"
+type = "int[4]"
+usage = "The ship's basic weapon. Set by CHINIT@0x14, BACKCHP@0x3c, DOCK@0x8b3; read by DOCK@0x667, DOCKSUB2@0x283, SETENP@0x11c."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c83"
+name = "captain_hp"
+category = "counter"
+type = "int[4]"
+usage = "The ship's HP. Set by CHINIT@0x19, BACKCHP@0x54, DOCK@0x6f1; read by BACKCHP@0xd3, DOCK@0x5ef, DOCKSUB1@0x2e7, SETENP@0x128."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c87"
+name = "captain_attack_up"
+category = "counter"
+type = "int[4]"
+usage = "Its attack on one that is higher. Set by CHINIT@0x1e, BACKCHP@0x60, DOCK@0x71e; read by DOCK@0x5fb, DOCKSUB1@0x343, SETENP@0x134."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c8b"
+name = "captain_attack_level"
+category = "counter"
+type = "int[4]"
+usage = "Its attack on one at the same height. Set by CHINIT@0x23, BACKCHP@0x6c, DOCK@0x74b; read by DOCK@0x607, DOCKSUB1@0x39f, SETENP@0x140."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c8f"
+name = "captain_attack_down"
+category = "counter"
+type = "int[4]"
+usage = "Its attack on one that is lower. Set by CHINIT@0x28, BACKCHP@0x78, DOCK@0x778; read by DOCK@0x613, DOCKSUB1@0x3fb, SETENP@0x14c."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c93"
+name = "captain_evasion"
+category = "counter"
+type = "int[4]"
+usage = "Its 旋回力. Set by CHINIT@0x2d, BACKCHP@0x84, DOCK@0x7a5; read by DOCK@0x61f, DOCKSUB1@0x457, SETENP@0x158."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c97"
+name = "captain_thrust"
+category = "counter"
+type = "int[4]"
+usage = "Its 推進力. Set by CHINIT@0x32, BACKCHP@0x90, DOCK@0x7d2; read by DOCK@0x62b, DOCKSUB1@0x4b3, SETENP@0x164."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c9b"
+name = "captain_armor_up"
+category = "counter"
+type = "int[4]"
+usage = "Its armor against blows from above. Set by CHINIT@0x37, BACKCHP@0x9c, DOCK@0x7ff; read by DOCK@0x637, DOCKSUB1@0x50f, SETENP@0x170."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c9f"
+name = "captain_armor_level"
+category = "counter"
+type = "int[4]"
+usage = "Its armor against blows from the same height. Set by CHINIT@0x3c, BACKCHP@0xa8, DOCK@0x82c; read by DOCK@0x643, DOCKSUB1@0x56b, SETENP@0x17c."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3ca3"
+name = "captain_armor_down"
+category = "counter"
+type = "int[4]"
+usage = "Its armor against blows from below. Set by CHINIT@0x41, BACKCHP@0xb4, DOCK@0x859; read by DOCK@0x64f, DOCKSUB1@0x5c7, SETENP@0x188."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3ca7"
+name = "captain_protection"
+category = "counter"
+type = "int[4]"
+usage = "Its 加護, the chance of a critical blow. Set by CHINIT@0x46, BACKCHP@0xc0, DOCK@0x886; read by DOCK@0x65b, DOCKSUB1@0x623, SETENP@0x194."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3cab"
+name = "captain_upgrade_costs"
+category = "data-table"
+type = "int[4][11]"
+usage = "What the dock asks for: cell 0 for every step, and cell 1 to 10 more for each of the ten values in the order of captain_dock_hp and on, times the level it is raised to. Set by CHINIT@0x4b; read by DOCKSUB1@0x66e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3cd7"
+name = "captain_crew"
+category = "data-table"
+type = "int[4][31]"
+usage = "The crew cards on board, by slot from 1. Set by CHINIT@0x50, CARD@0xee8, CHOICECARD@0x73a, PUTCARD@0x37e and 2 more scripts; read by CARD@0xd02, CHECKCARDEVENT@0xac, CHOICECARD@0xa66, GAMESTART@0x675 and 5 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4208"
+name = "captain_crew_order"
+category = "data-table"
+type = "int[4][5]"
+usage = "Which slot of captain_crew stands at each of the five posts, first to last, 0 for none. The five go into battle. Set by CHINIT@0x5a, CARD@0x914, CHOICECARD@0x1856, SHOPSUB@0x187a and 1 more script; read by CARD@0x19f, CHOICECARD@0x1c0, FIELD@0x31ed, SETENP@0x1c2 and 2 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x421c"
+name = "captain_crew_ranks"
+category = "data-table"
+type = "int[4][31]"
+usage = "The rank of each crew card, 0 to 5. Set by CHINIT@0x55, CARD@0x16c5, CHOICECARD@0x783, FIELD@0x3271 and 3 more scripts; read by CARD@0x1401, CHOICECARD@0xcb7, DOCKSUB2@0xbcc, FIELD@0x31fd and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4298"
+name = "captain_crew_progress"
+category = "data-table"
+type = "int[4][31]"
+usage = "熟練度: how far each is to the next rank, 100 raises it. Set by CARD@0x159b, CHOICECARD@0x7a1, FIELD@0x323b, SHOPSUB@0x1409 and 1 more script; read by CARD@0x220e, CHOICECARD@0xf92, FIELD@0x3230, SHOPSUB@0x23c0 and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4314"
+name = "captain_battle_card_marks"
+category = "data-table"
+type = "int[4][100]"
+usage = "1 for a battle card the player marked, so that it is not lost or sold by mistake. Set by CARD@0xab7, CHOICECARD@0x854, SHOPSUB@0x14d5, STORAGE@0xdef; read by BTL@0x10c5, CALCBTL@0x263d, CARD@0xaa5, CHOICECARD@0x1096 and 2 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x3d53"
+name = "captain_battle_cards"
+category = "data-table"
+type = "int[4][100]"
+usage = "The battle cards on board, 0 for an empty slot. Set by CHINIT@0x6e, BACKCHP@0x165, CARD@0xefb, CHOICECARD@0x80b and 3 more scripts; read by CARD@0xd15, CHECKCARDEVENT@0xf2, CHOICECARD@0xa79, GAMESTART@0x705 and 5 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3ee3"
+name = "captain_event_cards"
+category = "data-table"
+type = "int[4][100]"
+usage = "The event cards on board. Set by CHINIT@0xd7, BACKCHP@0x1a0, CARD@0xb51, CHOICECARD@0x8ab and 3 more scripts; read by CARD@0x87a, CHECKCARDEVENT@0x138, CHOICECARD@0xa8c, GAMESTART@0x795 and 5 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4073"
+name = "captain_other_cards"
+category = "data-table"
+type = "int[4][100]"
+usage = "The basic weapon and the important cards the captain has. Set by CHINIT@0xff, CARD@0xf21, CHOICECARD@0x911, DOCKSUB2@0x2db and 4 more scripts; read by CARD@0xd3b, CHECKCARDEVENT@0x177, CHOICECARD@0xa9f, GAMESTART@0x3bd and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4204"
+name = "captain_money"
+category = "counter"
+type = "int[4]"
+usage = "The money left at home, 99,999,999 at most. Set by ADDMONEY@0x468, BACKCHP@0x1b3, DISPOSE@0xb14, DOCK@0x937 and 2 more scripts; read by ADDMONEY@0x46f, BACKCHP@0x1ba, DISPOSE@0xb1b, DOCK@0x2e6 and 4 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x44a4"
+name = "captain_hp_left"
+category = "counter"
+type = "int[4]"
+usage = "The HP; BACKCHP sets it to captain_hp and nothing reads it. Set by BACKCHP@0xcc."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x44a8"
+name = "captain_dock_hp"
+category = "counter"
+type = "int[4]"
+usage = "How far the dock has raised the ship's HP, up to the captain's level (船体改造). Set by DOCK@0x8bf, GAMESTART@0x593, SC_DEBUG@0x79d; read by DOCK@0x673, DOCKSUB1@0x2db, STATUS@0x15e2."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x44ac"
+name = "captain_dock_attack_up"
+category = "counter"
+type = "int[4]"
+usage = "How far the dock has raised the ship's attack upward, up to the captain's level (船体改造). Set by DOCK@0x8cb, GAMESTART@0x5a6, SC_DEBUG@0x7b0; read by DOCK@0x67f, DOCKSUB1@0x337, STATUS@0x12b2."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x44b0"
+name = "captain_dock_attack_level"
+category = "counter"
+type = "int[4]"
+usage = "How far the dock has raised the ship's attack at the same height, up to the captain's level (船体改造). Set by DOCK@0x8d7, GAMESTART@0x5b9, SC_DEBUG@0x7c3; read by DOCK@0x68b, DOCKSUB1@0x393, STATUS@0x13c2."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x44b4"
+name = "captain_dock_attack_down"
+category = "counter"
+type = "int[4]"
+usage = "How far the dock has raised the ship's attack downward, up to the captain's level (船体改造). Set by DOCK@0x8e3, GAMESTART@0x5cc, SC_DEBUG@0x7d6; read by DOCK@0x697, DOCKSUB1@0x3ef, STATUS@0x14d2."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x44b8"
+name = "captain_dock_evasion"
+category = "counter"
+type = "int[4]"
+usage = "How far the dock has raised the ship's 旋回力, up to the captain's level (船体改造). Set by DOCK@0x8ef, GAMESTART@0x5df, SC_DEBUG@0x7e9; read by DOCK@0x6a3, DOCKSUB1@0x44b, STATUS@0x111a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x44bc"
+name = "captain_dock_thrust"
+category = "counter"
+type = "int[4]"
+usage = "How far the dock has raised the ship's 推進力, up to the captain's level (船体改造). Set by DOCK@0x8fb, GAMESTART@0x5f2, SC_DEBUG@0x7fc; read by DOCK@0x6af, DOCKSUB1@0x4a7, FIELD@0x5918, STATUS@0x11a2."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x44c0"
+name = "captain_dock_armor_up"
+category = "counter"
+type = "int[4]"
+usage = "How far the dock has raised the ship's armor against blows from above, up to the captain's level (船体改造). Set by DOCK@0x907, GAMESTART@0x605, SC_DEBUG@0x80f; read by DOCK@0x6bb, DOCKSUB1@0x503, STATUS@0x133a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x44c4"
+name = "captain_dock_armor_level"
+category = "counter"
+type = "int[4]"
+usage = "How far the dock has raised the ship's armor at the same height, up to the captain's level (船体改造). Set by DOCK@0x913, GAMESTART@0x618, SC_DEBUG@0x822; read by DOCK@0x6c7, DOCKSUB1@0x55f, STATUS@0x144a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x44c8"
+name = "captain_dock_armor_down"
+category = "counter"
+type = "int[4]"
+usage = "How far the dock has raised the ship's armor against blows from below, up to the captain's level (船体改造). Set by DOCK@0x91f, GAMESTART@0x62b, SC_DEBUG@0x835; read by DOCK@0x6d3, DOCKSUB1@0x5bb, STATUS@0x155a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x44cc"
+name = "captain_dock_protection"
+category = "counter"
+type = "int[4]"
+usage = "How far the dock has raised the ship's 加護, up to the captain's level (船体改造). Set by DOCK@0x92b, GAMESTART@0x63e, SC_DEBUG@0x848; read by DOCK@0x6df, DOCKSUB1@0x617, STATUS@0x122a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x44d0"
+name = "captain_storage"
+category = "data-table"
+type = "int[4][1000]"
+usage = "How many of each card lie in the storage (カード保管所), by card id. Set by DISPOSE@0x830, STORAGE@0x12d6; read by CHECKCARDEVENT@0x199, DISPOSE@0xbab, STORAGE@0xb09."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x5470"
+name = "captain_cards_owned"
+category = "data-table"
+type = "int[4][1000]"
+usage = "1 once the captain had the card: a shop then sells it. Set by BTL@0x362, DISPOSE@0x8f8, GAMESTART@0x697, GETCARD@0x76 and 4 more scripts; read by SHOPSUB@0xa1d, STORAGE@0xaf7, USECARD@0x1eb3, MPEV09A@0x47e and 10 more scripts."
+source = "investigation"
+confidence = "high"
+
+# ---- The maps that were won (STAGECLEAR), for the page of results (INFO) ----
+
+[[global]]
+address = "0x9987"
+name = "won_map_count"
+category = "counter"
+type = "int"
+usage = "How many maps of this play were won; the next one's index in the arrays below. Set by GAMESTART@0x4f1, STAGECLEAR@0x7c4; read by STAGECLEAR@0x7bf."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x9988"
+name = "won_map_ranks"
+category = "data-table"
+type = "int[30]"
+usage = "How it was won: 1 gold, 2 silver, 3 bronze. Set by GAMESTART@0x4d8, INFO@0x3aa, STAGECLEAR@0x7d7; read by INFO@0x953."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x99a6"
+name = "won_map_rounds"
+category = "data-table"
+type = "int[30]"
+usage = "In how many rounds. Set by GAMESTART@0x4dd, STAGECLEAR@0x7e3; read by INFO@0x997."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x99c4"
+name = "won_map_enemies_sunk"
+category = "data-table"
+type = "int[30]"
+usage = "How many enemies were sunk. Set by GAMESTART@0x4e2, STAGECLEAR@0x7ef; read by INFO@0x9b9."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x99e2"
+name = "won_map_times_sunk"
+category = "data-table"
+type = "int[30]"
+usage = "How often the player was. Set by GAMESTART@0x4e7, STAGECLEAR@0x7fb; read by INFO@0x9db."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x9a00"
+name = "won_map_points"
+category = "data-table"
+type = "int[30]"
+usage = "How many points it gave (戦績). Set by GAMESTART@0x4ec, STAGECLEAR@0x807; read by INFO@0x9fd."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xd9"
+name = "won_map_names"
+category = "string-table"
+type = "string[30]"
+usage = "The map's name. Set by GAMESTART@0x4c9, STAGECLEAR@0x7cb; read by INFO@0x943."
+source = "investigation"
+confidence = "high"
+
+# ---- The map in play (docs/kuutei-data-tables.md, "A map") ----
+
+[[global]]
+address = "0x7a2"
+name = "map_script_id"
+category = "index-pointer"
+type = "int"
+usage = "The script of the map to play (MP...), which the scene before it sets and FIELD calls to build the map. Set by SC_DEBUG@0x92a4, TITLE@0x9f6, SC020@0x18499, SC030@0x1f63a and 23 more scripts; read by FIELD@0x3c6, TITLE@0x9f9 and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7aa"
+name = "map_event_script_id"
+category = "index-pointer"
+type = "int"
+usage = "The script FIELD calls for the map's events (MPEV...). Set by MP05@0x32, MP06@0x32, MP07@0x32, MP08@0x32 and 26 more scripts; read by FIELD@0x606e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7a1"
+name = "map_script_self"
+category = "index-pointer"
+type = "int"
+usage = "The map script's own id, which it writes first; nobody reads it. Set by MP05@0x0, MP06@0x0, MP07@0x0, MP08@0x0 and 26 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xcd"
+name = "map_name"
+category = "string-table"
+type = "string"
+usage = "The map's name. Set by ALLMAP@0x765, STAGECLEAR@0x88a, MP05@0x5, MP06@0x5 and 28 more scripts; read by SAVE@0x119e, STAGECLEAR@0x7d2."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xce"
+name = "map_code"
+category = "string-table"
+type = "string"
+usage = "The map's number and letter in its scripts' names: 05, 09A, 19D. EPINIT and EIINIT know the map by it. Set by TITLE@0xb88, MP05@0xa, MP06@0xa, MP07@0xa and 27 more scripts; read by BADEV@0x4e2, BADEVMES@0x165, BTL@0x1eb, EIINIT@0x32 and 9 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7a3"
+name = "map_ground_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture under the cells (surface 0x2b). Set by MP05@0xf, MP06@0xf, MP07@0xf, MP08@0xf and 33 more scripts; read by FIELD@0x6f23, MP24@0x93b, MPEV08@0xb3e, MPEV10B@0x134d and 5 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x7a4"
+name = "map_upper_picture"
+category = "index-pointer"
+type = "int"
+usage = "A second picture over it (surface 0x2d), 0 for none. Set by MP05@0x14, MP06@0x14, MP07@0x14, MP08@0x14 and 33 more scripts; read by FIELD@0x6f3c, MP24@0x956, MPEV08@0xb59, MPEV10B@0x1368 and 5 more scripts."
+source = "investigation"
+confidence = "low"
+
+[[global]]
+address = "0x7a5"
+name = "map_chip_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture the cells are cut from (surface 0x2e). Set by MP05@0x19, MP06@0x19, MP07@0x19, MP08@0x19 and 33 more scripts; read by CDEFF001@0x2d5, CDEFF008@0x2a3, CDEFF538@0x2b2, CDEFF577@0xf1 and 12 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x7a6"
+name = "map_cloud_picture"
+category = "index-pointer"
+type = "int"
+usage = "The clouds that drift over the map (surface 0x2f), 0 for none. Set by MP05@0x1e, MP06@0x1e, MP07@0x1e, MP08@0x1e and 33 more scripts; read by DRAWEFFECT@0xb, FIELD@0x6f5c, MP24@0x98c, MPEV08@0xb8f and 6 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7a7"
+name = "map_guide_picture"
+category = "index-pointer"
+type = "int"
+usage = "Another picture of the map (surface 0x2c). Set by MP05@0x23, MP06@0x23, MP07@0x23, MP08@0x23 and 33 more scripts; read by FIELD@0x6f28, MP24@0x9a7, MPEV08@0xbaa, MPEV10B@0x13b9 and 5 more scripts."
+source = "investigation"
+confidence = "low"
+
+[[global]]
+address = "0x7ab"
+name = "map_part_pictures"
+category = "index-pointer"
+type = "int[11]"
+usage = "The pictures of parts of the map that come and go. Set by MP05@0x3ed, MP06@0x3ed, MP07@0x433, MP08@0x456 and 26 more scripts; read by FIELD@0x7005."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xa14b"
+name = "map_part_x"
+category = "counter"
+type = "int[11]"
+usage = "Where such a part is drawn: x. Set by MP07@0x43d, MP09A@0x6d6, MP09B@0x6f9, MP10B@0x483 and 4 more scripts; read by FIELD@0x79da."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xa156"
+name = "map_part_y"
+category = "counter"
+type = "int[11]"
+usage = "Where it is drawn: y. Set by MP07@0x442, MP09A@0x6db, MP09B@0x6fe, MP10B@0x488 and 4 more scripts; read by FIELD@0x79e1."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xa161"
+name = "map_part_count"
+category = "counter"
+type = "int"
+usage = "How many of them the map has. Set by MP05@0x3f2, MP06@0x3f2, MP07@0x4b0, MP08@0x45b and 26 more scripts; read by FIELD@0x6ff7."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x7b6"
+name = "map_cloud_speed"
+category = "counter"
+type = "int"
+usage = "How many dots a frame the clouds drift. Set by MP05@0x28, MP06@0x28, MP07@0x28, MP08@0x28 and 26 more scripts; read by DRAWEFFECT@0x2c, FIELD@0x80b4."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7b7"
+name = "map_cloud_direction"
+category = "index-pointer"
+type = "int"
+usage = "Which of four ways they drift, 1 to 4. Set by MP05@0x2d, MP06@0x2d, MP07@0x2d, MP08@0x2d and 26 more scripts; read by DRAWEFFECT@0x27, FIELD@0x80af."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c1a"
+name = "map_state"
+category = "index-pointer"
+type = "int"
+usage = "Where FIELD stands with the map: 0 to be built, 1 in play, 2 given back by a load. Set by FIELD@0x6a7, MPSC05@0x27ac, MPSC06@0x2cde, MPSC07@0x26f5 and 49 more scripts; read by FIELD@0x223."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x3c1c"
+name = "map_in_play"
+category = "ui-toggle"
+type = "int"
+usage = "1 while a map is played, so that a card goes to the ship on the map and not to the captain at home. Set by SC_DEBUG@0x92b8, STAGECLEAR@0x53a, TITLE@0xaa1, MPEV05@0x242d and 54 more scripts; read by ADDMONEY@0x2a4, BADEV@0x9e0, CARD@0x1c2, CDMODE@0xa86 and 46 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c24"
+name = "map_round"
+category = "counter"
+type = "int"
+usage = "The round, from 1. Set by FIELD@0x2a5, STAGECLEAR@0x894; read by FIELD@0x28e3, STAGECLEAR@0x43c, MPEV07@0x21c6, MPEV08@0xaa9 and 17 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e446"
+name = "turn_index"
+category = "index-pointer"
+type = "int"
+usage = "The place in turn_order of the ship whose turn it is. Set by FIELD@0x796; read by CDEFF001@0x7f, CDEFF008@0x3f, CDEFF538@0x4e, CDEFF577@0x6a and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c25"
+name = "map_bgm"
+category = "index-pointer"
+type = "int"
+usage = "The track the map plays, which comes back after a battle or a scene. Set by FIELD@0x220; read by FIELD@0x2e37, JUDGE@0x5a5, MPSC05@0x27bb, MPSC06@0x2ced and 25 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c19"
+name = "checkpoint_mask"
+category = "index-pointer"
+type = "int"
+usage = "The bits of every checkpoint of the map: a ship that has them all and comes to its start has made a lap. Set by FIELD@0x2a0; read by FIELD@0x1968, GOODEV@0x826, RTN_M045@0x22, USECARD@0xed0."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa314"
+name = "map_lap_income"
+category = "counter"
+type = "int"
+usage = "The money the start pays for each lap made so far (FORT). Set by EIINIT@0x28; read by FORT@0x1d4."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa315"
+name = "map_lap_income_max"
+category = "counter"
+type = "int"
+usage = "The most it pays. Set by EIINIT@0x2d; read by FORT@0x1db."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa316"
+name = "map_rewards"
+category = "data-table"
+type = "int[3][5]"
+usage = "What winning the map gives, by gold, silver and bronze: points, money and up to three cards. Set by EIINIT@0x23, MPEV09A@0x497, MPEV09B@0x1f03, MPEV11C@0x1489 and 2 more scripts; read by STAGECLEAR@0x1e5."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb5ed"
+name = "map_won_rank"
+category = "counter"
+type = "int"
+usage = "How the map was won, which its event script sets: 1 gold, 2 silver, 3 bronze. Set by STAGECLEAR@0x88f, MPEV05@0x2422, MPEV06@0xff7, MPEV07@0x21fe and 26 more scripts; read by STAGECLEAR@0x0."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x9984"
+name = "map_enemies_sunk"
+category = "counter"
+type = "int"
+usage = "How many enemies the player sank on this map. Set by FIELD@0x3470, STAGECLEAR@0x89e; read by FIELD@0x3470, STAGECLEAR@0x449."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x9985"
+name = "map_times_sunk"
+category = "counter"
+type = "int"
+usage = "How often the player was sunk. Set by FIELD@0x3466, STAGECLEAR@0x8a3; read by FIELD@0x3466, STAGECLEAR@0x456."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x9986"
+name = "map_points"
+category = "counter"
+type = "int"
+usage = "The points gathered (戦績), which become EX. Set by FIELD@0x2da6, STAGECLEAR@0x70a; read by FIELD@0x2da6, STAGECLEAR@0x463."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad77"
+name = "map_over"
+category = "ui-toggle"
+type = "int"
+usage = "1 when the map ends and FIELD goes back to a scene. Set by FIELD@0x93ee, MPEV05@0x2446, MPEV06@0x101b, MPEV07@0x2222 and 27 more scripts; read by FIELD@0x7cf, MENU@0xed3."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xf8"
+name = "map_goal_texts"
+category = "string-table"
+type = "string[2]"
+usage = "The goal of the map in words, two lines. EIINIT writes the seven for the map's code, MAPINFO shows them. Set by EIINIT@0x0, MPEV10A@0xe78, MPEV25@0x8dc; read by MAPINFO@0x1b9."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xfa"
+name = "map_gold_condition_text"
+category = "string-table"
+type = "string"
+usage = "What it takes to win it with gold. Set by EIINIT@0xa; read by MAPINFO@0x21d."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xfb"
+name = "map_silver_condition_text"
+category = "string-table"
+type = "string"
+usage = "With silver. Set by EIINIT@0xf; read by MAPINFO@0x226."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xfc"
+name = "map_bronze_condition_text"
+category = "string-table"
+type = "string"
+usage = "With bronze. Set by EIINIT@0x14; read by MAPINFO@0x22f."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xfd"
+name = "map_defeat_texts"
+category = "string-table"
+type = "string[2]"
+usage = "How the map is lost. Set by EIINIT@0x19, MPEV25@0x8e1; read by MAPINFO@0x1cb."
+source = "investigation"
+confidence = "high"
+
+# ---- The map's cells: 23 rows of 23, by y and x ----
+
+[[global]]
+address = "0x7b8"
+name = "map_tiles"
+category = "data-table"
+type = "int[23][23]"
+usage = "The kind of cell (tile table). Set by APFIELD@0x73, CHECKENABLE@0xf99, FIELD@0x461e, RTN_M009@0xc0 and 32 more scripts; read by BTL@0x145d, CALCCONTRACT@0x5b, CDEFF008@0x488, CDEFF011@0x185 and 12 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x9c9"
+name = "map_tile_changes"
+category = "data-table"
+type = "int[23][23]"
+usage = "A change to it that APFIELD makes: the new kind plus one, or a negative number for the map's own. Set by APFIELD@0x397, FIELD@0x2e8, MPEV09A@0x862, MPEV09B@0x863 and 17 more scripts; read by APFIELD@0x3d."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xbda"
+name = "map_tiles_first"
+category = "data-table"
+type = "int[23][23]"
+usage = "The kind of cell as the map began. Set by FIELD@0x41c; read by APFIELD@0x88."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xdeb"
+name = "map_reinforcement_forces"
+category = "data-table"
+type = "int[23][23]"
+usage = "On a cell where ships come (kind 5), whose they are. Set by FIELD@0x30c, MPEV23@0x4cb, MPEV11C@0x126e, MPEV11B@0x13fd and 11 more scripts; read by FIELD@0x2946, MPEV05@0x289a, MPEV14@0x2898, MPEV23@0x2a1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xffc"
+name = "map_cell_effects"
+category = "data-table"
+type = "int[23][23]"
+usage = "An effect that plays on the cell (effect table). Set by APFIELD@0xe7, MP05@0x37a, MP06@0x37a, MP07@0x3c0 and 27 more scripts; read by APFIELD@0x2ad, FIELD@0x79b1, MP07@0x8a5, MP09A@0xc83 and 9 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x120d"
+name = "map_cell_effect_changes"
+category = "data-table"
+type = "int[23][23]"
+usage = "A change to it that APFIELD makes. Set by APFIELD@0x3a3, FIELD@0x2f4, MPEV99@0x86, MP07@0x8c5 and 10 more scripts; read by APFIELD@0xa3."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x141e"
+name = "map_ways"
+category = "data-table"
+type = "int[23][23]"
+usage = "Which way leads on from the cell: 1 up, 2 right, 3 down, 4 left, 5 a fork, 6 a crossing that is flown through, 7 both ways. Set by APFIELD@0x184, FIELD@0x4297, USECARD@0x465, MP05@0x307 and 29 more scripts; read by ADDUNIT@0x56, APFIELD@0x21a, CHECKENABLE@0x2fa, FIELD@0x42c and 14 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x162f"
+name = "map_way_changes"
+category = "data-table"
+type = "int[23][23]"
+usage = "A change to it that APFIELD makes. Set by APFIELD@0x3af, MPEV11B@0x13a1, MPEV17@0x38bb, MPEV11A@0x9e6 and 16 more scripts; read by APFIELD@0x14e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1840"
+name = "map_ways_first"
+category = "data-table"
+type = "int[23][23]"
+usage = "The way as the map began. Set by FIELD@0x437; read by APFIELD@0x197."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1a51"
+name = "map_floors"
+category = "data-table"
+type = "int[23][23]"
+usage = "How high the cell lies, 1 to 3, and 0 where there is none. A ship below it cannot come there. Set by APFIELD@0x27d, CDEFF008@0x4ed, CDEFF597@0x202, CHECKENABLE@0x427 and 31 more scripts; read by ADDUNIT@0x8c, APFIELD@0x353, BADEV@0xc72, CALCCONTRACT@0x49 and 36 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1c62"
+name = "map_floor_changes"
+category = "data-table"
+type = "int[23][23]"
+usage = "A change to it that APFIELD makes. Set by APFIELD@0x3bb, MP17@0x9ec, MPEV09A@0xe74, MPEV09B@0xe75 and 19 more scripts; read by APFIELD@0x247."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1e73"
+name = "map_floors_first"
+category = "data-table"
+type = "int[23][23]"
+usage = "The height as the map began. Set by FIELD@0x452; read by APFIELD@0x292."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2084"
+name = "map_cell_events"
+category = "data-table"
+type = "int[23][23]"
+usage = "The number of the event on the cell (map_event), 0 for none. Set by MP05@0x596, MP06@0x645, MP07@0x6d1, MP08@0x6e0 and 26 more scripts; read by FIELD@0x18fc."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2295"
+name = "map_objects"
+category = "data-table"
+type = "int[23][23]"
+usage = "What lies on the cell: an object of the map (map_object) below 200, from 200 on the card that was laid there. Set by BADEV@0xc84, CHECKENABLE@0xe4d, FIELD@0x54f, USECARD@0x1a79 and 54 more scripts; read by CDEFF577@0x18c, CHECKENABLE@0x1b8, DRAWITEM@0x7e, DRAWTRAP@0x65 and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x24a6"
+name = "map_card_layers"
+category = "data-table"
+type = "int[23][23]"
+usage = "The ship that laid the card. Set by FIELD@0x330, BADEV@0xd73, USECARD@0x1a89, MPEV18B@0x1df9 and 27 more scripts; read by CDEFF577@0x19e, CHECKENABLE@0xe5f, FIELD@0x20fa, USECARD@0x1a59."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x26b7"
+name = "map_card_uses"
+category = "data-table"
+type = "int[23][23]"
+usage = "How many times it still works. Set by FIELD@0x33c, BADEV@0xd83, USECARD@0x1592, MPEV18B@0x1dfe and 27 more scripts; read by FIELD@0x215b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3917f"
+name = "map_card_shown"
+category = "data-table"
+type = "int[23][23]"
+usage = "The laid card as it is drawn. Set by BADEV@0xcff, FIELD@0x348, USECARD@0x297c, MPEV18B@0x1e03 and 27 more scripts; read by DRAWITEM@0x3c7, DRAWTRAP@0x305, FIELD@0x7f30."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x9b18"
+name = "map_cell_uses"
+category = "data-table"
+type = "int[23][23]"
+usage = "How often the cell's kind has worked, against tile_max_uses. Set by FIELD@0x354; read by FIELD@0x1998."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x9d29"
+name = "map_dweller_levels"
+category = "data-table"
+type = "int[23][23]"
+usage = "The level of the 闇住人 on the cell, 1 to 8, 0 for none. Set by FIELD@0x324, USECARD@0x1e58, RTN_M041@0x2b8, RTN_M042@0x92; read by BEUSHULLY@0x6f1, BEUSHULLYEN@0x1d, BEUSHULLYSUB1@0x3ff, BEUSHULLYSUB2@0x193 and 5 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x9f3a"
+name = "map_dweller_owners"
+category = "data-table"
+type = "int[23][23]"
+usage = "Whose it is: the ship's number. Set by FIELD@0x318, USECARD@0x1e4c; read by BEUSHULLY@0x701, BEUSHULLYEN@0x2d, BEUSHULLYSUB1@0x3ef, CALCCONTRACT@0x87 and 7 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa73d"
+name = "map_search_seen"
+category = "data-table"
+type = "int[23][23]"
+usage = "Scratch of MVSEEK and MVSEEK2: the cells already looked at. Set by MVSEEK@0x38, MVSEEK2@0x18; read by MVSEEK@0xce, MVSEEK2@0x7b."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xa94e"
+name = "map_steps_to"
+category = "data-table"
+type = "int[23][23]"
+usage = "MVSEEK's answer: how many steps, plus one, lead from each cell to the one asked for, 0 for no way. A ship may take the neighbor with a smaller number. Set by MVSEEK@0x44, RTN_M006@0xba, RTN_M041@0x13b, RTN_M001@0x9c and 9 more scripts; read by FIELD@0x4c54, MVSEEK@0x263, RTN_M001@0x85, RTN_M002@0x11c and 23 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xab5f"
+name = "map_steps_from"
+category = "data-table"
+type = "int[23][23]"
+usage = "MVSEEK2's answer: how many steps, plus one, lead from the ship to each cell. Set by MVSEEK2@0x24, FIELD@0x6bb4; read by FIELD@0x6b2a, MVSEEK2@0x1e7, RTN_M014@0x110, RTN_M015@0x16f and 9 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad9c"
+name = "map_cell_screen_x"
+category = "data-table"
+type = "int[23][23]"
+usage = "Where the cell stands on the screen: x. Set by FIELD@0x87; read by CDEFF001@0xa3, CDEFF006@0xb2, CDEFF007@0xea, CDEFF008@0x71 and 17 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xafad"
+name = "map_cell_screen_y"
+category = "data-table"
+type = "int[23][23]"
+usage = "Where it stands: y. A height is 15 dots. Set by FIELD@0xfa, WARPD@0x4a0, WARPU@0x512; read by CDEFF001@0xb3, CDEFF006@0xc4, CDEFF007@0xfc, CDEFF008@0x81 and 17 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad71"
+name = "arg_x"
+category = "index-pointer"
+type = "int"
+usage = "The cell an effect plays on: x. Set by FIELD@0x4774, USECARD@0x1190, MPEV07@0x829, MPEV08@0xe44 and 15 more scripts; read by ADDUNIT@0x24, CDEFF014@0x161, CDEFF538@0x49f, CDEFF615@0x161."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xad72"
+name = "arg_y"
+category = "index-pointer"
+type = "int"
+usage = "The cell it plays on: y. Set by FIELD@0x4779, USECARD@0x1195, MPEV07@0x82e, MPEV08@0xe49 and 15 more scripts; read by ADDUNIT@0x30, CDEFF014@0x166, CDEFF538@0x464, CDEFF615@0x166."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xad86"
+name = "search_x"
+category = "index-pointer"
+type = "int"
+usage = "The cell MVSEEK and MVSEEK2 begin at: x. Set by FIELD@0x13c5, RTN_M001@0x22, RTN_M002@0xdf, RTN_M003@0xc6 and 27 more scripts; read by MVSEEK@0x0, MVSEEK2@0x0, RTN_M015@0x199, RTN_M016@0x23a and 4 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad87"
+name = "search_y"
+category = "index-pointer"
+type = "int"
+usage = "The cell they begin at: y. Set by FIELD@0x13d1, RTN_M001@0x2e, RTN_M002@0xe4, RTN_M003@0xcb and 27 more scripts; read by MVSEEK@0x5, MVSEEK2@0x5, RTN_M015@0x199, RTN_M016@0x23a and 4 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad88"
+name = "search_height"
+category = "counter"
+type = "int"
+usage = "How high the ship flies for the search: cells that lie higher are closed to it. Set by FIELD@0x6b54, MAPRTN@0xe3, RTN_M006@0x93, RTN_M007@0x86 and 12 more scripts; read by CHECKENABLE@0x33d, MVSEEK@0xa, RTN_M001@0x3, RTN_M002@0x3 and 42 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad85"
+name = "search_found"
+category = "ui-toggle"
+type = "int"
+usage = "1 when MVSEEK found cells from which the one asked for can be reached, 0 when it lies too high or alone. Set by MVSEEK@0x2c; read by RTN_M001@0x36, RTN_M002@0xec, RTN_M003@0xf2, RTN_M006@0xe1 and 11 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad80"
+name = "map_changed"
+category = "ui-toggle"
+type = "int"
+usage = "1 after a script changed one of the map's change arrays: FIELD then runs APFIELD. Set by ADDUNIT@0xa3, APFIELD@0x3c0, MP07@0x8db, MP09A@0xcb9 and 29 more scripts; read by FIELD@0x6118."
+source = "investigation"
+confidence = "high"
+
+# ---- The kinds of cell and the objects of the map in play ----
+
+[[global]]
+address = "0x2ad9"
+name = "tile_kinds"
+category = "data-table"
+type = "int[200]"
+usage = "What a stop on it does. Set by CDEFF011@0x195, CDEFF013@0x1b0, CDEFF595@0x1c2, CDEFF597@0x1c2 and 30 more scripts; read by CALCCONTRACT@0x6b, CDEFF008@0x498, CHECKENABLE@0xfa9, FIELD@0x482 and 10 more scripts."
+values = { "0" = "Nothing; a 闇住人 can be set there", "1" = "A force's start", "2" = "Updraft", "3" = "Downdraft", "4" = "Eushully's shop", "5" = "Reinforcements", "6" = "Good luck", "7" = "Bad luck", "8" = "Cards", "9" = "Cards lost", "10" = "Warp", "11" = "Battle", "12" = "Checkpoint" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2ba1"
+name = "tile_values"
+category = "data-table"
+type = "int[200]"
+usage = "Its number: a start's force, how many heights a draft lifts or lowers, how many cards, a checkpoint's bit. Set by MP05@0x3c, MP06@0x3c, MP07@0x3c, MP08@0x3c and 26 more scripts; read by CDEFF008@0x4a6, CDEFF011@0x1a3, FIELD@0x48e, GOODEV@0x888 and 4 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c69"
+name = "tile_ships"
+category = "data-table"
+type = "int[200]"
+usage = "The ship that comes there (kind 5). Set by MP05@0x41, MP06@0x41, MP07@0x41, MP08@0x41 and 26 more scripts; read by FIELD@0x298a."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x9a50"
+name = "tile_max_uses"
+category = "data-table"
+type = "int[200]"
+usage = "How many times it works before it is a plain cell, 0 without an end. Set by MP05@0x46, MP06@0x46, MP07@0x46, MP08@0x46 and 26 more scripts; read by FIELD@0x45e9."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2d31"
+name = "tile_warp_x"
+category = "data-table"
+type = "int[200]"
+usage = "Where a warp leads: x. Set by MP05@0x4b, MP06@0x4b, MP07@0x4b, MP08@0x4b and 26 more scripts; read by FIELD@0x4217."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2df9"
+name = "tile_warp_y"
+category = "data-table"
+type = "int[200]"
+usage = "Where it leads: y. Set by MP05@0x50, MP06@0x50, MP07@0x50, MP08@0x50 and 26 more scripts; read by FIELD@0x4223."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2ec1"
+name = "tile_battle_pictures"
+category = "data-table"
+type = "int[200]"
+usage = "The background of a battle on it. Set by TITLE@0xafa, MP05@0x55, MP06@0x55, MP07@0x55 and 27 more scripts; read by BTL@0x146d."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xff"
+name = "map_object_names"
+category = "string-table"
+type = "string[50]"
+usage = "The object's name, for the hint at the cursor. Set by MP05@0x46a, MP06@0x46a, MP07@0x528, MP08@0x4d3 and 22 more scripts; read by FIELD@0x6a44."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x343a"
+name = "map_object_kinds"
+category = "data-table"
+type = "int[200]"
+usage = "What it is. Set by MP05@0x46f, MP06@0x46f, MP07@0x52d, MP08@0x4d8 and 22 more scripts; read by DRAWITEM@0xb3, FIELD@0x1c47."
+values = { "0" = "Money", "1" = "Cards", "2" = "Something the story needs", "4" = "A battle with a ship" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3502"
+name = "map_object_difficulties"
+category = "data-table"
+type = "int[200]"
+usage = "On which difficulties it is there, one bit each. Set by MP05@0x474, MP06@0x474, MP07@0x532, MP08@0x4dd and 22 more scripts; read by FIELD@0x533."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x35ca"
+name = "map_object_money"
+category = "data-table"
+type = "int[200][4]"
+usage = "How much money it is, by difficulty. Set by MP05@0x479, MP06@0x479, MP07@0x537, MP08@0x4e2 and 22 more scripts; read by DRAWITEM@0x10a, FIELD@0x1cad."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x38ea"
+name = "map_object_counts"
+category = "data-table"
+type = "int[200][4]"
+usage = "How many cards it gives, or the ship it fights with, by difficulty. Set by MP05@0x47e, MP06@0x47e, MP07@0x53c, MP08@0x4e7 and 22 more scripts; read by DRAWITEM@0x131, FIELD@0x1db0."
+source = "investigation"
+confidence = "high"
+
+# ---- The events of the map in play ----
+
+[[global]]
+address = "0x3439"
+name = "map_event_count"
+category = "counter"
+type = "int"
+usage = "One more than the highest event number. Set by MP05@0x7d5, MP06@0x7fd, MP07@0x866, MP08@0x861 and 26 more scripts; read by FIELD@0x2267."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2f89"
+name = "map_flags"
+category = "data-table"
+type = "int[200]"
+usage = "The map's own flags: 0 to 99 become 1 once the event of that number came as often as it may, 100 and on are the event script's own and those a routine sets when it used a card (RTN_M039). Set by FIELD@0x359, RTN_M039@0x1c0, MPEV07@0x3a45, MPEV23@0x11de and 25 more scripts; read by FIELD@0x6017, MPEV07@0x2da3, MPEV10A@0x5ab, MPEV22@0x7b1 and 23 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3051"
+name = "map_event_flags"
+category = "data-table"
+type = "int[100]"
+usage = "When it comes, in bits: 0x1 only as often as map_event_uses says, 0x2 at a stop on its cell, 0x4 as a ship passes it, 0x8 when an object is taken, 0x10 before a battle, 0x20 after a victory, 0x40 after a defeat, 0x80 after a battle both survive, 0x100 when a ship is sunk, 0x200 at a round's start, 0x400 at a lap's start, 0x10000 only for the ships named, 0x20000 not for them, 0x40000, 0x80000 and 0x100000 not at height 3, 2 or 1, 0x200000 once the story flags named are set. Set by FIELD@0x35e, MP05@0x609, MP06@0x6b8, MP07@0x744 and 27 more scripts; read by FIELD@0x5baf."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x30b5"
+name = "map_event_uses"
+category = "data-table"
+type = "int[100]"
+usage = "How many times it may still come. Set by FIELD@0x363, MP07@0x749, MP09B@0xa0a, MP09C@0x6ae and 27 more scripts; read by FIELD@0x5bc4."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3119"
+name = "map_event_only_ship_1"
+category = "data-table"
+type = "int[100]"
+usage = "A ship it is only for (flag 0x10000). Set by FIELD@0x368, MP05@0x60e, MP06@0x6bd, MP08@0x758 and 26 more scripts; read by FIELD@0x5bf6."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x317d"
+name = "map_event_only_ship_2"
+category = "data-table"
+type = "int[100]"
+usage = "A ship it is only for (flag 0x10000). Set by FIELD@0x36d, MP15@0x7e4, MP07@0x7da, MP05@0x72b and 3 more scripts; read by FIELD@0x5c04."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x31e1"
+name = "map_event_only_ship_3"
+category = "data-table"
+type = "int[100]"
+usage = "A ship it is only for (flag 0x10000). Set by FIELD@0x372, MP15@0x7e9, MP05@0x730, MP11B@0x875; read by FIELD@0x5c19."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3245"
+name = "map_event_not_ship_1"
+category = "data-table"
+type = "int[100]"
+usage = "A ship it is not for (flag 0x20000). Set by FIELD@0x377, MP19C@0x596, MP14@0x79e, MP05@0x780 and 1 more script; read by FIELD@0x5c4b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x32a9"
+name = "map_event_not_ship_2"
+category = "data-table"
+type = "int[100]"
+usage = "A ship it is not for (flag 0x20000). Set by FIELD@0x37c; read by FIELD@0x5c59."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x330d"
+name = "map_event_not_ship_3"
+category = "data-table"
+type = "int[100]"
+usage = "A ship it is not for (flag 0x20000). Set by FIELD@0x381; read by FIELD@0x5c6e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3371"
+name = "map_event_rounds"
+category = "data-table"
+type = "int[100]"
+usage = "The round it comes at (flag 0x200). Set by FIELD@0x386, MP07@0x74e, MP09C@0x6b3, MP10A@0x7df and 27 more scripts; read by FIELD@0x5f63."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x33d5"
+name = "map_event_laps"
+category = "data-table"
+type = "int[100]"
+usage = "The lap it comes at (flag 0x400). Set by FIELD@0x38b, MP19C@0x58c, MP09C@0x799, MP10B@0x852 and 11 more scripts; read by FIELD@0x5fb1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa162"
+name = "map_event_story_flag_1"
+category = "data-table"
+type = "int[100]"
+usage = "A story flag it needs (flag 0x200000), 0 for none. Set by MP08@0x767, MP10B@0x73f, MP18B@0x816, MP99@0x52d and 10 more scripts; read by FIELD@0x5d21."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa1c6"
+name = "map_event_story_flag_2"
+category = "data-table"
+type = "int[100]"
+usage = "A story flag it needs (flag 0x200000), 0 for none. Read by FIELD@0x5d53."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa22a"
+name = "map_event_story_flag_3"
+category = "data-table"
+type = "int[100]"
+usage = "A story flag it needs (flag 0x200000), 0 for none. Read by FIELD@0x5d85."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad75"
+name = "map_event_in_play"
+category = "index-pointer"
+type = "int"
+usage = "The event FIELD asks the map's event script for. Set by FIELD@0x1907; read by FIELD@0x2260, MPEV05@0x0, MPEV06@0x0, MPEV07@0x0 and 27 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad7c"
+name = "map_event_passed_over"
+category = "ui-toggle"
+type = "int"
+usage = "1 when the event script did nothing, so that the event does not count. Set by FIELD@0x6110, MPEV06@0x580, MPEV07@0xbb5, MPEV08@0x2b5 and 20 more scripts; read by FIELD@0x609a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb5ec"
+name = "map_event_repeat"
+category = "ui-toggle"
+type = "int"
+usage = "1 when an event moved a ship and FIELD has to look at its cell again. Set by FIELD@0x6143, MPEV09A@0xd05, MPEV09B@0xd06, MPEV09C@0x21c3 and 3 more scripts; read by FIELD@0x613c."
+source = "investigation"
+confidence = "low"
+
+# ---- The ships in play (docs/kuutei-data-tables.md, "The ships in play"): number 1 is the player ----
+
+[[global]]
+address = "0xcf"
+name = "ship_names"
+category = "string-table"
+type = "string[10]"
+usage = "The ship's name. EPINIT writes one where it is not the type's. Set by SETENP@0xcf, EPINIT@0x72; read by BACKCHP@0x7, BEUSHULLYSUB1@0x494, BTL@0x14fd, FORT@0x305 and 4 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x67f8"
+name = "ship_forces"
+category = "index-pointer"
+type = "int[10]"
+usage = "Its force, 1 to 4, and 0 for no ship: ships of one force do not fight each other. Set by EPINIT@0x0, SETENP@0x55, ADDUNIT@0x35, FIELD@0x29d5 and 1 more script; read by BTL@0x1cb5, CALCBTL@0x215c, CALCCONTRACT@0xb3, CDEFF008@0x4ad and 22 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6802"
+name = "ship_scene_portraits"
+category = "data-table"
+type = "int[10][2]"
+usage = "The pictures BTL shows for it where EPINIT names some. Set by EPINIT@0x5, SETENP@0x6d; read by BTL@0x13e1."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x6816"
+name = "ship_types"
+category = "index-pointer"
+type = "int[10]"
+usage = "Its type (ship_type table). The player's is the captain. Set by EPINIT@0xa, SETENP@0x5a; read by AROUNDMES@0x6cd, CHECKMES@0x6cd, FIELD@0x6d7, GAMEOVERMES@0x6cd and 14 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6820"
+name = "ship_levels"
+category = "counter"
+type = "int[10]"
+usage = "Its level. Set by EPINIT@0xf, SETENP@0x10b; read by FIELD@0x2d18, SHOPSUB@0x15dc, STAGECLEAR@0x845, ADDMONEY@0x428 and 8 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x682a"
+name = "ship_comes_back"
+category = "ui-toggle"
+type = "int[10]"
+usage = "1 when it comes back to its start after it was sunk, 0 when it is gone. Set by FIELD@0x3c1, EPINIT@0x14, MPEV05@0x3e4, MPEV06@0x15e and 18 more scripts; read by FIELD@0x3482."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6834"
+name = "ship_main_flags"
+category = "ui-toggle"
+type = "int[10]"
+usage = "1 for an enemy that counts for more: 5 points instead of 1 for each victory over it. Set by EPINIT@0x19; read by FIELD@0x2d26."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x683e"
+name = "ship_money"
+category = "counter"
+type = "int[10]"
+usage = "Its money on the map. An enemy holds up to its level x 5000. Set by EPINIT@0x1e, BTL@0x949, SETENP@0x2c6, SHOPSUB@0x1344 and 7 more scripts; read by BACKCHP@0x1c1, BEUSHULLYSUB1@0x3a9, BTL@0x81f, SHOP@0x6d7 and 15 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6848"
+name = "ship_map_routines"
+category = "index-pointer"
+type = "int[10]"
+usage = "The routine that moves it on the map (routine table). Set by EPINIT@0x23; read by MAPRTN@0x109."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6852"
+name = "ship_battle_routines"
+category = "index-pointer"
+type = "int[10]"
+usage = "The routine that picks its cards in a battle. Set by EPINIT@0x28; read by BTLRTN@0x324."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x685c"
+name = "ship_crew"
+category = "data-table"
+type = "int[10][5]"
+usage = "The crew cards at its five posts. Set by EPINIT@0x2d, CARD@0x13e6, CHOICECARD@0x14de, GETCARDSUB@0x80 and 7 more scripts; read by BTL@0x444, BTLRTN@0x360, CALCBTL@0x44e, GETCARDSUB@0x67 and 10 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x688e"
+name = "ship_crew_ranks"
+category = "data-table"
+type = "int[10][5]"
+usage = "Their ranks. Set by EPINIT@0x32, BTL@0xe15, CALCBTL@0xe1b, CARD@0x140c and 8 more scripts; read by BTL@0xeb0, CALCBTL@0x45e, RTN_B002@0x5e, RTN_B003@0x5e and 37 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x68c0"
+name = "ship_battle_cards"
+category = "data-table"
+type = "int[10][100]"
+usage = "Its battle cards, 0 for an empty slot. Set by EPINIT@0x37, BTL@0x117c, CALCBTL@0x2660, CARD@0x1447 and 17 more scripts; read by BACKCHP@0x15a, BTL@0x10ae, BTLRTN@0x19d, CALCBTL@0x261d and 12 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6ca8"
+name = "ship_event_cards"
+category = "data-table"
+type = "int[10][100]"
+usage = "Its event cards. Set by EPINIT@0x3c, TITLE@0xb04, BTL@0x91f, CARD@0x1482 and 17 more scripts; read by BACKCHP@0x195, BTL@0x84a, CARD@0x1361, CARDEN@0x62 and 37 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7090"
+name = "ship_shopping"
+category = "data-table"
+type = "int[10][3]"
+usage = "How it buys at a shop (SHOPEN): how many percent of its money, the most money, the most cards. Set by EPINIT@0x41; read by SHOPEN@0x3b0."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x70ae"
+name = "ship_wanted_cards"
+category = "data-table"
+type = "int[10][10]"
+usage = "The cards it wants there, first to last. It does not sell them, and a cell that gives cards gives an enemy one of these. Set by EPINIT@0x46, USECARD@0x1f09; read by GETCARD@0xbe, SHOPEN@0xc8."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7112"
+name = "ship_wanted_chances"
+category = "data-table"
+type = "int[10][10]"
+usage = "The chance in percent that it buys each. Set by EPINIT@0x4b; read by SHOPEN@0x519."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7176"
+name = "ship_factions"
+category = "index-pointer"
+type = "int[10]"
+usage = "Its faction, whose voices its crew has. Set by SETENP@0x5; read by BACKCHP@0x13, BTL@0x1fc, CALCBTL@0x1709."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x7180"
+name = "ship_crew_slots"
+category = "counter"
+type = "int[10]"
+usage = "How many crew cards it holds. Set by SETENP@0xa, CARD@0x1396, CHOICECARD@0x148e, SHOPSUB@0x86b and 1 more script; read by BACKCHP@0x1f, CARD@0x12ec, CHOICECARD@0x13e4, SHOPSUB@0x7c1 and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x718a"
+name = "ship_battle_slots"
+category = "counter"
+type = "int[10]"
+usage = "How many battle cards. Set by SETENP@0xf, CARD@0x13a2, CHOICECARD@0x149a, SHOPSUB@0x877 and 1 more script; read by BACKCHP@0x2b, BTL@0x10a0, CARD@0x12f8, CHOICECARD@0x13f0 and 18 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7194"
+name = "ship_event_slots"
+category = "counter"
+type = "int[10]"
+usage = "How many event cards. Set by SETENP@0x14, CARD@0x13ae, CHOICECARD@0x14a6, SHOPSUB@0x883 and 4 more scripts; read by BACKCHP@0x37, BTL@0x83c, CARD@0x1304, CHOICECARD@0x13fc and 41 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x719e"
+name = "ship_ex"
+category = "counter"
+type = "int[10]"
+usage = "Its EX. Set by SETENP@0x19, STAGECLEAR@0x83e; read by BACKCHP@0x4f, STAGECLEAR@0x83e, STATUS@0xe9d."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x71a8"
+name = "ship_default_cards"
+category = "index-pointer"
+type = "int[10]"
+usage = "Its basic weapon. Set by SETENP@0x123 and 1 more script; read by BACKCHP@0x43, BTL@0xd37, BTLRTN@0x16d, RTN_B007@0x57 and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x71b2"
+name = "ship_max_hp"
+category = "counter"
+type = "int[10]"
+usage = "Its HP when whole. Set by SETENP@0x1e, USECARD@0xaee and 1 more script; read by BACKCHP@0x5b, CALCBTL@0x1ab0, SETENP@0x1a0, BTL@0x171a and 30 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x71bc"
+name = "ship_hp"
+category = "counter"
+type = "int[10]"
+usage = "Its HP. Set by SETENP@0x23, BTL@0x26ca, FIELD@0x29e1, FORT@0x28e and 4 more scripts; read by FIELD@0x318e, BTL@0x531, BTLRTN@0x337, CALCBTL@0xa7 and 21 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x71c6"
+name = "ship_attack_up"
+category = "counter"
+type = "int[10]"
+usage = "Its attack on a ship that is higher. Set by SETENP@0x28, USECARD@0xb2d; read by BACKCHP@0x67, BTL@0x1d8f, CALCBTL@0x21ab, CHECKENABLE@0x4dd and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x71d0"
+name = "ship_attack_level"
+category = "counter"
+type = "int[10]"
+usage = "On one at the same height. Set by SETENP@0x2d, USECARD@0xb57; read by BACKCHP@0x73, BTL@0x1dfe, CALCBTL@0x21dd, CHECKENABLE@0x536 and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x71da"
+name = "ship_attack_down"
+category = "counter"
+type = "int[10]"
+usage = "On one that is lower. Set by SETENP@0x32, USECARD@0xb81; read by BACKCHP@0x7f, BTL@0x1db7, CALCBTL@0x21f3, CHECKENABLE@0x58f and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x71e4"
+name = "ship_evasion"
+category = "counter"
+type = "int[10]"
+usage = "Its 旋回力: taken from every chance to hit it, and the higher one's cards of one speed go first. Set by SETENP@0x37, BTL@0xd4d, CALCBTL@0x2db, USECARD@0xbd5; read by BACKCHP@0x8b, BTL@0xd54, CALCBTL@0x2d4, CHECKENABLE@0x641 and 5 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x71ee"
+name = "ship_thrust"
+category = "counter"
+type = "int[10]"
+usage = "Its 推進力: added to every chance to hit. Set by SETENP@0x3c, USECARD@0xbab; read by BACKCHP@0x97, BTL@0xc41, CALCBTL@0x20ae, CHECKENABLE@0x5e8 and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x71f8"
+name = "ship_armor_up"
+category = "counter"
+type = "int[10]"
+usage = "Its armor against blows from above, in percent. Set by SETENP@0x41, USECARD@0xbff; read by BACKCHP@0xa3, BTL@0x1da3, CALCBTL@0x23c0, CHECKENABLE@0x69a and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7202"
+name = "ship_armor_level"
+category = "counter"
+type = "int[10]"
+usage = "Against blows from the same height. Set by SETENP@0x46, USECARD@0xc29; read by BACKCHP@0xaf, BTL@0x1e12, CALCBTL@0x2405, CHECKENABLE@0x6f3 and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x720c"
+name = "ship_armor_down"
+category = "counter"
+type = "int[10]"
+usage = "Against blows from below. Set by SETENP@0x4b, CALCBTL@0x242e, USECARD@0xc53; read by BACKCHP@0xbb, BTL@0x1dcb, CHECKENABLE@0x74c, SETENP@0x54c and 2 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7216"
+name = "ship_protection"
+category = "counter"
+type = "int[10]"
+usage = "Its 加護: the chance of a critical blow. Set by SETENP@0x50, USECARD@0xc7d; read by BACKCHP@0xc7, BTL@0x1ef1, CALCBTL@0x230c, CHECKENABLE@0x7a5 and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x722b"
+name = "ship_x"
+category = "index-pointer"
+type = "int[10]"
+usage = "The cell it is on: x. Set by FIELD@0x390, ADDUNIT@0x1d, GOODEV@0x8ab, USECARD@0x3fd and 1 more script; read by APFIELD@0x1db, BEUSHULLY@0x6d9, BEUSHULLYEN@0x5, BEUSHULLYSUB1@0x3d7 and 63 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7235"
+name = "ship_y"
+category = "index-pointer"
+type = "int[10]"
+usage = "The cell it is on: y. Set by FIELD@0x395, ADDUNIT@0x29, CDEFF597@0x302, GOODEV@0x8b7 and 4 more scripts; read by APFIELD@0x1e9, BEUSHULLY@0x6e5, BEUSHULLYEN@0x11, BEUSHULLYSUB1@0x3e3 and 63 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x723f"
+name = "ship_heights"
+category = "counter"
+type = "int[10]"
+usage = "How high it flies, 1 to 3. Set by TITLE@0xaff, ADDUNIT@0x97, APFIELD@0x37e, BTL@0x104d and 7 more scripts; read by APFIELD@0x35e, BTL@0x1046, BTLRTN@0xe0, CALCBTL@0x218f and 66 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7249"
+name = "ship_directions"
+category = "index-pointer"
+type = "int[10]"
+usage = "Where it looks and goes: 1 up, 2 right, 3 down, 4 left. Set by ADDUNIT@0x71, APFIELD@0x235, CDEFF593@0x3f0, CDEFF597@0x31c and 18 more scripts; read by CDEFF001@0x255, CDEFF006@0x88, CDEFF007@0xc0, CDEFF008@0x223 and 15 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7253"
+name = "ship_turns_to_rest"
+category = "counter"
+type = "int[10]"
+usage = "How many turns it has to sit out. Set by FIELD@0x39a, USECARD@0x278a; read by FIELD@0x2310, RESTMES@0xdc7."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x725d"
+name = "ship_effects"
+category = "data-table"
+type = "int[10][1000]"
+usage = "How many turns an event card's effect still lasts on the ship, by card id, 0 for none. Set by FIELD@0x3a6, STAGECLEAR@0x8b4, BTL@0x7dfa, CALCBTL@0x12a and 4 more scripts; read by BTL@0x11d4, BTLRTN@0x297, CALCBTL@0x14c, CARD@0x263 and 35 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x996d"
+name = "ship_checkpoints"
+category = "index-pointer"
+type = "int[10]"
+usage = "The checkpoints it passed on this lap, one bit each. Set by FIELD@0x3b7, GOODEV@0x81f, USECARD@0xee3; read by FIELD@0x1961, RTN_M045@0x1b, USECARD@0xec9."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x9977"
+name = "ship_laps"
+category = "counter"
+type = "int[10]"
+usage = "How many laps it has made. Set by FIELD@0x3bc; read by FIELD@0x2afb, FORT@0x1cd."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x9a1e"
+name = "ship_crew_out"
+category = "data-table"
+type = "int[10][5]"
+usage = "1 for a post whose crew sits out the next battle. Set by FIELD@0x3b2, STAGECLEAR@0x8c0, BTL@0xf82, USECARD@0x1b7e; read by BTL@0x44b, BTLRTN@0x372, CARD@0xdc2, RTN_B035@0xa9 and 2 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa2fd"
+name = "ship_extra_income"
+category = "ui-toggle"
+type = "int[10]"
+usage = "1 while a crew's ability 17 works this turn: every sum of money it takes is half as much again. Set by FIELD@0x2d7, SETMAPSP@0x1c6; read by FIELD@0x170a, FORT@0x216, GOODEV@0xa45, STATUS@0x7cc and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa307"
+name = "ship_avoids_battles"
+category = "ui-toggle"
+type = "int[10]"
+usage = "1 while a crew's ability 29 works this turn: the ship begins no battle and none is begun with it, as with the effect of card 573. Set by FIELD@0x2dc, SETMAPSP@0x1d2; read by FIELD@0x3914, STATUS@0x7e2."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7220"
+name = "turn_order"
+category = "index-pointer"
+type = "int[10]"
+usage = "The ships in the order of their turns. Set by FIELD@0x4912, SETENP@0x0, ADDUNIT@0xa, RTN_M007@0x52 and 1 more script; read by APFIELD@0x1cf, CDEFF001@0x7f, CDEFF008@0x3f, CDEFF538@0x4e and 26 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x722a"
+name = "turn_order_count"
+category = "counter"
+type = "int"
+usage = "How many ships are in play. Set by ADDUNIT@0x16, FIELD@0x29c3, SETENP@0x2f9, MPEV19A@0x15f and 3 more scripts; read by ADDUNIT@0xa, APFIELD@0x1c1, CDEFF001@0x106, CDEFF008@0xd4 and 40 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa28e"
+name = "turn_abilities"
+category = "data-table"
+type = "int[100]"
+usage = "How many crew of the ship in turn have each map ability at work this turn (SETMAPSP draws the chances). Set by FIELD@0x3419, SETMAPSP@0x1bc; read by FIELD@0x201d, MAPRTN@0x1d0, SHOPEN@0xa, SHOPSUB@0x970 and 2 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa2f2"
+name = "turn_ability_posts"
+category = "index-pointer"
+type = "int[5]"
+usage = "The ability at work at each of the five posts, for the names shown at a turn's start. Set by FIELD@0x341e, SETMAPSP@0x1c1; read by FIELD@0x90fb, SETMAPSP@0x45."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xb5d8"
+name = "map_open_cells"
+category = "counter"
+type = "int"
+usage = "How many cells of the map can hold a 闇住人 (CALCCONTRACT). Set by CALCCONTRACT@0x0; read by CALCCONTRACT@0x80, CHECKENABLE@0xf3b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb5d9"
+name = "ship_dweller_cells"
+category = "counter"
+type = "int[10]"
+usage = "How many of them each ship holds. Set by CALCCONTRACT@0x5; read by CALCCONTRACT@0xa5, CHECKENABLE@0xf25."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb5e3"
+name = "force_dweller_percents"
+category = "counter"
+type = "int[5]"
+usage = "闇住人占拠: how many percent of them each force holds. It is added to its attack and to its critical chance, and to its income at the start. Set by CALCCONTRACT@0xa; read by CALCBTL@0x2163, CALCCONTRACT@0xc8, FIELD@0x90a5, FORT@0x1fa and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb5b3"
+name = "dweller_tolls"
+category = "data-table"
+type = "int[9]"
+usage = "What an enemy's 闇住人 takes from a ship that stops there, by its level 1 to 8. Set by FIELD@0x16d; read by BEUSHULLYSUB1@0x481, FIELD@0x3cc8."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb5bc"
+name = "dweller_upgrade_costs"
+category = "data-table"
+type = "int[9]"
+usage = "What raising a 闇住人 to a level costs. Set by FIELD@0x172; read by BEUSHULLYSUB1@0x4d6, FIELD@0xe3f, RTN_M040@0x11f."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb5c5"
+name = "dweller_costs"
+category = "data-table"
+type = "int[9]"
+usage = "What trying to take over another's of a level costs, whether it works or not. Set by FIELD@0x177; read by BEUSHULLYSUB1@0x4fd, FIELD@0xe4e, RTN_M040@0x12e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb5ce"
+name = "dweller_capture_chances"
+category = "data-table"
+type = "int[9]"
+usage = "On how many of the roulette's ten fields one of a level changes its side. Set by FIELD@0x17c; read by BEUSHULLYEN@0x66, BEUSHULLYSUB2@0x1bd."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb5d7"
+name = "dweller_answer"
+category = "choice-output"
+type = "int"
+usage = "What was chosen on the cell: 0 nothing, 1 a 闇住人 set or raised a level, 2 another's taken over, 3 tried in vain. Set by BEUSHULLY@0x6c6, BEUSHULLYEN@0x0, BEUSHULLYSUB1@0x3bb, BEUSHULLYSUB2@0x167; read by BEUSHULLY@0x73f, FIELD@0x1490."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad95"
+name = "steps_left"
+category = "counter"
+type = "int"
+usage = "How many cells the ship still goes this turn. Set by FIELD@0x1134, GOODEV@0x91d, RTN_M031@0x339; read by FIELD@0xba4."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad96"
+name = "steps_drawn"
+category = "counter"
+type = "int"
+usage = "How many the roulette gave. Set by FIELD@0x5978, GOODEV@0x922, USECARD@0x11bf; read by FIELD@0x1627."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad73"
+name = "new_height"
+category = "counter"
+type = "int"
+usage = "The height a ship goes to, for the effect of rising and sinking (CDEFF001). Set by FIELD@0x3e3f, USECARD@0x26f; read by CDEFF001@0x3, FIELD@0x3e46, USECARD@0x280."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad97"
+name = "moving_ship_screen_x"
+category = "counter"
+type = "int"
+usage = "Where the moving ship is drawn: x. Set by FIELD@0x4a34; read by FIELD@0x4ae3."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad98"
+name = "moving_ship_screen_y"
+category = "counter"
+type = "int"
+usage = "Where it is drawn: y. Set by FIELD@0x4a46; read by FIELD@0x4aea."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad99"
+name = "moving_ship_direction"
+category = "index-pointer"
+type = "int"
+usage = "The way it looks as it is drawn. Set by FIELD@0x4a54; read by FIELD@0x7838."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad9a"
+name = "moving_ship_frame"
+category = "counter"
+type = "int"
+usage = "The frame of its way, ten to a cell. Set by FIELD@0x155e; read by FIELD@0x4a6b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad9b"
+name = "map_frame"
+category = "counter"
+type = "int"
+usage = "Counts the frames of the map's animation. Set by FIELD@0x7f3; read by CDEFF001@0x71, CDEFF006@0x5b, CDEFF007@0x6a, CDEFF008@0x31 and 17 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c0a"
+name = "map_draw_flags"
+category = "index-pointer"
+type = "int"
+usage = "What of the map is drawn this frame, one bit each. Set by CARD@0xbfb, FIELD@0x29b, GOODEV@0x931; read by FIELD@0xa0c."
+source = "investigation"
+confidence = "low"
+
+[[global]]
+address = "0x3c0b"
+name = "map_input_flags"
+category = "index-pointer"
+type = "int"
+usage = "What the ship in turn may do and what is drawn, one bit each; the highest bit is on for a ship the scripts move. Set by CARD@0xbf6, FIELD@0x296, GOODEV@0x927, USECARD@0x21f; read by CHECKENABLE@0x313, FIELD@0x8c5, SELTARGET@0x17ee."
+source = "investigation"
+confidence = "low"
+
+[[global]]
+address = "0xad84"
+name = "map_redraw"
+category = "ui-toggle"
+type = "int"
+usage = "1 asks FIELD to draw the whole map again. A page that covered it sets it. Set by ADDMONEY@0x460, ADDMONEYEN@0x69, AROUNDMES@0x16b18, BADEV@0x1141 and 28 more scripts; read by FIELD@0x7b1."
+source = "investigation"
+confidence = "high"
+
+# ---- Cards given, taken and used ----
+
+[[global]]
+address = "0xa738"
+name = "arg_card"
+category = "index-pointer"
+type = "int"
+usage = "What a caller hands over: a card to show or to give, or an amount of money. Set by AROUNDMES@0xc42, BADEV@0x5a6, BASE@0x1dab, BEUSHULLY@0xac2 and 161 more scripts; read by ADDMONEY@0x0, ADDMONEYEN@0x0, ADDUNIT@0x0, AROUNDMES@0xc55 and 145 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad8c"
+name = "cards_given"
+category = "index-pointer"
+type = "int[3]"
+usage = "The cards PUTCARD puts away: into the ship's slots on a map, to the captain at home. Set by FIELD@0x1b9f, GETCARD@0x164, SC_DEBUG@0x613a, STAGECLEAR@0x61e and 52 more scripts; read by CHOICECARD@0x2c6f, GETCARDSUB@0x37, PUTCARD@0x2c1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad8f"
+name = "cards_given_count"
+category = "counter"
+type = "int"
+usage = "How many. Set by FIELD@0x1b8f, GETCARD@0x15f, SC_DEBUG@0x60cd, STAGECLEAR@0x5d4 and 51 more scripts; read by CHOICECARD@0x2c61, FIELD@0x1ba4, GETCARD@0x0, GETCARDSUB@0xf and 54 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad90"
+name = "cards_lost"
+category = "index-pointer"
+type = "int[3]"
+usage = "The cards LOSTCARD took from a ship. Set by FIELD@0x1b20, LOSTCARD@0xb, USECARD@0xd89, LOSTCARDSUB@0x16e and 2 more scripts; read by FIELD@0x1b16."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad93"
+name = "cards_lost_count"
+category = "counter"
+type = "int"
+usage = "How many to take, 1 to 3. Set by BADEV@0x7df, FIELD@0x1b00, LOSTCARD@0x6, LOSTCARDSUB@0x110 and 2 more scripts; read by FIELD@0x2cb6, LOSTCARDSUB@0x0, LOSTCARDSUB2@0x0, PUTCARD@0x30 and 2 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa326"
+name = "cards_after_map"
+category = "index-pointer"
+type = "int[3]"
+usage = "Cards a map's end keeps for the next scene to give. Set by SC_DEBUG@0x613a, SC000@0x22ec6, SC020@0x174f3, SC030@0x5834b and 22 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa329"
+name = "cards_after_map_count"
+category = "counter"
+type = "int"
+usage = "How many. Set by SC_DEBUG@0x6194, MPEV19A@0x1399, MPEV19B@0x299, MPEV19C@0x414 and 22 more scripts; read by SC_DEBUG@0x612e, MPEV19A@0x138d, MPEV19B@0x28d, MPEV19C@0x408 and 22 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad8b"
+name = "card_page_kind"
+category = "index-pointer"
+type = "int"
+usage = "What the page of cards is open for: at a shop 0 buys and 1 sells, at home the storage. Set by SHOP@0x1019, STORAGE@0x51b; read by BASE@0x87b, CARD@0x1bb, CHOICECARD@0x1dc, SHOPSUB@0x63 and 1 more script."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x3e1c1"
+name = "card_in_use"
+category = "index-pointer"
+type = "int"
+usage = "The event card being used, 0 for none. Set by BADEV@0xaf5, CARD@0x1c, FIELD@0x11ef, GOODEV@0xa19 and 35 more scripts; read by BTL@0x90a, CARD@0xb27, CARDEN@0x3, CHECKENABLE@0x1b and 7 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e1c0"
+name = "card_user"
+category = "index-pointer"
+type = "int"
+usage = "The ship it is used on, and the ship whose page or cards a script works with. Set by BADEV@0x7da, BTL@0x3e1, FIELD@0x1afb, GOODEV@0x817 and 60 more scripts; read by BADEV@0xbb6, BTLRTN@0xd2, CARD@0xb13, CARDEN@0x9 and 95 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xb1c1"
+name = "usable_cards"
+category = "data-table"
+type = "int[1000]"
+usage = "CHECKENABLE's answer for all of a ship's cards (card_in_use -1): 1 for each it can use now. Set by CHECKENABLE@0x0; read by RTN_M026@0xc8."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb5a9"
+name = "card_targets"
+category = "index-pointer"
+type = "int[9]"
+usage = "CHECKENABLE's answer for one card: the ships it can be used on. Set by CHECKENABLE@0x5; read by BADEV@0xe28, FIELD@0x6177, GOODEV@0x14d1, RTN_M028@0x150 and 15 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb5b2"
+name = "card_target_count"
+category = "counter"
+type = "int"
+usage = "How many. Set by CHECKENABLE@0xa; read by BADEV@0xafd, FIELD@0x4599, GOODEV@0xd46, RTN_M027@0x11e and 16 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa32e"
+name = "target_use"
+category = "index-pointer"
+type = "int"
+usage = "What SELTARGET's choice is for, which picks its words. Set by CARD@0xb08, FIELD@0x1336, GOODEV@0x148e; read by SELTARGET@0x5d3."
+source = "investigation"
+confidence = "med"
+
+# ---- Routines (docs/kuutei-data-tables.md, "Routines") ----
+
+[[global]]
+address = "0x39395"
+name = "routine_map_actions"
+category = "data-table"
+type = "int[200][10]"
+usage = "What each step on the map does: the number of its script, RTN_M001 to RTN_M045, 0 for the end of the list. Set by RTINIT@0x0; read by MAPRTN@0x165."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x39b65"
+name = "routine_map_chances"
+category = "data-table"
+type = "int[200][10]"
+usage = "The chance in percent that the step is tried. Set by RTINIT@0x5; read by MAPRTN@0x14c."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3a335"
+name = "routine_map_values_a"
+category = "data-table"
+type = "int[200][10]"
+usage = "Its first number: a ship, a force, a cell, a card or a share of HP, as the step's script reads it. Set by RTINIT@0xa, RTN_M004@0x1b, RTN_M005@0x1b; read by RTN_M002@0x1b, RTN_M003@0x1b, RTN_M006@0x1b, RTN_M007@0x1b and 29 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3ab05"
+name = "routine_map_values_b"
+category = "data-table"
+type = "int[200][10]"
+usage = "Its second number: a ship, a force, a cell, a card or a share of HP, as the step's script reads it. Set by RTINIT@0x78; read by RTN_M011@0x2b, RTN_M012@0x2b, RTN_M013@0x2b, RTN_M023@0xa1 and 12 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3b2d5"
+name = "routine_map_values_c"
+category = "data-table"
+type = "int[200][10]"
+usage = "Its third number: a ship, a force, a cell, a card or a share of HP, as the step's script reads it. Set by RTINIT@0x7d; read by RTN_M013@0x3b, RTN_M034@0xaf, RTN_M035@0xaf, RTN_M038@0xaf and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3baa5"
+name = "routine_battle_actions"
+category = "data-table"
+type = "int[200][10]"
+usage = "What each step in a battle does: the number of its script, RTN_B001 to RTN_B040, 0 for the end of the list. Set by RTINIT@0x3949; read by BTLRTN@0x3ed."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3c275"
+name = "routine_battle_chances"
+category = "data-table"
+type = "int[200][10]"
+usage = "The chance in percent that it is tried. Set by RTINIT@0x3944; read by BTLRTN@0x3d4."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3ca45"
+name = "routine_battle_values_a"
+category = "data-table"
+type = "int[200][10]"
+usage = "Its first number: a card, an ability or a share of HP. Set by RTINIT@0x3980; read by RTN_B013@0x4, RTN_B014@0x4, RTN_B015@0x4, RTN_B016@0x4 and 20 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3d215"
+name = "routine_battle_values_b"
+category = "data-table"
+type = "int[200][10]"
+usage = "Its second number: a card, an ability or a share of HP. Set by RTINIT@0x3985; read by RTN_B014@0x14, RTN_B015@0x14, RTN_B016@0x14, RTN_B017@0x14 and 13 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3d9e5"
+name = "routine_battle_values_c"
+category = "data-table"
+type = "int[200][10]"
+usage = "Its third number: a card, an ability or a share of HP. Read by RTN_B018@0x24, RTN_B019@0x24, RTN_B020@0x24, RTN_B021@0x24 and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x39392"
+name = "routine_id"
+category = "index-pointer"
+type = "int"
+usage = "The routine at work. Set by BTLRTN@0x2fb, MAPRTN@0x101; read by BTLRTN@0x333, MAPRTN@0x115, RTN_B013@0x4, RTN_B014@0x4 and 57 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x39393"
+name = "routine_step"
+category = "index-pointer"
+type = "int"
+usage = "Its step. Set by BTLRTN@0x420, MAPRTN@0x1a5; read by RTN_B013@0x4, RTN_B014@0x4, RTN_B015@0x4, RTN_B016@0x4 and 55 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x39394"
+name = "routine_card"
+category = "index-pointer"
+type = "int"
+usage = "The card a battle step chose, 0 for none. Set by BTLRTN@0x5, RTN_B001@0x30, RTN_B002@0xcc, RTN_B003@0xce and 37 more scripts; read by BTLRTN@0x42f, RTN_B037@0xd1, RTN_B038@0x140."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xad89"
+name = "routine_done"
+category = "index-pointer"
+type = "int"
+usage = "What the steps have settled this turn, in bits: 0x1 where to go, 0x2 rise, 0x4 sink, 0x8 a card used, 0x10 a 闇住人. Set by BTLRTN@0x0, FIELD@0x274c, MAPRTN@0xd7, RTN_M001@0xb4 and 42 more scripts; read by CHECKENABLE@0xf50, FIELD@0x273b, MAPRTN@0x1b4, RTN_M014@0x0 and 27 more scripts."
+source = "investigation"
+confidence = "high"
+
+# ---- A battle (docs/kuutei-data-tables.md, "A battle"). The first ship is the one with the lower number, so the player where they take part ----
+
+[[global]]
+address = "0x3e1be"
+name = "battle_attacker"
+category = "index-pointer"
+type = "int"
+usage = "The ship that began it; on the map the ship whose turn it is. Set by BADEV@0xbb6, FIELD@0x775, GOODEV@0xa79, STAGECLEAR@0x517 and 2 more scripts; read by ADDMONEY@0x413, ADDMONEYEN@0x1c, AROUNDMES@0x6cd, BADEV@0x7da and 116 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e1bf"
+name = "battle_defender"
+category = "index-pointer"
+type = "int"
+usage = "The ship it fights. Set by BADEV@0xbc3, FIELD@0x2b4, TITLE@0xb77, USECARD@0xca2; read by BTL@0x1e7, BTLRTN@0xe0, CALCBTL@0x82, FIELD@0x2b79 and 31 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e1b5"
+name = "battle_side"
+category = "index-pointer"
+type = "int"
+usage = "Whose cards are chosen: 0 the first ship's, 1 the second's. Set by BTL@0x3dc; read by BTLRTN@0x38b, RTN_B035@0x4, RTN_B036@0x4."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e1b6"
+name = "battle_post"
+category = "index-pointer"
+type = "int"
+usage = "For which of the five posts. Set by BTLRTN@0x343; read by BTLRTN@0x34b, RTN_B002@0x5e, RTN_B003@0x5e, RTN_B004@0x5e and 36 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e1b7"
+name = "battle_hand"
+category = "index-pointer"
+type = "int[6]"
+usage = "What the routine may still choose from: the basic weapon in cell 0, which stays, and five battle cards drawn from the ship's own that reach the other ship. Set by BTLRTN@0x168, RTN_B002@0xd8, RTN_B003@0xda, RTN_B004@0xda and 36 more scripts; read by RTN_B001@0x4, BTLRTN@0x273, RTN_B002@0x21, RTN_B003@0x21 and 37 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e1bd"
+name = "battle_routine_hp"
+category = "counter"
+type = "int"
+usage = "The HP the routine counts on: its repair cards are added as they are chosen. Set by BTLRTN@0x33e, RTN_B037@0xdf, RTN_B038@0x14e; read by RTN_B014@0x24, RTN_B015@0x24, RTN_B018@0x86, RTN_B019@0x86 and 7 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e1c2"
+name = "battle_cards"
+category = "index-pointer"
+type = "int[2][5]"
+usage = "The card each side set at each post, 0 for none. Set by BTL@0x3d7, BTLRTN@0x43d, CALCBTL@0x352, RTN_B035@0x3f9 and 1 more script; read by BTLRTN@0x38b, CALCBTL@0xfe, RTN_B035@0x4, RTN_B036@0x4."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e1cc"
+name = "battle_step_count"
+category = "counter"
+type = "int"
+usage = "How many steps this round of the battle has, 10 at most (CALCBTL). Set by CALCBTL@0x5; read by BTL@0x23ca."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e1cd"
+name = "step_first_crew"
+category = "data-table"
+type = "int[10][5]"
+usage = "The crew of the first ship that act in each step. Set by CALCBTL@0xa; read by BTL@0x3d51, CALCBTL@0x1b55."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e231"
+name = "step_first_effects"
+category = "data-table"
+type = "int[10][5]"
+usage = "Which of its side_effect_* cells each of their cards plays. Set by CALCBTL@0x14; read by BTL@0x40d3."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x3e295"
+name = "step_first_abilities"
+category = "data-table"
+type = "int[10][5]"
+usage = "The abilities at work for the first ship in each step. Set by CALCBTL@0x23; read by BTL@0x2e9c, CALCBTL@0x56c."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e2f9"
+name = "step_first_counts"
+category = "counter"
+type = "int[10]"
+usage = "How many crew of the first ship act in each step. Set by CALCBTL@0x2d; read by BTL@0x1307, CALCBTL@0x133c."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e30d"
+name = "step_first_damage"
+category = "counter"
+type = "int[10]"
+usage = "What the first ship does to the second in the step; in a step of support cards the HP it gets back itself, as a negative number. Set by CALCBTL@0x37; read by BTL@0x23f9, CALCBTL@0xf92."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e321"
+name = "step_first_critical"
+category = "ui-toggle"
+type = "int[10]"
+usage = "1 when the blow was a critical one, which no armor lessens. Set by CALCBTL@0x41; read by BTL@0x6b1a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e335"
+name = "step_first_chain"
+category = "counter"
+type = "int[10]"
+usage = "How many crew struck one after another without a blow that did nothing. It raises the chance to hit. Set by CALCBTL@0x4b; read by BTL@0x6ef8."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e349"
+name = "step_first_finished"
+category = "ui-toggle"
+type = "int[10]"
+usage = "1 when the ship had no card left as the step began. Set by CALCBTL@0x55; read by BTL@0x2e4b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e35d"
+name = "step_first_hits"
+category = "counter"
+type = "int[10]"
+usage = "How many shots of the step hit. Set by CALCBTL@0x1058; read by BTL@0x6e78."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e371"
+name = "step_first_shots"
+category = "counter"
+type = "int[10]"
+usage = "How many it had. Set by CALCBTL@0x1064; read by BTL@0x6ea1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e1ff"
+name = "step_second_crew"
+category = "data-table"
+type = "int[10][5]"
+usage = "The crew of the second ship that act in each step. Set by CALCBTL@0xf; read by BTL@0x3e16, CALCBTL@0x2054."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e263"
+name = "step_second_effects"
+category = "data-table"
+type = "int[10][5]"
+usage = "Which of its side_effect_* cells each of their cards plays. Set by CALCBTL@0x19; read by BTL@0x4220."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x3e2c7"
+name = "step_second_abilities"
+category = "data-table"
+type = "int[10][5]"
+usage = "The abilities at work for the second ship in each step. Set by CALCBTL@0x28; read by BTL@0x2f38, CALCBTL@0x5fd."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e303"
+name = "step_second_counts"
+category = "counter"
+type = "int[10]"
+usage = "How many crew of the second ship act in each step. Set by CALCBTL@0x32; read by BTL@0x1373, CALCBTL@0x1436."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e317"
+name = "step_second_damage"
+category = "counter"
+type = "int[10]"
+usage = "What the second ship does to the first in the step; in a step of support cards the HP it gets back itself, as a negative number. Set by CALCBTL@0x3c; read by BTL@0x23e6, CALCBTL@0xfdf."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e32b"
+name = "step_second_critical"
+category = "ui-toggle"
+type = "int[10]"
+usage = "1 when the blow was a critical one, which no armor lessens. Set by CALCBTL@0x46; read by BTL@0x6fc2."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e33f"
+name = "step_second_chain"
+category = "counter"
+type = "int[10]"
+usage = "How many crew struck one after another without a blow that did nothing. It raises the chance to hit. Set by CALCBTL@0x50; read by BTL@0x73a0."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e353"
+name = "step_second_finished"
+category = "ui-toggle"
+type = "int[10]"
+usage = "1 when the ship had no card left as the step began. Set by CALCBTL@0x5a; read by BTL@0x2e65."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e367"
+name = "step_second_hits"
+category = "counter"
+type = "int[10]"
+usage = "How many shots of the step hit. Set by CALCBTL@0x1191; read by BTL@0x7320."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e37b"
+name = "step_second_shots"
+category = "counter"
+type = "int[10]"
+usage = "How many it had. Set by CALCBTL@0x119d; read by BTL@0x7349."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e385"
+name = "step_combos"
+category = "index-pointer"
+type = "int[10]"
+usage = "The combination attack of the step (combo table), 0 for none. Only the player has them. Set by CALCBTL@0x78; read by BTL@0x25f0, CALCBTL@0x1070."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e38f"
+name = "step_kinds"
+category = "index-pointer"
+type = "int[10]"
+usage = "What the step is. Set by CALCBTL@0x7d; read by BTL@0x23d8, CALCBTL@0x16cc."
+values = { "0" = "Blows", "1" = "Support cards", "2" = "Crew that do not fight (abilities 24 and 25)" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e399"
+name = "step_sounds"
+category = "data-table"
+type = "int[10][12]"
+usage = "The sounds and voices of the step. Set by CALCBTL@0x5f; read by BTL@0x7c39, CALCBTL@0x15d7."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x3e411"
+name = "side_ability_counts"
+category = "counter"
+type = "int[2]"
+usage = "How many abilities of each side work for the whole round. Set by CALCBTL@0x1e; read by BTL@0x24c6, CALCBTL@0x585."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e413"
+name = "side_effect_counts"
+category = "counter"
+type = "int[2]"
+usage = "How many cells of side_effect_* each side fills. Set by CALCBTL@0x64; read by BTL@0x2d98, CALCBTL@0x13ec."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e415"
+name = "side_effect_pictures"
+category = "index-pointer"
+type = "int[2][5]"
+usage = "The pictures of the effects each side's cards play, each card once (card_battle_effects). Set by CALCBTL@0x69; read by BTL@0x2da6."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x3e41f"
+name = "side_effect_kinds"
+category = "index-pointer"
+type = "int[2][5]"
+usage = "How each moves. Set by CALCBTL@0x6e; read by BTL@0x4106."
+source = "investigation"
+confidence = "low"
+
+[[global]]
+address = "0x3e429"
+name = "side_effect_values"
+category = "index-pointer"
+type = "int[2][5]"
+usage = "The number that goes with it. Set by CALCBTL@0x73; read by BTL@0x40e3."
+source = "investigation"
+confidence = "low"
+
+[[global]]
+address = "0x3e433"
+name = "damage_total"
+category = "counter"
+type = "int[2]"
+usage = "What each side did in the whole battle, for JUDGE. Set by BTL@0x3c8, CALCBTL@0x110b; read by CALCBTL@0x110b, JUDGE@0x2a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e435"
+name = "shots_fired"
+category = "counter"
+type = "int[2]"
+usage = "How many shots each fired. Set by BTL@0x3cd, CALCBTL@0x2275; read by JUDGE@0x44, CALCBTL@0x227c."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e437"
+name = "shots_hit"
+category = "counter"
+type = "int[2]"
+usage = "How many of them hit. Set by BTL@0x3d2, CALCBTL@0x22a4; read by JUDGE@0x4b, CALCBTL@0x22ab."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e439"
+name = "battle_winner"
+category = "index-pointer"
+type = "int"
+usage = "The ship that won, 0 when neither did better (JUDGE, where both live). Set by FIELD@0x2b66, JUDGE@0x12e; read by FIELD@0x2b98, JUDGE@0x4d7."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e43a"
+name = "battle_loser"
+category = "index-pointer"
+type = "int"
+usage = "The one that lost. Set by FIELD@0x2dfe, JUDGE@0x133; read by FIELD@0x2ba4."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3e43b"
+name = "ships_sunk"
+category = "index-pointer"
+type = "int[10]"
+usage = "The ships sunk this turn, whose events FIELD still has to run. Set by FIELD@0x2d2; read by FIELD@0x3316."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x3e445"
+name = "ships_sunk_count"
+category = "counter"
+type = "int"
+usage = "How many. Set by FIELD@0x2af; read by FIELD@0x32bb."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x376ff"
+name = "map_ship_pictures"
+category = "index-pointer"
+type = "int[10]"
+usage = "The picture on the map of each ship in play, from its type. Set by FIELD@0x6e3, TITLE@0xbda; read by FIELD@0x6f98."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x37709"
+name = "map_ship_battle_pictures"
+category = "data-table"
+type = "int[10][2]"
+usage = "Its pictures in a battle. Set by FIELD@0x71e, TITLE@0xc15; read by BTL@0x1401."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x3771d"
+name = "map_ship_portraits"
+category = "data-table"
+type = "int[10][3]"
+usage = "Its pictures in the windows. Set by FIELD@0x759, TITLE@0xc50; read by BTL@0x13c1, STATUS@0xbc7."
+source = "investigation"
+confidence = "med"
+
+# ---- The world map (docs/kuutei-data-tables.md, "The world map") ----
+
+[[global]]
+address = "0x146"
+name = "place_names"
+category = "string-table"
+type = "string[50]"
+usage = "The place's name. Set by AMINIT@0x0; read by ALLMAP@0x627."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xc7e7"
+name = "place_count"
+category = "counter"
+type = "int"
+usage = "How many places there are, one more than the last id. Set by AMINIT@0x6ea; read by ALLMAP@0x117."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb5ef"
+name = "place_scene_script_ids"
+category = "data-table"
+type = "int[50]"
+usage = "The script of the place's scene, which ALLMAP runs when the player goes there. Set by AMINIT@0x5; read by ALLMAP@0x6eb."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb621"
+name = "place_up_neighbors"
+category = "data-table"
+type = "int[50]"
+usage = "The place the up key goes to, 0 for none. Set by AMINIT@0x8c; read by ALLMAP@0x77c."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb653"
+name = "place_down_neighbors"
+category = "data-table"
+type = "int[50]"
+usage = "The place the down key goes to, 0 for none. Set by AMINIT@0xa; read by ALLMAP@0x7c5."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb685"
+name = "place_left_neighbors"
+category = "data-table"
+type = "int[50]"
+usage = "The place the left key goes to, 0 for none. Set by AMINIT@0x50; read by ALLMAP@0x80e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb6b7"
+name = "place_right_neighbors"
+category = "data-table"
+type = "int[50]"
+usage = "The place the right key goes to, 0 for none. Set by AMINIT@0xf; read by ALLMAP@0x857."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb6e9"
+name = "place_picture_x"
+category = "data-table"
+type = "int[50]"
+usage = "Where in the map's pictures its part lies: x. Set by AMINIT@0x14; read by ALLMAP@0x4f0."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb71b"
+name = "place_picture_y"
+category = "data-table"
+type = "int[50]"
+usage = "Where it lies: y. Set by AMINIT@0x19; read by ALLMAP@0x4f7."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb74d"
+name = "place_x"
+category = "data-table"
+type = "int[50]"
+usage = "Where on the screen it is drawn: x. Set by AMINIT@0x1e; read by ALLMAP@0x50c."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb77f"
+name = "place_y"
+category = "data-table"
+type = "int[50]"
+usage = "Where it is drawn: y. Set by AMINIT@0x23; read by ALLMAP@0x513."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb7b1"
+name = "place_width"
+category = "data-table"
+type = "int[50]"
+usage = "How wide it is. Set by AMINIT@0x28; read by ALLMAP@0x4fe."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb7e3"
+name = "place_height"
+category = "data-table"
+type = "int[50]"
+usage = "How high. Set by AMINIT@0x2d; read by ALLMAP@0x505."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb815"
+name = "place_outline_x"
+category = "data-table"
+type = "int[50][40]"
+usage = "The corners of its outline, in which the cursor finds it: x. Set by AMINIT@0x32; read by ALLMAP@0x13a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xbfe5"
+name = "place_outline_y"
+category = "data-table"
+type = "int[50][40]"
+usage = "The corners' y. Set by AMINIT@0x37; read by ALLMAP@0x14a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xc7b5"
+name = "place_outline_counts"
+category = "data-table"
+type = "int[50]"
+usage = "How many corners it has. Set by AMINIT@0x3c; read by ALLMAP@0x125."
+source = "investigation"
+confidence = "high"
+
+# ---- The map's effects (docs/kuutei-data-tables.md, "Effects") ----
+
+[[global]]
+address = "0x37dae"
+name = "effect_pictures"
+category = "data-table"
+type = "int[1000]"
+usage = "The picture of the effect a card or an event has on the map, by the same id as the card. Set by EFINIT@0x0, CDEFF577@0x15; read by CDEFF001@0x1c, CDEFF006@0x15, CDEFF007@0x15, CDEFF011@0x15 and 8 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x38196"
+name = "effect_motions"
+category = "data-table"
+type = "int[1000]"
+usage = "How its frames lie in the picture and follow each other. Set by EFINIT@0x5; read by CDEFF001@0x2a, CDEFF006@0x23, CDEFF007@0x23, CDEFF011@0x23 and 8 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x3857e"
+name = "effect_strengths"
+category = "data-table"
+type = "int[1000]"
+usage = "How strongly it is laid over the map, 0 to 16. Set by EFINIT@0xa; read by CDEFF001@0x5d3, CDEFF006@0x3e8, CDEFF007@0x245, CDEFF011@0x344 and 8 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x38966"
+name = "effect_frame_times"
+category = "data-table"
+type = "int[1000]"
+usage = "How many milliseconds a frame stays. Set by EFINIT@0xf; read by CDEFF001@0x4c9, CDEFF006@0x293, CDEFF007@0x1ae, CDEFF011@0x226 and 8 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x38d4e"
+name = "effect_sounds"
+category = "data-table"
+type = "int[1000]"
+usage = "Its sound. Set by EFINIT@0x14; read by CDEFF001@0x46, CDEFF006@0x27a, CDEFF007@0x3f, CDEFF008@0x583 and 13 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x37dad"
+name = "effect_in_play"
+category = "index-pointer"
+type = "int"
+usage = "The effect MAPANIME and the CDEFF scripts play. Set by FIELD@0x19db, GOODEV@0x812, USECARD@0x20d; read by CDEFF001@0xe, CDEFF006@0x7, CDEFF007@0x7, CDEFF008@0x7 and 13 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x39136"
+name = "effect_ship_count"
+category = "counter"
+type = "int"
+usage = "On how many ships it plays. Set by CDEFF007@0x2b5, CDEFF009@0xc, CDEFF011@0x3e5, CDEFF013@0x3eb and 7 more scripts; read by CDEFF007@0x87, CDEFF013@0x87, CDEFF014@0x87, CDEFF593@0x3c8 and 8 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x39137"
+name = "effect_ships"
+category = "index-pointer"
+type = "int[9]"
+usage = "The ships. Set by CDEFF007@0x2ba, CDEFF009@0x7, CDEFF011@0x3ea, CDEFF013@0x3f0 and 7 more scripts; read by CDEFF007@0x95, CDEFF011@0x7d, CDEFF013@0x95, CDEFF014@0x95 and 7 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x39140"
+name = "effect_hp_changes"
+category = "counter"
+type = "int[9]"
+usage = "How many HP each loses or gets by it. Set by FIELD@0x673b, GOODEV@0x11c5, MAPANIME@0x6c0, USECARD@0x2633; read by MAPANIME@0x182."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x39149"
+name = "effect_hp_before"
+category = "counter"
+type = "int[9]"
+usage = "Its HP before. Set by FIELD@0x6736, GOODEV@0x11c0, USECARD@0x2620; read by MAPANIME@0x503."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x39152"
+name = "effect_from_x"
+category = "index-pointer"
+type = "int[9]"
+usage = "The cell each was on before: x (the whirlwinds that change the ships' places). Set by CDEFF593@0x67b, USECARD@0x1be0; read by CDEFF593@0x421, USECARD@0x1c92."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x3915b"
+name = "effect_from_y"
+category = "index-pointer"
+type = "int[9]"
+usage = "Its y. Set by CDEFF593@0x680, USECARD@0x1bfa; read by CDEFF593@0x42d, USECARD@0x1cb3."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x39164"
+name = "effect_from_height"
+category = "counter"
+type = "int[9]"
+usage = "The height it was at. Set by CDEFF593@0x685, USECARD@0x1c2e; read by CDEFF593@0x468, USECARD@0x1cf5."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x3916d"
+name = "effect_from_direction"
+category = "index-pointer"
+type = "int[9]"
+usage = "The way it looked. Set by CDEFF593@0x68a, USECARD@0x1c14; read by USECARD@0x1cd4."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x39176"
+name = "effect_heals"
+category = "ui-toggle"
+type = "int[9]"
+usage = "1 when the HP are given and not taken. Set by FIELD@0x677a, GOODEV@0x11ca, MAPANIME@0x6c5, USECARD@0x26d7; read by MAPANIME@0x189."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x39390"
+name = "effect_fade"
+category = "counter"
+type = "int"
+usage = "How far a laid card has come up or gone, 0 to 23. Set by BADEV@0xd04, FIELD@0x2c8, USECARD@0x2991; read by DRAWITEM@0x3d9, DRAWTRAP@0x317, FIELD@0x835."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x39391"
+name = "effect_fade_step"
+category = "counter"
+type = "int"
+usage = "What is added to it each frame. Set by BADEV@0xd09, FIELD@0x2cd, USECARD@0x2996; read by FIELD@0x82e."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x3e449"
+name = "gallery_pictures"
+category = "data-table"
+type = "int[50][15]"
+usage = "The gallery's pictures by page and variant (CGLIST). Set by CGLIST@0x0, CGMODE@0x42; read by TITLE@0xd3b and 1 more script."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x3f097"
+name = "gallery_scenes"
+category = "data-table"
+type = "int[105]"
+usage = "The gallery's scenes (HLIST). Set by HLIST@0x0, HMODE@0x30; read by HMODE@0x1b."
+source = "investigation"
+confidence = "med"
+
+# ---- Record tables ----
+
+[[table]]
+name = "card"
+records = 1000
+built_by = "boot"
+usage = "CDINIT's records keyed by card id: 1 to 81 the crew, 101 to 122 monsters that serve as crew, 151 to 199 attacks only enemies have, 201 to 206 the ships' basic weapons, 301 to 428 battle cards, 451 to 480 the combination attacks, 501 to 616 event cards, 901 to 952 important cards. card_types says which fields count."
+
+[table.fields]
+name = "card_names"
+rank_names = "card_rank_names"
+texts = "card_texts"
+number = "card_numbers"
+picture = "card_pictures"
+type = "card_types"
+tradable = "card_tradable"
+rarity = "card_rarities"
+abilities = "crew_abilities"
+ability_chances = "crew_ability_chances"
+attack_percents = "crew_attack_percents"
+hit_bonuses = "crew_hit_bonuses"
+kind = "card_kinds"
+act_again = "card_act_again_flags"
+power = "card_powers"
+shots = "card_shots"
+hit = "card_hits"
+critical = "card_criticals"
+speed = "card_speeds"
+defense_up = "card_defenses_up"
+defense_level = "card_defenses_level"
+defense_down = "card_defenses_down"
+durability = "card_durabilities"
+repair = "card_repairs"
+duration = "card_durations"
+battle_effect = "card_battle_effects"
+battle_effect_kind = "card_battle_effect_kinds"
+battle_effect_value = "card_battle_effect_values"
+sound = "card_sounds"
+price = "card_prices"
+sell_price = "card_sell_prices"
+
+[table.refs]
+abilities = { table = "ability", zero = true }
+
+[[table]]
+name = "ability"
+records = 1000
+built_by = "boot"
+usage = "SPINIT's 34 abilities (特殊能力) keyed by id. A crew card names one for each rank (card.abilities); what it does is in CALCBTL, SETMAPSP and FIELD."
+
+[table.fields]
+name = "ability_names"
+kind = "ability_kinds"
+
+[[table]]
+name = "combo"
+records = 50
+built_by = "boot"
+usage = "SPINIT's 30 combination attacks (合体攻撃), 1 to 30."
+
+[table.fields]
+crew = "combo_crew"
+max_hp_percent = "combo_max_hp_percents"
+card = "combo_cards"
+effect = "combo_effects"
+pictures = "combo_pictures"
+name_picture = "combo_name_pictures"
+
+[table.refs]
+crew = { table = "card", zero = true }
+card = { table = "card", zero = true }
+
+[[table]]
+name = "ship_type"
+records = 500
+built_by = "boot"
+usage = "EBINIT's ships keyed by id (0 to 54), 0 to 3 the captains' own. SETENP makes a ship in play from one: each value is the sum of its steps up to the ship's level."
+
+[table.fields]
+name = "ship_type_names"
+picture = "ship_type_pictures"
+battle_pictures = "ship_type_battle_pictures"
+portraits = "ship_type_portraits"
+faction = "ship_type_factions"
+crew_slots = "ship_type_crew_slots"
+battle_slots = "ship_type_battle_slots"
+event_slots = "ship_type_event_slots"
+ex = "ship_type_ex"
+default_card = "ship_type_default_cards"
+repair_cost = "ship_type_repair_costs"
+hp = "ship_type_hp_steps"
+attack_up = "ship_type_attack_up_steps"
+attack_level = "ship_type_attack_level_steps"
+attack_down = "ship_type_attack_down_steps"
+evasion = "ship_type_evasion_steps"
+thrust = "ship_type_thrust_steps"
+armor_up = "ship_type_armor_up_steps"
+armor_level = "ship_type_armor_level_steps"
+armor_down = "ship_type_armor_down_steps"
+protection = "ship_type_protection_steps"
+
+[table.refs]
+default_card = { table = "card", zero = true }
+
+[[table]]
+name = "routine"
+records = 200
+built_by = "boot"
+usage = "RTINIT's routines keyed by id: ten steps on the map and ten in a battle. A step is a kind of action (the number of its script, RTN_M... or RTN_B...), the chance that it is tried and three numbers for it."
+
+[table.fields]
+map_actions = "routine_map_actions"
+map_chances = "routine_map_chances"
+map_values_a = "routine_map_values_a"
+map_values_b = "routine_map_values_b"
+map_values_c = "routine_map_values_c"
+battle_actions = "routine_battle_actions"
+battle_chances = "routine_battle_chances"
+battle_values_a = "routine_battle_values_a"
+battle_values_b = "routine_battle_values_b"
+battle_values_c = "routine_battle_values_c"
+
+[[table]]
+name = "place"
+records = 50
+built_by = "boot"
+usage = "AMINIT's places of the world map, 1 to 25. The states and what is offered there are the play's."
+
+[table.fields]
+name = "place_names"
+scene = "place_scene_script_ids"
+up = "place_up_neighbors"
+down = "place_down_neighbors"
+left = "place_left_neighbors"
+right = "place_right_neighbors"
+picture_x = "place_picture_x"
+picture_y = "place_picture_y"
+x = "place_x"
+y = "place_y"
+width = "place_width"
+height = "place_height"
+outline_x = "place_outline_x"
+outline_y = "place_outline_y"
+outline_count = "place_outline_counts"
+
+[table.refs]
+up = { table = "place", zero = true }
+down = { table = "place", zero = true }
+left = { table = "place", zero = true }
+right = { table = "place", zero = true }
+
+[[table]]
+name = "effect"
+records = 1000
+built_by = "boot"
+usage = "EFINIT's effects on the map keyed by id: most have the id of the card that plays them, the first ones are the map's own."
+
+[table.fields]
+picture = "effect_pictures"
+motion = "effect_motions"
+strength = "effect_strengths"
+frame_time = "effect_frame_times"
+sound = "effect_sounds"
+
+[[table]]
+name = "captain_start"
+records = 4
+built_by = "boot"
+usage = "EBINIT's start of a new play for each captain. GAMESTART and CHINIT copy it to captain."
+
+[table.fields]
+crew = "start_crew"
+battle_cards = "start_battle_cards"
+event_cards = "start_event_cards"
+other_cards = "start_other_cards"
+crew_order = "start_crew_order"
+
+[table.refs]
+crew = { table = "card", zero = true }
+battle_cards = { table = "card", zero = true }
+event_cards = { table = "card", zero = true }
+other_cards = { table = "card", zero = true }
+
+[[table]]
+name = "captain"
+records = 4
+built_by = "play"
+usage = "What a save keeps of the four captains. CHINIT writes their start; the maps, the dock, the shops and the storage change it."
+
+[table.fields]
+crew_slots = "captain_crew_slots"
+battle_slots = "captain_battle_slots"
+event_slots = "captain_event_slots"
+level = "captain_level"
+ex = "captain_ex"
+default_card = "captain_default_card"
+hp = "captain_hp"
+attack_up = "captain_attack_up"
+attack_level = "captain_attack_level"
+attack_down = "captain_attack_down"
+evasion = "captain_evasion"
+thrust = "captain_thrust"
+armor_up = "captain_armor_up"
+armor_level = "captain_armor_level"
+armor_down = "captain_armor_down"
+protection = "captain_protection"
+upgrade_costs = "captain_upgrade_costs"
+crew = "captain_crew"
+crew_order = "captain_crew_order"
+crew_ranks = "captain_crew_ranks"
+crew_progress = "captain_crew_progress"
+battle_cards = "captain_battle_cards"
+battle_card_marks = "captain_battle_card_marks"
+event_cards = "captain_event_cards"
+other_cards = "captain_other_cards"
+money = "captain_money"
+dock_hp = "captain_dock_hp"
+dock_attack_up = "captain_dock_attack_up"
+dock_attack_level = "captain_dock_attack_level"
+dock_attack_down = "captain_dock_attack_down"
+dock_evasion = "captain_dock_evasion"
+dock_thrust = "captain_dock_thrust"
+dock_armor_up = "captain_dock_armor_up"
+dock_armor_level = "captain_dock_armor_level"
+dock_armor_down = "captain_dock_armor_down"
+dock_protection = "captain_dock_protection"
+storage = "captain_storage"
+cards_owned = "captain_cards_owned"
+clears = "captain_clears"
+
+[table.refs]
+default_card = { table = "card", zero = true }
+crew = { table = "card", zero = true }
+battle_cards = { table = "card", zero = true }
+event_cards = { table = "card", zero = true }
+other_cards = { table = "card", zero = true }
+
+[[table]]
+name = "map_ship"
+records = 10
+built_by = "field"
+saved = "as_built"
+usage = "A ship as the map sets it down, by its number, which ship has too: 1 is the player, 2 to 9 the others. EPINIT writes these for the map's code and SETENP works out the rest. From then on they are the ship's own, and the play changes the money and the cards."
+
+[table.fields]
+name = "ship_names"
+force = "ship_forces"
+scene_portraits = "ship_scene_portraits"
+type = "ship_types"
+level = "ship_levels"
+comes_back = "ship_comes_back"
+main = "ship_main_flags"
+money = "ship_money"
+map_routine = "ship_map_routines"
+battle_routine = "ship_battle_routines"
+crew = "ship_crew"
+crew_ranks = "ship_crew_ranks"
+battle_cards = "ship_battle_cards"
+event_cards = "ship_event_cards"
+shopping = "ship_shopping"
+wanted_cards = "ship_wanted_cards"
+wanted_chances = "ship_wanted_chances"
+
+[table.refs]
+type = { table = "ship_type", zero = true }
+map_routine = { table = "routine", zero = true }
+battle_routine = { table = "routine", zero = true }
+crew = { table = "card", zero = true }
+battle_cards = { table = "card", zero = true }
+event_cards = { table = "card", zero = true }
+wanted_cards = { table = "card", zero = true }
+
+[[table]]
+name = "ship"
+records = 10
+built_by = "setenp"
+usage = "The ships of the map in play, 1 the player's. map_ship has what the map sets of one; SETENP works these out of it and of the type, or of the captain's record."
+
+[table.fields]
+faction = "ship_factions"
+crew_slots = "ship_crew_slots"
+battle_slots = "ship_battle_slots"
+event_slots = "ship_event_slots"
+ex = "ship_ex"
+default_card = "ship_default_cards"
+max_hp = "ship_max_hp"
+hp = "ship_hp"
+attack_up = "ship_attack_up"
+attack_level = "ship_attack_level"
+attack_down = "ship_attack_down"
+evasion = "ship_evasion"
+thrust = "ship_thrust"
+armor_up = "ship_armor_up"
+armor_level = "ship_armor_level"
+armor_down = "ship_armor_down"
+protection = "ship_protection"
+x = "ship_x"
+y = "ship_y"
+height = "ship_heights"
+direction = "ship_directions"
+turns_to_rest = "ship_turns_to_rest"
+effects = "ship_effects"
+checkpoints = "ship_checkpoints"
+laps = "ship_laps"
+crew_out = "ship_crew_out"
+
+[table.refs]
+default_card = { table = "card", zero = true }
+
+[[table]]
+name = "map_tile"
+records = 200
+built_by = "field"
+saved = "as_built"
+usage = "The kinds of cell of the map in play, which its script writes and map_tiles names."
+
+[table.fields]
+kind = "tile_kinds"
+value = "tile_values"
+ship = "tile_ships"
+max_uses = "tile_max_uses"
+warp_x = "tile_warp_x"
+warp_y = "tile_warp_y"
+battle_picture = "tile_battle_pictures"
+
+[[table]]
+name = "map_object"
+records = 200
+built_by = "field"
+saved = "as_built"
+usage = "What lies on the map in play, which map_objects names. The map's script writes it."
+
+[table.fields]
+kind = "map_object_kinds"
+difficulties = "map_object_difficulties"
+money = "map_object_money"
+counts = "map_object_counts"
+
+[[table]]
+name = "map_event"
+records = 100
+built_by = "field"
+saved = "as_built"
+usage = "The events of the map in play, keyed by the number its cells carry (map_cell_events). The map's script writes them."
+
+[table.fields]
+flags = "map_event_flags"
+uses = "map_event_uses"
+only_ship_1 = "map_event_only_ship_1"
+only_ship_2 = "map_event_only_ship_2"
+only_ship_3 = "map_event_only_ship_3"
+not_ship_1 = "map_event_not_ship_1"
+not_ship_2 = "map_event_not_ship_2"
+not_ship_3 = "map_event_not_ship_3"
+round = "map_event_rounds"
+lap = "map_event_laps"
+story_flag_1 = "map_event_story_flag_1"
+story_flag_2 = "map_event_story_flag_2"
+story_flag_3 = "map_event_story_flag_3"
+
+# ---- Scopes ----
+
+[[scope]]
+name = "field"
+first = 10
+last = 999
+usage = "A map, by its code: ten times its number, and 1 to 4 more for the letters A to D (05 is 50, 09A 91, 19D 194). Its own script (MP...) and EPINIT write these tables when the map begins. A save made on the map holds them, so a load goes on with them as they were and does not run the scripts again."
+
+[scope.tables]
+ship = "map_ship"
+tile = "map_tile"
+object = "map_object"
+event = "map_event"

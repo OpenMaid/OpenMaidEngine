@@ -1,0 +1,515 @@
+# What 空帝戦騎's scripts do, in words (game data export spec §8.2): hand-written notes that
+# tools/reference_bundle.py merges with the committed script index, docs/script-index-kuutei.json, into the
+# reference bundle's games/kuutei/scripts.json. The format is vm-map/scripts-kamidori.toml's. Every note here
+# comes from docs/kuutei-data-tables.md. The scenes (SC…, MPSC…, SP…), the maps (MP…), their events (MPEV…), the steps of
+# the routines (RTN_M…, RTN_B…), the effects (CDEFF…, ECA…) and most talk scripts (…MES) have none: that document
+# says what each kind is.
+
+# ------------------------------------------------------------------------------------------------- the start
+
+[[script]]
+name = "SYSTEM3"
+summary = "The first script the engine runs. It sets up the text boxes, the options and the keys, runs INIT2 with the tables of the boot, shows LOGO and OP once, then INIT and TITLE. After that it runs what system_mode says: a scene, the world map, a map or a battle."
+source = "docs/kuutei-data-tables.md (The start)"
+
+[[script]]
+name = "INIT2"
+summary = "Runs the seven table scripts of the boot."
+source = "docs/kuutei-data-tables.md (The start)"
+
+[[script]]
+name = "INIT"
+summary = "The start of a new game before the title: the captains (CHINIT) and what a play begins with."
+source = "docs/kuutei-data-tables.md (The start)"
+
+[[script]]
+name = "LOGO"
+summary = "The maker's logo, once a run of the program."
+source = "docs/kuutei-data-tables.md (The start)"
+
+[[script]]
+name = "OP"
+summary = "Plays the opening movie, once a run of the program."
+source = "docs/kuutei-data-tables.md (The start)"
+
+[[script]]
+name = "TITLE"
+summary = "The title page: a new game, a load, the options and the extras. A menu of the developers' stands behind the way out and is never reached."
+source = "docs/kuutei-data-tables.md (The start)"
+
+[[script]]
+name = "GAMESTART"
+summary = "The choice of the captain and the difficulty before a new game, or of the arena."
+source = "docs/kuutei-data-tables.md (The start)"
+
+[[script]]
+name = "SC000"
+summary = "The new game's first scene, the prologue."
+source = "docs/kuutei-data-tables.md (The start; The story)"
+
+[[script]]
+name = "CONFIG"
+summary = "The page of the options."
+source = "docs/kuutei-data-tables.md (The options)"
+
+# ------------------------------------------------------------------------------------------------ the tables
+
+[[script]]
+name = "AMINIT"
+summary = "The world map's 25 places: their names, scenes, pictures, outlines and which one each arrow key leads to."
+source = "docs/kuutei-data-tables.md (The world map)"
+
+[[script]]
+name = "EBINIT"
+summary = "The 55 ships, with a start and twenty steps for each value, and what each captain begins with."
+source = "docs/kuutei-data-tables.md (Ships and captains)"
+
+[[script]]
+name = "RTINIT"
+summary = "The routines of the ships the player does not steer: ten steps on the map and ten in a battle."
+source = "docs/kuutei-data-tables.md (Routines)"
+
+[[script]]
+name = "CDINIT"
+summary = "The cards: the crew, the battle, event and important cards, and the cards of the combination attacks."
+source = "docs/kuutei-data-tables.md (Cards)"
+
+[[script]]
+name = "SPINIT"
+summary = "The abilities, and which crew make each combination attack."
+source = "docs/kuutei-data-tables.md (Abilities; Cards)"
+
+[[script]]
+name = "EFINIT"
+summary = "The effects that play on the map."
+source = "docs/kuutei-data-tables.md (Effects)"
+
+[[script]]
+name = "MOINIT"
+summary = "The small picture the save page shows for each picture of a scene."
+source = "docs/kuutei-data-tables.md (Where the data is)"
+
+[[script]]
+name = "CHINIT"
+summary = "The four captains' start: values, crew, cards. A save carries its own."
+source = "docs/kuutei-data-tables.md (Where the data is; Ships and captains)"
+
+[[script]]
+name = "EIINIT"
+summary = "A map in words, what it gives for gold, silver and bronze, and what a lap pays."
+source = "docs/kuutei-data-tables.md (Where the data is; A map)"
+
+[script.arguments]
+map_code = "the map's code"
+
+[[script]]
+name = "EPINIT"
+summary = "The ships of a map: their types, levels, forces, routines, crew and cards."
+source = "docs/kuutei-data-tables.md (Where the data is; The ships in play)"
+
+[script.arguments]
+map_code = "the map's code"
+
+# ----------------------------------------------------------------------------------------------------- a map
+
+[[script]]
+name = "FIELD"
+summary = "Runs a map: builds it, then the ships' turns, the roulette, what the cells do, the events and the battles."
+source = "docs/kuutei-data-tables.md (A map)"
+
+[script.arguments]
+map_script_id = "the map's script"
+
+[[script]]
+name = "APFIELD"
+summary = "Carries out the changes that a script wrote for the map's cells, ways and heights."
+source = "docs/kuutei-data-tables.md (A map)"
+
+[[script]]
+name = "SETENP"
+summary = "Works out the values of the ships in play from their types and levels, or from the captain's record."
+source = "docs/kuutei-data-tables.md (The ships in play)"
+
+[[script]]
+name = "BACKCHP"
+summary = "Works out a captain's level and values from the EX, the ship and what the dock has raised."
+source = "docs/kuutei-data-tables.md (Ships and captains)"
+
+[[script]]
+name = "SETMAPSP"
+summary = "Draws which map abilities of the crew are at work this turn, and shows their names."
+source = "docs/kuutei-data-tables.md (Abilities)"
+
+[[script]]
+name = "CALCCONTRACT"
+summary = "Counts what percent of the cells each force's 闇住人 hold."
+source = "docs/kuutei-data-tables.md (A map)"
+
+[[script]]
+name = "MVSEEK"
+summary = "How many steps lead from each cell to the one asked for."
+source = "docs/kuutei-data-tables.md (A map)"
+
+[script.arguments]
+search_x = "the column of the cell"
+search_y = "the row"
+search_height = "how high the ship flies"
+
+[[script]]
+name = "MVSEEK2"
+summary = "How many steps lead from the ship to each cell, whatever their height."
+source = "docs/kuutei-data-tables.md (A map)"
+
+[script.arguments]
+search_x = "the column the ship is in"
+search_y = "the row"
+
+[[script]]
+name = "FORT"
+summary = "A ship is at its own start: a lap pays money, and money mends the ship."
+source = "docs/kuutei-data-tables.md (A map)"
+
+[[script]]
+name = "GOODEV"
+summary = "What a cell of good luck does."
+source = "docs/kuutei-data-tables.md (A map)"
+
+[[script]]
+name = "BADEV"
+summary = "What a cell of bad luck does."
+source = "docs/kuutei-data-tables.md (A map)"
+
+[[script]]
+name = "BEUSHULLY"
+summary = "The question what to do with the 闇住人 of a cell, for the player."
+source = "docs/kuutei-data-tables.md (A map)"
+
+[[script]]
+name = "BEUSHULLYEN"
+summary = "The same for the other ships."
+source = "docs/kuutei-data-tables.md (A map)"
+
+[[script]]
+name = "ADDUNIT"
+summary = "Brings a ship onto the map."
+source = "docs/kuutei-data-tables.md (The ships in play)"
+
+[script.arguments]
+arg_card = "the ship's number"
+arg_x = "the column"
+arg_y = "the row"
+
+[[script]]
+name = "ADDMONEY"
+summary = "Adds money to the player's."
+source = "docs/kuutei-data-tables.md (The ships in play)"
+
+[script.arguments]
+arg_card = "how much"
+
+[[script]]
+name = "ADDMONEYEN"
+summary = "Adds money to another ship's."
+source = "docs/kuutei-data-tables.md (The ships in play)"
+
+[script.arguments]
+arg_card = "how much"
+
+[[script]]
+name = "STAGECLEAR"
+summary = "The end of a map won: points, money and cards by the rank, and the page of results."
+source = "docs/kuutei-data-tables.md (A map)"
+
+[script.arguments]
+map_won_rank = "1 gold, 2 silver, 3 bronze"
+
+[[script]]
+name = "GAMEOVER"
+summary = "The end of a map lost."
+source = "docs/kuutei-data-tables.md (A map)"
+
+[[script]]
+name = "SC400"
+summary = "The scene that follows a map which left the captain in debt."
+source = "docs/kuutei-data-tables.md (A map)"
+
+[[script]]
+name = "MAPINFO"
+summary = "The page with the map's goal and what loses it."
+source = "docs/kuutei-data-tables.md (The story)"
+
+[[script]]
+name = "STATUS"
+summary = "The page of a ship: its values, crew and cards."
+source = "docs/kuutei-data-tables.md (The story)"
+
+[[script]]
+name = "MAPANIME"
+summary = "Plays an effect on the map."
+source = "docs/kuutei-data-tables.md (Effects)"
+
+[script.arguments]
+effect_in_play = "the effect"
+effect_ships = "the ships it plays on"
+effect_ship_count = "how many"
+
+[[script]]
+name = "MAPRTN"
+summary = "The routine of a ship on the map: which way it goes, what it uses."
+source = "docs/kuutei-data-tables.md (Routines)"
+
+[[script]]
+name = "SC_DEBUG"
+summary = "A scene of the developers', from their menu."
+source = "docs/kuutei-data-tables.md (The start)"
+
+# ------------------------------------------------------------------------------------------- cards and shops
+
+[[script]]
+name = "CHECKENABLE"
+summary = "Whether an event card can be used now, and on whom; or which of all cards can."
+source = "docs/kuutei-data-tables.md (Cards)"
+
+[script.arguments]
+card_in_use = "the card, or -1 for all"
+
+[[script]]
+name = "SELTARGET"
+summary = "The player's choice of whom a card is used on."
+source = "docs/kuutei-data-tables.md (Cards)"
+
+[script.arguments]
+card_in_use = "the card"
+
+[[script]]
+name = "SELTARGETEN"
+summary = "The same for the other ships, by chance."
+source = "docs/kuutei-data-tables.md (Cards)"
+
+[script.arguments]
+card_in_use = "the card"
+
+[[script]]
+name = "USECARD"
+summary = "What an event card does."
+source = "docs/kuutei-data-tables.md (Cards)"
+
+[script.arguments]
+card_in_use = "the card"
+card_user = "the ship it is used on"
+
+[[script]]
+name = "CARDEN"
+summary = "Another ship uses a card, which then leaves it."
+source = "docs/kuutei-data-tables.md (Cards)"
+
+[script.arguments]
+card_in_use = "the card"
+card_user = "the ship it is used on"
+
+[[script]]
+name = "PUTCARD"
+summary = "Puts cards away: into the ship's slots on a map, or home. With no room the player chooses what goes."
+source = "docs/kuutei-data-tables.md (Shops and cards)"
+
+[script.arguments]
+cards_given = "the cards"
+cards_given_count = "how many"
+
+[[script]]
+name = "GETCARD"
+summary = "Draws a card for a ship: one the captain had before, or one that an enemy wants."
+source = "docs/kuutei-data-tables.md (Shops and cards)"
+
+[[script]]
+name = "GETCARDSUB"
+summary = "Puts cards into another ship's slots."
+source = "docs/kuutei-data-tables.md (Shops and cards)"
+
+[script.arguments]
+cards_given = "the cards"
+
+[[script]]
+name = "LOSTCARD"
+summary = "Takes battle or event cards from a ship, by chance."
+source = "docs/kuutei-data-tables.md (Shops and cards)"
+
+[[script]]
+name = "SEIZECARDSUB"
+summary = "Takes the cards of the highest rank from a ship."
+source = "docs/kuutei-data-tables.md (Shops and cards)"
+
+[[script]]
+name = "SHOP"
+summary = "Eushully's shop, for the player."
+source = "docs/kuutei-data-tables.md (Shops and cards)"
+
+[[script]]
+name = "SHOPSUB"
+summary = "The shop's page of cards to buy or to sell."
+source = "docs/kuutei-data-tables.md (Shops and cards)"
+
+[script.arguments]
+card_page_kind = "0 to buy, 1 to sell"
+
+[[script]]
+name = "SHOPEN"
+summary = "What another ship buys and sells at a shop."
+source = "docs/kuutei-data-tables.md (Shops and cards)"
+
+[[script]]
+name = "CARD"
+summary = "The page of the cards, on a map and at home."
+source = "docs/kuutei-data-tables.md (The story)"
+
+[[script]]
+name = "CHECKCARDEVENT"
+summary = "Opens the places of the world map whose map pieces the captain has."
+source = "docs/kuutei-data-tables.md (Cards)"
+
+# -------------------------------------------------------------------------------------------------- a battle
+
+[[script]]
+name = "BTL"
+summary = "A battle of up to three rounds: the choice of the cards, the blows, and what is left of the ships."
+source = "docs/kuutei-data-tables.md (A battle)"
+
+[script.arguments]
+battle_attacker = "the ship that begins it"
+battle_defender = "the other"
+
+[[script]]
+name = "CALCBTL"
+summary = "Works a round of a battle out before it is shown: the order, the hits and the damage of every step."
+source = "docs/kuutei-data-tables.md (A battle)"
+
+[[script]]
+name = "BTLRTN"
+summary = "The routine of a ship in a battle: a card for each post."
+source = "docs/kuutei-data-tables.md (Routines)"
+
+[script.arguments]
+battle_side = "0 for the first ship, 1 for the second"
+card_user = "the ship"
+
+[[script]]
+name = "JUDGE"
+summary = "Who did better in a battle both survived."
+source = "docs/kuutei-data-tables.md (A battle)"
+
+# ------------------------------------------------------------------------------ at home and on the world map
+
+[[script]]
+name = "ALLMAP"
+summary = "The world map: which places can be gone to, and what is offered there."
+source = "docs/kuutei-data-tables.md (The world map)"
+
+[[script]]
+name = "BASE"
+summary = "The captain's ship at home: the dock, the storage, the cards, the results."
+source = "docs/kuutei-data-tables.md (Ships and captains; The world map)"
+
+[[script]]
+name = "DOCK"
+summary = "Raises the ship's values for money."
+source = "docs/kuutei-data-tables.md (Ships and captains)"
+
+[[script]]
+name = "STORAGE"
+summary = "The storage of the cards."
+source = "docs/kuutei-data-tables.md (Ships and captains)"
+
+[[script]]
+name = "DISPOSE"
+summary = "Sells cards from the storage."
+source = "docs/kuutei-data-tables.md (Ships and captains)"
+
+[[script]]
+name = "INFO"
+summary = "The page of results: the maps that were won, and where the story goes on."
+source = "docs/kuutei-data-tables.md (The story)"
+
+# ------------------------------------------------------------------------------------------- the scenes' own
+
+[[script]]
+name = "MENU"
+summary = "The ring a right click opens."
+source = "docs/kuutei-data-tables.md (The story)"
+
+[[script]]
+name = "SAVE"
+summary = "The pages for saving and loading."
+source = "docs/kuutei-data-tables.md (What is saved)"
+
+[script.arguments]
+save_page_saves = "1 to save, 0 to load"
+
+[[script]]
+name = "BUNKI"
+summary = "A question with rows to choose from."
+source = "docs/kuutei-data-tables.md (The story)"
+
+[script.arguments]
+choice_texts = "the rows"
+choice_count = "how many"
+
+[[script]]
+name = "SBUNKI"
+summary = "The same, small, for the pages of the save, the storage and a card's target."
+source = "docs/kuutei-data-tables.md (The story)"
+
+[script.arguments]
+small_choice_texts = "the rows"
+small_choice_count = "how many"
+
+[[script]]
+name = "MES"
+summary = "A box with a few lines."
+source = "docs/kuutei-data-tables.md (The story)"
+
+[script.arguments]
+choice_texts = "the lines"
+choice_count = "how many"
+
+[[script]]
+name = "SETAM1"
+summary = "Where the eyes and the mouth of the face at the message window are."
+source = "docs/kuutei-data-tables.md (The story)"
+
+[script.arguments]
+face_picture = "the picture"
+
+[[script]]
+name = "SETAM2"
+summary = "The same for the second face."
+source = "docs/kuutei-data-tables.md (The story)"
+
+[script.arguments]
+face_picture = "the picture"
+
+[[script]]
+name = "FANIME"
+summary = "Moves the portraits' eyes and mouths, by an interval interrupt."
+source = "docs/kuutei-data-tables.md (The story)"
+
+[[script]]
+name = "EUSHULLY"
+summary = "The extras."
+source = "docs/kuutei-data-tables.md (The story)"
+
+[[script]]
+name = "CDMODE"
+summary = "The card book: every card that any play had."
+source = "docs/kuutei-data-tables.md (Cards)"
+
+# --------------------------------------------------------------------------- scripts the engine runs by name
+
+[[script]]
+name = "CALLBACK_LOAD"
+summary = "The engine runs it after a load: it draws the scene or the map again."
+source = "docs/kuutei-data-tables.md (The story)"
+
+[[script]]
+name = "CALLBACK_TEXT"
+summary = "The engine runs it when the player steps back through the text."
+source = "docs/kuutei-data-tables.md (The story)"

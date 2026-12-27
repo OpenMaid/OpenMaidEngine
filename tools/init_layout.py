@@ -793,10 +793,20 @@ PG2: dict[str, Leader] = {
     "SPINIT": Leader("GS", 0x1e6f, 500),   # abilities, five levels to an ability
 }
 
+KUUTEI: dict[str, Leader] = {
+    "AMINIT": Leader("GS", 0x146, 50),   # the world map's places, from 1
+    "EBINIT": Leader("GS", 0x178, 500),   # ships, from 0 (the captains' own)
+    "RTINIT": Leader("G", 0x39395, 2000, group=10, also=(0x3baa5,)),   # routines: ten steps on the map, ten in a battle
+    "CDINIT": Leader("GS", 0x36c, 1000),   # cards, from 1
+    "SPINIT": Leader("GS", 0x45d4, 1000),   # abilities, from 1; the combination attacks' arrays have their own 50 ids
+    "EFINIT": Leader("G", 0x37dae, 1000),   # effects on the map, most by their card's id; no strings
+    "CHINIT": Leader("G", 0x3c6b, 4),   # the four captains; no strings
+}
+
 LEADERS: dict[str, Leader] = {"arterial": ARTERIAL, "verita": VERITA, "bg0": BG0, "koukaku": KOUKAKU,
                                "ladea": LADEA, "rhapsody": RHAPSODY, "sankai": SANKAI,
                                "amayui": AMAYUI, "fuukan": FUUKAN, "tenmei": TENMEI,
-                               "labyrinth": LABYRINTH, "bg2": BG2, "pg2": PG2}.get(paths.CONTEXT.profile_id, {})
+                               "labyrinth": LABYRINTH, "bg2": BG2, "pg2": PG2, "kuutei": KUUTEI}.get(paths.CONTEXT.profile_id, {})
 AREA: AreaRule | None = AREAS.get(paths.CONTEXT.profile_id)
 
 

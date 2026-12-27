@@ -206,9 +206,9 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Boot script | `SYSTEM3.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/kuutei/` beside the repository by default |
 | Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/kuutei/` of the engine's data folder) |
-| OMS modules | `kuutei.scripts` (generated; no `kuutei.globals`, the game has no registry yet) |
+| OMS modules | `kuutei.globals`, `kuutei.scripts` (generated) |
 | Speakers | no dialogue prelude yet |
-| Tables | none yet |
+| Tables | `card[1000]` (31 fields), `ability[1000]` (2 fields), `combo[50]` (6 fields), `ship_type[500]` (21 fields), `routine[200]` (10 fields), `place[50]` (15 fields), `effect[1000]` (5 fields), `captain_start[4]` (5 fields), `captain[4]` (39 fields), `map_ship[10]` (17 fields), `ship[10]` (26 fields), `map_tile[200]` (7 fields), `map_object[200]` (4 fields), `map_event[100]` (13 fields) ([reference](../../global-reference-kuutei.md)) |
 | Named patch points | none yet (fragments use offsets) |
 | Publisher's page | none |
 | Guide | [Kuutei Senki's guide](kuutei.md) |
