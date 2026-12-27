@@ -179,7 +179,7 @@ a screen-mode present during a save restore ("Comparing engine builds" below).
 `tools/revision_diff.py` compares the native code behind every opcode two engine dumps share (usage and report
 format: `docs/tools-reference.md`, "Opcode revision diff"). Its purpose is a high-level list of what a new game's
 engine changed, read before any playthrough, so a new game needs no full native-vs-port sweep to find its
-revision changes; a sweep then checks the rows that matter. Seventeen builds have dumps and pinned facts in
+revision changes; a sweep then checks the rows that matter. Eighteen builds have dumps and pinned facts in
 `tools/operand_access.py` `ENGINES`:
 
 | Engine id | Game | AGE.EXE | ctx constructor | Opcode table | Handlers | C runtime starts |
@@ -201,9 +201,11 @@ revision changes; a sweep then checks the rows that matter. Seventeen builds hav
 | `bg2` | 戦女神2 (SYS3) | 3.37C | `0x40eba0` | `ctx+0x62694` | 303 | `0x4685e0` |
 | `pg2` | 幻燐の姫将軍2 (SYS3) | 3.09H | `0x402ed0` | `ctx+0x61e88` | 277 | `0x460ec0` |
 | `kuutei` | 空帝戦騎 (SYS3) | 3.21F | `0x402ef0` | `ctx+0x62420` | 285 | `0x468520` |
+| `reiki` | 冥色の隷姫 (SYS3), being added | 3.30D | `0x40d7d0` | `ctx+0x624b8` | 288 | `0x4624e0` |
 
 0.87D (`maidinbunny`, SYS3) is pinned too, with a table of another shape; it has no near build to be compared with
-("ARCGameEngine 0.87D"). bg2's is in "AGE 3.37C", pg2's in "AGE 3.09H", and kuutei's in "AGE 3.21F".
+("ARCGameEngine 0.87D"). bg2's is in "AGE 3.37C", pg2's in "AGE 3.09H", kuutei's in "AGE 3.21F", and reiki's in
+"AGE 3.30D".
 
 **Himegari is 4.24J** (checked 2026-11-12). The dump's own version resource reads `FileVersion` `4.24J` (UTF-16 at
 `0x602f08`), and so does the installed `AGE.EXE` (1,105,920 bytes, dated 2009-11-13, SHA-256
@@ -5409,6 +5411,25 @@ with a timed callback was seen here too: of 24 turns on `SC000`'s thirteenth pag
 |---|---|---|---|
 | Op `0x38` with a source rectangle that crosses its surface's edge | Reads whatever lies there in memory (`0x43c530`, read) | Draws nothing and warns | There is nothing there to show, and it could crash. The one site stays inside |
 | The first script of an append catalog | Op `0x143` runs it (`0x421f40`), and no script of the game has that op, so none ever runs. A catalog that is only put beside the game does nothing at the start | The same, but when a mod of the stack has a startup script, the link puts op `0x143` into `SYSTEM3`, after `INIT2` (patch point `kuutei.boot.data_layered`). An export has the changed `SYSTEM3` too | As in 3.09H's row: mods for the other games can change the tables at the start, and this game's should be able to. The engine itself is unchanged |
+
+## AGE 3.30D: 冥色の隷姫, the fifth SYS3 engine read (2026-12-27)
+
+`games/reiki/AGE.EXE` is AGE 3.30D (version resource; 389,120 bytes, dated 2005-08-15, SHA-256
+`3a0ed142b023f6d1932ba7cc143a74965eebeb6d3521d4dd99781f6aa69960ca`), though the catalog says `S3IC324`. It is packed, by
+3.37C's packer. It was dumped from a scratch copy with `dump_engine.py --spawn` on 2026-12-27; the install checked unchanged
+afterwards. The module is based at `0x400000` and spans 753,664 bytes (`engine-dump/`). The compiler is 3.37C's too (linker
+7.10; 3.09H's and 3.21F's is 6.0). `SYS3AB.BIN` is a 44-byte `S3AB` header and the same executable with every byte inverted.
+
+**It stands next to 3.37C.** The constructor `0x40d7d0` fills 512 slots at `ctx+0x624b8` with the default handler `0x410080` and
+stores 288 handlers, `0x1` to `0x1ce`. They are 3.21F's 285 and three more, `0x14a`, `0x1cd` and `0x1ce`. 3.37C has every one of
+them and 15 others (`0xda`, `0x10f`, `0x14b` to `0x14d`, `0x1cf` to `0x1d8`). `revision_diff.py bg2 reiki` finds 225 of the 288 the
+same, 27 with a minor difference and 36 that differ; of the shared helpers 43, 4 and 2, and 10 have no counterpart. The same
+comparison with 3.21F marks every opcode, for its compiler. All twelve accessors aligned unanimously against bg2, and the
+seven that pg2 and kuutei can be aligned with agree.
+
+**The image** is `/reiki/3.30D/range_00400000.bin`. `ghidra_port_names.py` carried 459 names and plates over from
+`/bg2/3.37C`. The import table at `0x472000` is labelled (193 slots), and the junk byte after the calls into the packer's stub
+page is blanked as in that image.
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 

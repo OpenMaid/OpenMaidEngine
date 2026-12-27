@@ -529,6 +529,23 @@ _KUUTEI_ACCESSORS = {
     0x41AC00: Accessor("cell", 1, "vm_operand_lvalue"),
 }
 
+# 冥色の隷姫's 3.30D (SYS3), from --align-accessors against bg2, every alignment unanimous (2026-12-27); pg2 and kuutei agree
+# on the seven they have.
+_REIKI_ACCESSORS = {
+    0x4115F0: Accessor("read", 1, "vm_operand_fetch"),
+    0x411010: Accessor("read-string", 1, "vm_operand_read_string_buffer"),
+    0x41B260: Accessor("read-string", 2, "vm_operand_read_std_string"),
+    0x4112B0: Accessor("read-string", 1, "vm_operand_format_as_string"),
+    0x40FCD0: Accessor("write", 1, "vm_operand_write"),
+    0x41B590: Accessor("write-string", 1, "vm_operand_write_string"),
+    0x40FF80: Accessor("bind", 1, "vm_pointer_operand_bind_element"),
+    0x40FEA0: Accessor("bind", 1, "vm_pointer_operand_write"),
+    0x40F9D0: Accessor("address", 1, "vm_operand_resolve_address"),
+    0x40FC10: Accessor("string-cell", 1, "vm_operand_global_string_cell"),
+    0x40FB00: Accessor("ref-slot", 1, "vm_pointer_operand_slot"),
+    0x40FB70: Accessor("cell", 1, "vm_operand_lvalue"),
+}
+
 REFERENCE_PROFILE = "himegari"
 ENGINES: dict[str, EngineFacts] = {
     "himegari": EngineFacts(0x413860, 0x9B24C, _HIMEGARI_ACCESSORS, runtime_start=0x54F3DE, version="4.24J"),
@@ -627,6 +644,10 @@ ENGINES: dict[str, EngineFacts] = {
                           no_return=(0x4693CD,), switches=True, literals_in_data=True,
                           inline_statics={0x491784: 0x40ED90, 0x49177C: 0x410560, 0x49176C: 0x4183D0,
                                           0x490B20: 0x41B1F0}),
+    # 冥色の隷姫, AGE 3.30D (SYS3), dumped 2026-12-27. The ctx constructor at 0x40d7d0 fills 512 dwords at ctx+0x624b8 with the
+    # default handler 0x410080 (mov ecx, 0x200; rep stosd at 0x40de96), then stores 288 handlers, 0x1 to 0x1cd. The C
+    # runtime starts at the operator new thunk 0x4624e0, as 3.37C's does, whose compiler this is.
+    "reiki": EngineFacts(0x40D7D0, 0x624B8, _REIKI_ACCESSORS, runtime_start=0x4624E0, version="3.30D", table_slots=0x200),
 }
 
 

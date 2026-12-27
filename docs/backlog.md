@@ -925,6 +925,19 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     pairs (the window procedure, the main tick, import call sites) would reach them.
 
   Done when each is fixed or dropped with a reason, and `adding-a-game.md` describes no workaround.
+- **Onboard 冥色の隷姫 (reiki, AGE 3.30D, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "Let's take on reiki
+  next". The fifth SYS3 game. The work is on `feature/reiki`, from `feature/sys3`, and stays off `develop` with it.
+  - **Steps 1 and 2 are done (2026-12-27), P0.** Every intake check passes: 461 scripts, no append and none of them loose;
+    1,839,642 instructions, 194 distinct opcodes, none without a handler; 14,243 catalog entries in five archives, no
+    placeholder, and one name without a file (`OP.MPG`, which lies loose). Saved prefix `[158436, 1, 116, 1, 1, 1]`, full banks
+    `[525630, 2, 11151, 2, 2, 2]`. 25 settings pairs, no key and no file type the other games lack. The engine is pinned and
+    compared with 3.37C and 3.21F (`engine-re.md`, "AGE 3.30D").
+  - **The install is the game's first version with other versions' pictures beside it.** Seven of its loose pictures (`SO025`,
+    `SO042A` to `SO042E`, `SO074`) are byte for byte those of the game's Ver 2.0, and the other seven are dated June 2014 as the
+    fan translation's `README.txt` is. Ver 2.0 itself is not installed: it is on the append disc (`MEISHOKU_append.bin`), as 48
+    loose scripts, nine pictures, a sound and an append catalog (`APPEND.AAI`, 1,181 entries, 30 scripts). Laid over a scratch copy
+    (2026-12-27) that combination passes the same intake: the same engine, 491 scripts, the same 194 opcodes, nothing without
+    a handler.
 - **Onboard 空帝戦騎 (kuutei, AGE 3.21F, catalog `S3IC321`, scripts `SYS3321`).** The user, 2026-12-27: "let's get started on
   bringing kuutei up to the same standard". The fourth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27)
   and stays off `develop` until the user says so. It stands at **P3** and **M3** since 2026-12-27.

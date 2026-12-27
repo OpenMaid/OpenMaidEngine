@@ -118,6 +118,13 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                         an image of its disc (`Kuutei.iso`), two installers that no tool runs
 │   │                                         (`KUUTEI_102.exe`, `KUUTEI_102M.exe`) and `SYS3REG.INI`. Its
 │   │                                         `AGE.EXE` is not packed.
+│   ├── reiki/                                冥色の隷姫 (AGE 3.30D, catalog `S3IC324`), the fifth SYS3 game, being
+│   │                                         added (backlog "Onboard 冥色の隷姫"). `SYS3INI.BIN`, the engine's own
+│   │                                         `SYS3AB.BIN` and `SYS3RK.BIN` and 14 .AGF files sit in its root, beside
+│   │                                         `DATA1.ALF` to `DATA5.ALF`, the opening (`OP.mpg`), an image of its
+│   │                                         append disc (`MEISHOKU_append.bin`), a fan translation's
+│   │                                         `README.txt`, `SYS3REG.INI` and `SAVE/`. No script lies loose. Its
+│   │                                         `AGE.EXE` is packed.
 │   └── labyrinth/                            天結いラビリンスマイスター (AGE 4.85Q, catalog `S4IC485`), the `labyrinth`
 │                                             profile's install, being added (backlog "Onboard
 │                                             天結いラビリンスマイスター"). 91 .BIN scripts (6 `$1$` append records
