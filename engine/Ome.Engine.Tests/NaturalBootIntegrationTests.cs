@@ -735,12 +735,14 @@ public class NaturalBootIntegrationTests
 
     /// <summary>The player of a SYS3 game whose title and choices poll the mouse between sleeps: it presses each of
     /// <paramref name="choices"/> in the script that asks, and ends the run at a text wait.</summary>
-    /// <param name="choices">For a script by its name, the point it presses.</param>
+    /// <param name="choices">For a script by its name, the point it presses. One that asks twice has two, the second
+    /// pressed <see cref="NextChoice"/> after the first.</param>
     private sealed class System3NewGame(params (string Script, int X, int Y)[] choices) : RecordingWaits, ITraceSink
     {
         private readonly Stack<string> _running = [];
         private long _now, _since;
-        private int _asking = -1;
+        private string? _asking;
+        private const long NextChoice = 5000;
         public VirtualMachine Vm = null!;
         /// <summary>The text wait the run ends at: 1 is the first.</summary>
         public int LastPage = 1;
@@ -765,12 +767,12 @@ public class NaturalBootIntegrationTests
             _now += Math.Max(1, duration);
             // The innermost of them: one can call the next, and a script that asks draws through others that it calls.
             string? script = _running.FirstOrDefault(name => choices.Any(choice => choice.Script == name));
-            int asked = Array.FindIndex(choices, choice => choice.Script == script);
-            if (asked != _asking) (_asking, _since) = (asked, _now);
-            if (asked < 0) return;
+            if (script != _asking) (_asking, _since) = (script, _now);
+            if (script == null) return;
             // Its callback runs every 100 ms, finds the choice under a pointer that moved, and takes it on the release.
-            long here = _now - _since;
-            Vm.UpdatePointer(choices[asked].X, here < 300 ? 200 : choices[asked].Y);
+            (string Script, int X, int Y)[] asked = [.. choices.Where(choice => choice.Script == script)];
+            long turn = Math.Min((_now - _since) / NextChoice, asked.Length - 1), here = _now - _since - turn * NextChoice;
+            Vm.UpdatePointer(asked[turn].X, here < 300 ? 200 : asked[turn].Y);
             Vm.UpdateMouseButtonState(0x1, here is >= 600 and < 900);
         }
 
@@ -977,6 +979,29 @@ public class NaturalBootIntegrationTests
         Assert.Equal([94, 41, 71, 255], graphics.PixelAt(0, 600, 200));
         Assert.Equal([66, 134, 122, 255], graphics.PixelAt(0, 40, 480));
         Assert.Equal(["play 11 BGM021.OGG once 0.0dB", "play 11 BGM039.OGG loop 0.0dB"],
+                     rig.Device.Commands.Where(command => command.StartsWith("play 11 ", StringComparison.Ordinal)));
+    }
+
+    /// <summary>空帝戦騎's own boot and new game: a click ends the title's opening and the next one takes its entry; GAMESTART, which SC000 calls, asks for one of four heroes and then for the
+    /// difficulty, and SC000 goes on to its first page.</summary>
+    [Fact]
+    [Trait("Profile", "kuutei")]
+    public void KuuteiSenkiSystem3Root_NewGameSelectionNaturallyReachesTheFirstPage()
+    {
+        var (player, graphics, rig) = RunSystem3NewGame("kuutei", new System3NewGame(
+            ("TITLE.BIN", 400, 422), ("TITLE.BIN", 400, 422),
+            ("GAMESTART.BIN", 400, 75), ("GAMESTART.BIN", 400, 425)));
+        Assert.Equal(["SYSTEM3.BIN", "INIT2.BIN", "AMINIT.BIN", "EBINIT.BIN", "RTINIT.BIN", "CDINIT.BIN", "SPINIT.BIN",
+                      "EFINIT.BIN", "MOINIT.BIN", "LOGO.BIN", "OP.BIN", "INIT.BIN", "CHINIT.BIN", "TITLE.BIN", "SC000.BIN",
+                      "GAMESTART.BIN", "FANIME.BIN"], player.Entered.Distinct());
+        Assert.Equal(["さあ、冒険譚を始めよう。"], player.Lines.Select(line => line.Text));
+        // A black scene and the message window over it, as native AGE has them there.
+        Assert.Equal((800, 600), (graphics.SurfacePixels(0)!.Width, graphics.SurfacePixels(0)!.Height));
+        Assert.Equal([0, 0, 0, 255], graphics.PixelAt(0, 400, 100));
+        Assert.Equal([82, 62, 50, 255], graphics.PixelAt(0, 140, 460));
+        Assert.Equal([126, 109, 93, 255], graphics.PixelAt(0, 440, 500));
+        Assert.Equal([177, 138, 115, 255], graphics.PixelAt(0, 440, 580));
+        Assert.Equal(["play 11 BGM028.OGG once 0.0dB", "play 11 BGM031.OGG loop 0.0dB"],
                      rig.Device.Commands.Where(command => command.StartsWith("play 11 ", StringComparison.Ordinal)));
     }
 

@@ -1,0 +1,48 @@
+# 空帝戦騎's text view on the opening's thirteenth page: the Left and Right keys, then the window's two arrows, page back
+# and forward through the messages shown before, which come up in red (docs/engine-re.md, "Text in 3.21F"). The wheel does
+# too, but native loses a turn now and then, so it is not a step here.
+# It goes on from tools/drive/scenarios/kuutei-opening.steps, in the same session.
+#   py -3.11 -X utf8 tools/drive.py --game kuutei native|port run tools/drive/scenarios/kuutei-text-view.steps
+
+expect top=SC000@0x2071                    # page 13
+key left                                   # page 12 in red
+wait 0.7
+shot kuutei-view-key-back1
+key left
+wait 0.7
+shot kuutei-view-key-back2
+key right
+wait 0.7
+shot kuutei-view-key-forward1
+key right                                  # the newest message: the view is over
+wait 0.7
+shot kuutei-view-key-forward2
+expect top=SC000@0x2071
+key right                                  # nothing newer
+wait 0.7
+shot kuutei-view-key-forward3
+key left
+wait 0.7
+click adv.next                             # a click ends the view and does not advance
+wait 0.7
+shot kuutei-view-click
+expect top=SC000@0x2071
+move text.older                            # the arrow lights up
+wait 0.7
+shot kuutei-view-arrow-hover
+click text.older
+wait 0.9
+shot kuutei-view-arrow-back1
+click text.older
+wait 0.9
+shot kuutei-view-arrow-back2
+click text.newer
+wait 0.9
+shot kuutei-view-arrow-forward1
+click adv.next
+wait 0.9
+shot kuutei-view-arrow-click
+expect top=SC000@0x2071
+advance 1
+expect top=SC000@0x2165                    # page 14
+shot kuutei-view-page14

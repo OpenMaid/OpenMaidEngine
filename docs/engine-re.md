@@ -5324,6 +5324,10 @@ It is 3.09H's text in every rule (`TextRules`): the wrap (`0x440840`), the recor
 - **The mark of the messages read** is 3.37C's (`0x44bd70`, `0x44bc30`, `0x44b730`): each message as its script and place, in
   `SAVE\RT.DAT`.
 
+**Checked** on screen (2026-12-27). With `tools/drive/scenarios/kuutei-opening.steps` and `kuutei-text-view.steps` the pages of
+`SC000` and the screens of the text view are native's to the pixel in the port, but for the wait indicator, which turns by the
+clock.
+
 ### Auto and Skip in 3.21F
 
 - **Auto** (`0x409e40`) is 3.37C's: turning it on ends the text wait when the skip service is on, and a time of 0 is 100 ms.
@@ -5354,7 +5358,9 @@ the others; no menu has an item for it, so the read skip is the scripts' to set.
 ### Where the port differs from AGE 3.21F on purpose
 
 "Read" means the original's side is from its code alone. The rows of 3.09H's table above hold here too, and with them the
-rows of 3.37C's that it takes over, but for "Two faces of one size", which 3.21F has put right.
+rows of 3.37C's that it takes over, but for "Two faces of one size", which 3.21F has put right. The row of the wheel on a page
+with a timed callback was seen here too: of 24 turns on `SC000`'s thirteenth page native took 21, and the port takes every one
+(2026-12-27).
 
 | What | The original | The port | Why |
 |---|---|---|---|

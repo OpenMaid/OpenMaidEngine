@@ -498,8 +498,8 @@ public sealed class GameProfileSelectionTests
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("pg2");
     }
 
-    /// <summary>空帝戦騎, the fourth SYS3 game, is being added (docs/adding-a-game.md): it is recognized (P1) and its saves
-    /// are not written yet. Its build is 3.09H's child.</summary>
+    /// <summary>空帝戦騎, the fourth SYS3 game, is being added (docs/adding-a-game.md): it plays to its first scene (P2)
+    /// and its saves are not written yet. Its build is 3.09H's child.</summary>
     [Fact]
     public void KuuteiSenkiIsAddedBesideGenrinNoKishougun2()
     {
@@ -509,7 +509,7 @@ public sealed class GameProfileSelectionTests
                      (kuutei.SysGenerationId, kuutei.EngineBuildId, kuutei.EngineAbiId, kuutei.NaturalBootScript));
         Assert.Equal(["SYS3321"], kuutei.ScriptRevisions);
         Assert.True(kuutei.Matches(new GameCatalogIdentity("S3IC321", "空帝戦騎")));
-        Assert.Equal(("P1", "none"), (kuutei.Support.PlayId, kuutei.Support.ModdingId));
+        Assert.Equal(("P2", "none"), (kuutei.Support.PlayId, kuutei.Support.ModdingId));
         Assert.False(kuutei.Support.IsPlayable);
         Assert.False(kuutei.PersistenceWritesEnabled);
         Assert.True(kuutei.Persistence.CatalogStatesSaveVersion);

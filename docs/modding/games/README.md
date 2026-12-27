@@ -23,7 +23,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Himegari Dungeon Meister | `himegari` | `SYS4422` | P3 (complete) | M3 (base mod) | [the guide](himegari.md) |
 | Kamidori Alchemy Meister | `kamidori` | `SYS4433` | P3 (complete) | M3 (base mod) | [the guide](kamidori.md) |
 | Madou Koukaku | `koukaku` | `SYS4443` | P3 (complete) | M3 (base mod) | [the guide](koukaku.md) |
-| Kuutei Senki | `kuutei` | `SYS3321` | P1 (recognized) | none | [the guide](kuutei.md) |
+| Kuutei Senki | `kuutei` | `SYS3321` | P2 (boots) | none | [the guide](kuutei.md) |
 | Amayui Labyrinth Meister | `labyrinth` | `SYS4485` | P3 (complete) | M3 (base mod) | [the guide](labyrinth.md) |
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
 | Maid in Bunny | `maidinbunny` | `SYS3087` | P3 (complete) | M3 (base mod), without data files, Lua state kept with a save, scripts that run when the game starts or text packages for the game's text | [the guide](maidinbunny.md) |
@@ -199,7 +199,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `kuutei` (`--game kuutei`) |
 | Title | Kuutei Senki (空帝戦騎) |
-| Support | play P1 (recognized); modding none |
+| Support | play P2 (boots); modding none |
 | Engine build | AGE `3.21F` |
 | Engine ABI | `SYS3321` |
 | Catalog revision | `S3IC321` |
