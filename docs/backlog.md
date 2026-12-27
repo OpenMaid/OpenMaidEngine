@@ -926,7 +926,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 
   Done when each is fixed or dropped with a reason, and `adding-a-game.md` describes no workaround.
 - **Onboard 冥色の隷姫 (reiki, AGE 3.30D, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "Let's take on reiki
-  next". The fifth SYS3 game. The work is on `feature/reiki`, from `feature/sys3`, and stays off `develop` with it.
+  next". The fifth SYS3 game. The work is on `feature/reiki`, from `feature/sys3`, and stays off `develop` with it. It stands at
+  **P3** and **M3** since 2026-12-27.
   - **Steps 1 and 2 are done (2026-12-27), P0.** Every intake check passes: 461 scripts, no append and none of them loose;
     1,839,642 instructions, 194 distinct opcodes, none without a handler; 14,243 catalog entries in five archives, no
     placeholder, and one name without a file (`OP.MPG`, which lies loose). Saved prefix `[158436, 1, 116, 1, 1, 1]`, full banks
@@ -963,7 +964,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     kind `reiki.tables`. Six examples play in the port, three of them on both targets. Playing them showed that a mod's changes to
     the tables were gone after a load, since the place for them was in `SYSTEM3`, which a load leaves before it. It is in `INIT2`
     now. The guide is `modding/games/reiki.md`.
-  - **Next:** step 11, the closeout, and then the play to the ending (P4), which is the user's.
+  - **Step 11 is done (2026-12-27):** the references are current, and the engine's suite and the workspace gates pass.
+  - **Open:** the play to the ending (P4), which is the user's.
+
+  Done at P3 and M3, or where the user stops it.
 - **Onboard 空帝戦騎 (kuutei, AGE 3.21F, catalog `S3IC321`, scripts `SYS3321`).** The user, 2026-12-27: "let's get started on
   bringing kuutei up to the same standard". The fourth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27)
   and stays off `develop` until the user says so. It stands at **P3** and **M3** since 2026-12-27.

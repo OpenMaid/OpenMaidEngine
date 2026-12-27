@@ -201,7 +201,7 @@ revision changes; a sweep then checks the rows that matter. Eighteen builds have
 | `bg2` | 戦女神2 (SYS3) | 3.37C | `0x40eba0` | `ctx+0x62694` | 303 | `0x4685e0` |
 | `pg2` | 幻燐の姫将軍2 (SYS3) | 3.09H | `0x402ed0` | `ctx+0x61e88` | 277 | `0x460ec0` |
 | `kuutei` | 空帝戦騎 (SYS3) | 3.21F | `0x402ef0` | `ctx+0x62420` | 285 | `0x468520` |
-| `reiki` | 冥色の隷姫 (SYS3), being added | 3.30D | `0x40d7d0` | `ctx+0x624b8` | 288 | `0x4624e0` |
+| `reiki` | 冥色の隷姫 (SYS3) | 3.30D | `0x40d7d0` | `ctx+0x624b8` | 288 | `0x4624e0` |
 
 0.87D (`maidinbunny`, SYS3) is pinned too, with a table of another shape; it has no near build to be compared with
 ("ARCGameEngine 0.87D"). bg2's is in "AGE 3.37C", pg2's in "AGE 3.09H", kuutei's in "AGE 3.21F", and reiki's in
