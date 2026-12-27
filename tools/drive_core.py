@@ -677,7 +677,7 @@ def key_chord(name: str) -> tuple[bool, int]:
 
 # Capabilities both targets offer (native: drive_native.CAPABILITIES; port: PortCapabilities in godot/Main.Drive.cs).
 # Committed scenarios may use these and nothing target-only.
-SHARED_CAPABILITIES = ("dialogs", "answer", "window", "menu", "rand", "options", "models")
+SHARED_CAPABILITIES = ("dialogs", "answer", "enter", "window", "menu", "rand", "options", "models")
 
 # AGERC.DLL's menu-bar commands (menu 110; docs/engine-re.md "Native menu bar"), by the names `menu` steps take.
 MENU_COMMANDS = {
@@ -858,6 +858,8 @@ STEPS = {
                      "both: the 終了 dialog); with text=, fail unless one's title or text holds TEXT", "dialogs"),
     "answer": _spec(1, 1, "", "answer BUTTON                 press a button of an open dialog (radio buttons too)",
                     "answer"),
+    "enter": _spec(1, 1, "", "enter TEXT                    put TEXT in the open dialog's text box, in place of what "
+                   "it holds (op 0x144's name and comment editor); `answer 決定` accepts it", "enter"),
     "close-request": _spec(0, 0, "", "close-request                 ask to close as the close button and ESC do: AGE "
                            "opens its 終了 dialog (quit / return to title / cancel); while a dialog is open, the "
                            "click on the disabled window beeps and flashes it"),
@@ -1408,6 +1410,8 @@ class Executor:
             return result
         elif step.name == "answer":
             return self.client.call("answer", button=step.args[0])
+        elif step.name == "enter":
+            return self.client.call("enter", text=step.args[0])
         elif step.name == "close-request":
             self.client.call("close-request")
         elif step.name == "window":

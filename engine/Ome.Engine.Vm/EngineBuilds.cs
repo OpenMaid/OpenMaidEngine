@@ -631,10 +631,13 @@ public static class EngineBuilds
                 SignedNumbers = false,
             },
             // The surfaces and the MMX workers of 3.37C, but a stretched copy, a colour blend (0x430300) and a fill
-            // (0x429a90) do not read the clip rectangles.
+            // (0x429a90) do not read the clip rectangles. A movie is opened by its file's name (0x445420).
             Gfx = Age337C.Rules.Gfx with
             {
-                Pictures = Age337C.Rules.Gfx.Pictures! with { KeepsToClips = false, FillKeepsToClip = false },
+                Pictures = Age337C.Rules.Gfx.Pictures! with
+                {
+                    KeepsToClips = false, FillKeepsToClip = false, MoviesByName = true,
+                },
             },
             // The window procedure (0x451360) reads the wheel, which 3.37C's does not: a turn at a text wait raises action
             // 3 or 1. A timed sequence that fell behind goes on from the times it fell due (0x41a6c0).
@@ -694,7 +697,8 @@ public static class EngineBuilds
                 RecordsLineBreaks = false,
             },
             // A stretched copy (0x4238f0), a colour blend (0x433610) and a fill (0x4244a0) do not read the clip rectangles.
-            Gfx = Age309H.Rules.Gfx,
+            // A movie is opened through the catalog (0x440880), as in 3.37C.
+            Gfx = Age309H.Rules.Gfx with { Pictures = Age309H.Rules.Gfx.Pictures! with { MoviesByName = false } },
             // The window procedure (0x44ce40) reads the wheel, and op 0xcf (0x4178b0) goes on from the times that fell due.
             Input = Age337C.Rules.Input with { ReadsWheel = true, CatchUpKeepsTime = true },
             // 3.21F's: the click that cancels Skip works as the button goes down (0x4062a0), and a page that Auto turns is

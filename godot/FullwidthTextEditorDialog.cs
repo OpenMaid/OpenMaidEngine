@@ -16,14 +16,16 @@ public partial class FullwidthTextEditorDialog : Window
         CustomMinimumSize = new Vector2(0, 28),
     };
     private readonly ShellStrings _strings;
+    private readonly ShellStrings _japanese;
     private readonly GameTextEntry _entry;
     private bool _completed;
 
     public event Action<bool, string, string?>? EditCompleted;
 
-    public FullwidthTextEditorDialog(ShellStrings strings, GameTextEntry entry)
+    public FullwidthTextEditorDialog(ShellStrings strings, ShellStrings japanese, GameTextEntry entry)
     {
         _entry = entry;
+        _japanese = japanese.WithGameText(entry.Text);
         strings = strings.WithGameText(entry.Text);
         _strings = strings;
         Title = strings[ShellBoxes.NameEntryTitle];
@@ -68,6 +70,43 @@ public partial class FullwidthTextEditorDialog : Window
         PopupCentered(new Vector2I(430, 160));
         _edit.GrabFocus();
         _edit.SelectAll();
+    }
+
+    /// <summary>The dialog as the drive protocol lists it: in Japanese, whatever the shell shows, with what its text
+    /// box holds.</summary>
+    public System.Text.Json.Nodes.JsonObject Describe() => new()
+    {
+        ["title"] = _japanese[ShellBoxes.NameEntryTitle],
+        ["text"] = _entry.Prompt(_japanese[ShellBoxes.NameEntryPrompt]),
+        ["buttons"] = new System.Text.Json.Nodes.JsonArray(_japanese[ShellBoxes.NameEntryAccept],
+                                                           _japanese[ShellBoxes.NameEntryCancel]),
+        ["field"] = _edit.Text,
+    };
+
+    /// <summary>Press a button by its Japanese or shown label. Returns the Japanese label, or null when neither
+    /// matches.</summary>
+    public string? Press(string button)
+    {
+        foreach (string key in new[] { ShellBoxes.NameEntryAccept, ShellBoxes.NameEntryCancel })
+        {
+            if (!Same(button, _japanese[key]) && !Same(button, _strings[key])) continue;
+            if (key == ShellBoxes.NameEntryAccept) TryAccept();
+            else Cancel();
+            return _japanese[key];
+        }
+        return null;
+
+        static bool Same(string wanted, string label)
+            => string.Equals(wanted.Trim(), label, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Put <paramref name="text"/> in the text box, in place of what it holds, which is returned.</summary>
+    public string Enter(string text)
+    {
+        string previous = _edit.Text;
+        _edit.Text = text;
+        _error.Text = "";
+        return previous;
     }
 
     private void TryAccept()

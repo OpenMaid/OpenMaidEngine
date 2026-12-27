@@ -49,7 +49,7 @@ from drive_core import DriveError  # noqa: E402
 
 AGENT = core.DATA / "native-agent.js"
 ENGINE_CTX_TOML = paths.VM_MAP / "engine-ctx.toml"
-CAPABILITIES = ("dialogs", "answer", "window", "menu", "rand", "options", "models", "detach", "memory")
+CAPABILITIES = ("dialogs", "answer", "enter", "window", "menu", "rand", "options", "models", "detach", "memory")
 QUIET_EVENTS = {"folder", "request", "activated", "foreground", "setting"}       # logged, but not sent to clients
 
 
@@ -260,6 +260,8 @@ class Win32(core.Windows):
 
         self.GuiThreadInfo = GuiThreadInfo
         user32.GetGUIThreadInfo.argtypes = [wintypes.DWORD, ctypes.POINTER(GuiThreadInfo)]
+        user32.GetParent.argtypes = [wintypes.HWND]
+        user32.GetParent.restype = wintypes.HWND
 
     def thread_active_window(self, hwnd: int) -> int:
         """The active window of `hwnd`'s thread, or 0 when that thread has none."""
@@ -287,8 +289,27 @@ class Win32(core.Windows):
                 "title": self.text(hwnd),
                 "text": "\n".join(text for _, kind, text in children if kind == "Static" and text),
                 "buttons": [(handle, text) for handle, kind, text in children if kind == "Button"],
+                # The dialog's own text boxes: an edit inside a combo box has that box as its parent.
+                "fields": [handle for handle, kind, _ in children
+                           if kind == "Edit" and self.user32.GetParent(handle) == hwnd],
             })
         return boxes
+
+    def field_text(self, hwnd: int) -> str:
+        """What a text box of another process holds, which GetWindowText does not read across processes."""
+        ctypes, wintypes, user32 = self.ctypes, self.wintypes, self.user32
+        length = self.send(hwnd, WM_GETTEXTLENGTH, 0, 0)
+        buffer = ctypes.create_unicode_buffer(length + 1)
+        self._send_text(hwnd, WM_GETTEXT, length + 1, buffer)
+        return buffer.value
+
+    def set_field_text(self, hwnd: int, text: str) -> None:
+        self._send_text(hwnd, WM_SETTEXT, 0, self.ctypes.create_unicode_buffer(text))
+
+    def _send_text(self, hwnd: int, message: int, wparam: int, buffer: Any, seconds: float = 10) -> None:
+        """Windows carries WM_SETTEXT's and WM_GETTEXT's buffers across processes, and to a window of the ANSI code
+        page as this one's text."""
+        self.send(hwnd, message, wparam, self.ctypes.cast(buffer, self.ctypes.c_void_p).value or 0, seconds)
 
     def post(self, hwnd: int, message: int, wparam: int, lparam: int) -> None:
         self.user32.PostMessageW(hwnd, message, wparam, lparam)
@@ -313,8 +334,6 @@ class Win32(core.Windows):
 
     def child_dialogs(self, hwnd: int) -> list[int]:
         """The dialog's DS_CONTROL pages: its direct #32770 children."""
-        self.user32.GetParent.argtypes = [self.wintypes.HWND]
-        self.user32.GetParent.restype = self.wintypes.HWND
         found: list[int] = []
 
         def child(handle, _):
@@ -533,6 +552,7 @@ WM_SYSKEYDOWN, WM_SYSKEYUP, VK_MENU, VK_F10, VK_RETURN = 0x104, 0x105, 0x12, 0x7
 WM_SYSCOMMAND, SC_MINIMIZE, SC_RESTORE = 0x112, 0xF020, 0xF120
 WM_COMMAND, WM_INITMENU, MF_BYCOMMAND, MF_GRAYED, MF_DISABLED, MF_CHECKED = 0x111, 0x116, 0x0, 0x1, 0x2, 0x8
 WM_ENTERMENULOOP = 0x211
+WM_SETTEXT, WM_GETTEXT, WM_GETTEXTLENGTH = 0x0C, 0x0D, 0x0E
 WM_SETCURSOR, HTERROR = 0x20, 0xFFFE
 WM_HSCROLL, WM_VSCROLL, TB_THUMBPOSITION, TB_ENDTRACK, TBS_VERT = 0x114, 0x115, 4, 8, 0x2
 TBM_GETPOS, TBM_SETPOS, BM_GETCHECK, IDOK, IDCANCEL, GWL_STYLE = 0x400, 0x405, 0xF0, 1, 2, -16
@@ -1124,9 +1144,25 @@ class Daemon:
         return f"#{resid:#x}" if name is None else core.normalize_script(name)
 
     def op_dialogs(self, request: dict[str, Any]) -> dict[str, Any]:
+        """A dialog with one text box gives what it holds as `field`, as the port's does."""
         return {"dialogs": [{"title": box["title"], "text": box["text"],
-                             "buttons": [text for _, text in box["buttons"]]}
+                             "buttons": [text for _, text in box["buttons"]],
+                             **({"field": win32().field_text(box["fields"][0])} if len(box["fields"]) == 1 else {})}
                             for box in win32().dialogs(self.age_pid)]}
+
+    def op_enter(self, request: dict[str, Any]) -> dict[str, Any]:
+        text = request.get("text")
+        if not isinstance(text, str):
+            raise DriveError("'enter' needs a string 'text'")
+        boxes = [box for box in win32().dialogs(self.age_pid) if box["fields"]]
+        if not boxes:
+            raise DriveError("no open dialog has a text box")
+        fields = boxes[0]["fields"]
+        if len(fields) != 1:
+            raise DriveError(f"the dialog {boxes[0]['title']!r} has {len(fields)} text boxes, and 'enter' fills one")
+        previous = win32().field_text(fields[0])
+        win32().set_field_text(fields[0], text)
+        return {"text": boxes[0]["text"], "entered": win32().field_text(fields[0]), "previous": previous}
 
     def op_answer(self, request: dict[str, Any]) -> dict[str, Any]:
         button = request.get("button")

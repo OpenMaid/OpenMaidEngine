@@ -23,13 +23,7 @@ public readonly record struct Sys4PersistencePaths(
         ArgumentNullException.ThrowIfNull(startupSettings);
         ArgumentException.ThrowIfNullOrWhiteSpace(gameRoot);
 
-        bool useAppData = int.TryParse(
-            startupSettings.GetValueOrDefault("USEAPPDATAFOLDER"),
-            NumberStyles.Integer,
-            CultureInfo.InvariantCulture,
-            out int useAppDataValue)
-            && useAppDataValue != 0;
-        string root = useAppData
+        string root = UsesAppData(startupSettings)
             ? localApplicationDataRoot
                 ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
             : gameRoot;
@@ -44,6 +38,20 @@ public readonly record struct Sys4PersistencePaths(
             saveDirectory,
             Path.Combine(settingsDirectory, startupSettings.SettingsFile));
     }
+
+    /// <summary>Where native AGE reads its settings when they lie in the install; null when they lie in the user's
+    /// folder, or when the catalog names no folder that can be one.</summary>
+    public static string? InstalledSettings(Sys4StartupSettings startupSettings, string gameRoot)
+    {
+        ArgumentNullException.ThrowIfNull(startupSettings);
+        if (UsesAppData(startupSettings)) return null;
+        try { return ResolveNative(startupSettings, gameRoot).Sys4RegIniPath; }
+        catch (InvalidDataException) { return null; }
+    }
+
+    private static bool UsesAppData(Sys4StartupSettings startupSettings)
+        => int.TryParse(startupSettings.GetValueOrDefault("USEAPPDATAFOLDER"), NumberStyles.Integer,
+                        CultureInfo.InvariantCulture, out int value) && value != 0;
 
     public static Sys4PersistencePaths ResolveProfileOverride(
         Sys4StartupSettings startupSettings,

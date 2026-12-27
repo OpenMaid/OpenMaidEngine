@@ -29,6 +29,9 @@ public interface IDriveBackend
     JsonArray Dialogs() => throw new DriveProtocolException("'dialogs' has no implementation here");
     /// <summary>Press the named button of an open dialog; returns {text, answered} (capability "answer").</summary>
     JsonObject Answer(string button) => throw new DriveProtocolException("'answer' has no implementation here");
+    /// <summary>Put <paramref name="text"/> in the open dialog's text box, in place of what it holds; returns {text,
+    /// entered, previous} (capability "enter").</summary>
+    JsonObject Enter(string text) => throw new DriveProtocolException("'enter' has no implementation here");
     /// <summary>Minimize the game window or restore it, as its title-bar and taskbar buttons do (native: WM_SYSCOMMAND
     /// SC_MINIMIZE / SC_RESTORE); returns {minimized} (capability "window").</summary>
     JsonObject Window(bool minimize) => throw new DriveProtocolException("'window' has no implementation here");
@@ -266,6 +269,12 @@ public sealed class DriveDispatcher
                 RequireCapability("answer");
                 string button = request.Text("button");
                 return Immediate(request, reply, () => _backend.Answer(button));
+            }
+            case "enter":
+            {
+                RequireCapability("enter");
+                string text = request.Text("text");
+                return Immediate(request, reply, () => _backend.Enter(text));
             }
             case "window":
             {

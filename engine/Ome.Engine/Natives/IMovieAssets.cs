@@ -10,7 +10,7 @@ public interface IMovieAssets
 
     /// <summary>The movie's file. Throws when it cannot be read or is not an MPEG program stream, MP4 or ASF movie.
     /// </summary>
-    /// <param name="byName">AGE opens it by its name (op 0x1c0), which does not mark it seen.</param>
+    /// <param name="byName">AGE opens it by its name (op 0x1c0 of 3.09H and 3.21F), which does not mark it seen.</param>
     MoviePayload Read(AssetEntry movie, bool byName = false);
 }
 

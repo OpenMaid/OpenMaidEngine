@@ -31,7 +31,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Meishoku no Reiki | `reiki` | `SYS3324` | P3 (complete) | M3 (base mod) | [the guide](reiki.md) |
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
-| Minefukaki Se ni Tayutau Uta | `tayuuta` | `SYS3324` | P2 (boots) | none | [the guide](tayuuta.md) |
+| Minefukaki Se ni Tayutau Uta | `tayuuta` | `SYS3324` | P3 (complete) | none | [the guide](tayuuta.md) |
 | Tenmei no Conquista | `tenmei` | `SYS4482` | P3 (complete) | M3 (base mod) | [the guide](tenmei.md) |
 | Ikusa Megami VERITA | `verita` | `SYS4424` | P3 (complete) | M3 (base mod) | [the guide](verita.md) |
 
@@ -361,13 +361,13 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `tayuuta` (`--game tayuuta`) |
 | Title | Minefukaki Se ni Tayutau Uta (峰深き瀬にたゆたう唄) |
-| Support | play P2 (boots); modding none |
+| Support | play P3 (complete); modding none |
 | Engine build | AGE `3.32I` |
 | Engine ABI | `SYS3324` |
 | Catalog revision | `S3IC324` |
 | Boot script | `SYSTEM3.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/tayuuta/` beside the repository by default |
-| Port saves | disabled (read-only game) |
+| Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/tayuuta/` of the engine's data folder) |
 | OMS modules | `tayuuta.scripts` (generated; no `tayuuta.globals`, the game has no registry yet) |
 | Speakers | no dialogue prelude yet |
 | Tables | none yet |

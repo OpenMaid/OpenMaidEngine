@@ -308,9 +308,18 @@ public sealed class Sys4RegIniStore
     {
         _document = File.Exists(_path)
             ? IniDocument.Parse(File.ReadAllText(_path, Cp932))
-            : IniDocument.Empty();
+            : InstalledDocument() ?? IniDocument.Empty();
         AddMissingNativeKeys();
         return _document;
+    }
+
+    // What a profile without a file of its own starts from (Sys4StartupSettings.InstalledSettingsPath), which is only
+    // read: the first write makes the profile's.
+    private IniDocument? InstalledDocument()
+    {
+        if (_startupSettings.InstalledSettingsPath is not { } installed || !File.Exists(installed)) return null;
+        try { return IniDocument.Parse(File.ReadAllText(installed, Cp932)); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return null; }
     }
 
     private static Encoding CreateCp932()

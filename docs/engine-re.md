@@ -5455,7 +5455,7 @@ Addresses are 3.30D's, or `3.37C=3.30D`. What 3.30D lacks is mostly what 3.21F l
 | A page that Auto turns | none (`adv_input_service_poll@0x409580`) | real, built: `AutoRules.TurnMarksRead` ("Auto and Skip in 3.30D"). 3.21F has the same and had been missed |
 | The indicator under a callback | the same code; the catalog is the first of these games' to set `CONTROLDISIBLECURSOR` | real, built: `Sys4StartupSettings.KeepsIndicatorForCallbacks` |
 | Ten settings 3.30D does not have | ops `0x9`, `0xa2`, `0xaa`, `0x140`, `0x144`, `0x19c`, `0x19e` to `0x1a2`, `0x1ab` to `0x1af`; the unpaired helpers `0x4066a0`, `0x40b020`, `0x40b250`, `0x40c420`, `0x436d10`, `0x437160`, `0x4371a0`, `0x437210`, `0x437280`, `0x4372f0` (all of them find the folder set:SavePath names) | the same in practice. set:CoexistMesSkip, ReDrawTextOnKey, AutoLineFeed, NoChangeClipOnBackup, UseAppDataFolder, SavePath, RegFilePath, RegSubKey and KeepMusicVolume work as 3.37C's defaults do, and the saves are in `SAVE\` ("Saves and settings in 3.30D"). display:UseIVideoWindow is the settings file's business too: `Settings` leaves it out |
-| Movies | ops `0x1c0`, `0x1c6` | the same in practice: one way to play a movie, where 3.37C chooses between two by display:UseIVideoWindow |
+| Movies | ops `0x1c0`, `0x1c6` | the same in practice: one way to play a movie, where 3.37C chooses between two by display:UseIVideoWindow. Both open the file through the catalog (`0x440880`), which marks the movie seen in `SAVE.DAT`; 3.09H and 3.21F open it by its name and do not (`PictureSurfaceRules.MoviesByName`) |
 | Sound | ops `0x72`, `0xbf`, `0xc4`, `0xfa`, `0x1bc`, `0x1bd`, `0x1bf`; helper `0x404dc0`=`0x404d30` | the same in practice. No flags for the next voice (op `0x1cf` and `0x1d5` are not in this build) and no set:KeepMusicVolume |
 | How a cell lies in memory | ops `0x64`, `0x12d` to `0x12f`, `0x147`, `0x19b`, `0x1a5` and the operand readers | the same in practice: 3.21F's form, XORed with the key (`ctx+0x2e530`) and turned left by 21 bits. 3.37C turns it by seven more. The native driver decodes it |
 | Loading a numbered save | ops `0xab`, `0x190`, `0x19f`, `0x1a1` (`0x40ba10`=`0x40bf60`) | the same in practice ("Saves and settings in 3.30D") |
@@ -5514,7 +5514,9 @@ value of the games before it, it comes off first and starts again after a whole 
 **Checked** (2026-12-27). `tools/drive/scenarios/reiki-save-load.steps` passes on both targets with the same pictures, and each
 engine loads the other's save and goes on from its page. `SAVE00.DAT` and `SAVE.DAT` differ in their time stamps and play time
 alone, `SAVE00.STH` is the same file, and `RT.DAT` marks the same messages and differs only in a record pointer that native
-ignores. A page that a click ends is marked; one that Auto turns, or that choosing Auto in the menu ends, is not.
+ignores. (`SAVE.DAT` also marks the opening movie seen, which this check passed over and 3.32I's found: the port does too since
+that day, "Saves and settings in 3.32I".) A page that a click ends is marked; one that Auto turns, or that choosing Auto in the
+menu ends, is not.
 `reiki-options.steps`, and a press on each control of the options page, leave the same pictures and identical `SYS3REG.INI` files.
 
 ### The menu bar and the dialogs of 3.30D
@@ -5602,7 +5604,7 @@ code. Addresses are 3.32I's, or `3.30D=3.32I`.
 | A page that Auto turns | none (`adv_input_service_poll@0x4097c0`) | real, built: marked as read, as in 3.37C |
 | Auto and Skip at once | none (the toggles `0x404c60` and `0x4062a0`) | real: set:CoexistMesSkip is back, and the catalog sets it to 1. The port had it from the later builds |
 | The menu's commands | none (`AGERC.DLL`, and the engine's `0x404d30`) | real, built: 4.15D's `ShellRules` ("The menu bar and the dialogs of 3.32I") |
-| Movies | ops `0x1c0`, `0x1c6` (`0x4175b0`, `0x4177c0`) | the same in practice: 3.37C's two ways to play one, by display:UseIVideoWindow. The key is in the settings file again (`Settings`) |
+| Movies | ops `0x1c0`, `0x1c6` (`0x4175b0`, `0x4177c0`) | the same in practice: 3.37C's two ways to play one, by display:UseIVideoWindow, and both open it through the catalog (`0x440d30`, `0x4415e0`). The key is in the settings file again (`Settings`) |
 | Two flags for the next voice, and the music's volume under it | ops `0x82`, `0xc4`, `0x1bd`; `voice_bgm_duck_begin` (`0x404d30`=`0x404e30`) | the same as 3.37C's, and op `0x1cf` sets the flags. No script of the game has the op |
 | A mask for the keys | op `0x10f` and the window procedure (`0x44dc60`) | the same as 3.37C's; bit 0 is F1's and bit 9 F10's. No script of the game has the op |
 | Saving | ops `0xaa`, `0x19e`, `0x1ae` (`0x404880`, `0x40b370`, `0x416510`, `0x416bb0`) | the same in practice. `SAVE\` is made where it is missing, and the shared save is then written, where 3.30D leaves off after making the folder. The port always has the folder |
@@ -5636,6 +5638,32 @@ first picture is the same on both.
 - **Both at once.** `COEXISTMESSKIP` is 1, so turning Skip on (`0x404c60`) leaves Auto on, and the other way round (`0x4062a0`).
 - **The wheel, the joystick and op `0xcf`'s catch-up** are 3.30D's.
 
+### Saves and settings in 3.32I
+
+- **The numbered saves** (`0x40b370`, read by `0x40c270`), the shared `SAVE.DAT` (`0x404880`) and `SAVE\RT.DAT` are 3.30D's, with the
+  stamp `332I`. `SAVEVERSION` is 210, so the unlocked catalog entries are encrypted, and the marks of the catalog's last two
+  entries are left out as there.
+- **The comment of a save** is in the shared strings of `SAVE.DAT`, one for each of its two lines: `SAVE` stores what op `0x144`
+  gave it with op `0x1a9`.
+- **The opening movie is marked as seen.** Op `0x1c0` opens it with `asset_open_indexed_entry` (`0x436d00`), which marks every
+  entry it opens. 3.30D (`0x440880`) and 3.37C (`0x444320`, `0x444c00`) do the same; 3.09H and 3.21F open the file by its name and
+  mark nothing. The port did as 3.09H does for every build until 2026-12-27 (`PictureSurfaceRules.MoviesByName`).
+- **`SYS3REG.INI`** has 3.37C's keys, the movies' way among them (writer `0x445090`).
+- **The disc brings a `SYS3REG.INI`** with the game's own values: music and sound effects at 5000, voices at 8000, a message speed
+  of 25 and a window opacity of 4, the same that 初期設定に戻す on the options page sets. The engine's registered defaults are other
+  ones (no volumes, 5 and 8). AGE reads the file beside the program, so a first start has them. 空帝戦騎's disc brings one too.
+  A profile of the port that has no settings file yet starts from the one in the install (`Sys4StartupSettings.InstalledSettingsPath`),
+  for every game that keeps its settings there and not in the user's folder; it only reads it.
+- **A picture of the screen** (`0x406870`) goes to system:SaveBMPPath, and beside the program when that is empty.
+- **Append catalogs**: `0x436a80` opens every `*.AAI` beside the program, as 3.37C does.
+
+**Checked** (2026-12-27). `tools/drive/scenarios/tayuuta-save-load.steps` passes on both targets with the same pictures, a comment
+of both its lines among them, and each engine loads the other's save and goes on from its page. `SAVE00.DAT` and `SAVE.DAT`
+differ in their time stamps and play time alone, `SAVE00.STH` is the same file, and `RT.DAT` marks the same messages, those that Auto
+turned among them, and differs only in a record pointer that native ignores. With 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ on, both stop at the same page.
+`tayuuta-options.steps`, and a press on each control of the options page, leave the same pictures and identical `SYS3REG.INI`
+files.
+
 ### The menu bar and the dialogs of 3.32I
 
 `/tayuuta/3.32I/AGERC.DLL` (dated 2006-07-26, 81,920 bytes) is a new build of 3.21F's with the same items in menu 110, in Japanese;
@@ -5661,6 +5689,17 @@ every picture before it came from the source's corner. And the one strip from be
 area's left edge. Neither shows in an area at the screen's corner, which is the only one a script sets.
 
 The port has it for every build whose screen is a surface (`Graphics.SetPictureTransitionArea`).
+
+### Where the port differs from AGE 3.32I on purpose
+
+"Read" means the original's side is from its code alone. The rows of 3.37C's table above hold here too, but for the two about
+rectangles that cross an edge (ops `0xb` and `0x1e`), which 3.32I refuses as the port does. So do 3.09H's rows of the joystick, of
+the menu and the wheel on a page with a timed callback, and of a movie that cannot be opened.
+
+| What | The original | The port | Why |
+|---|---|---|---|
+| The last two entries of the catalog in `SAVE.DAT` | Are left out of the file: whether they were ever opened is forgotten when the game ends (`0x404880`, read) | Are written too | As in 3.30D's row: an oversight in the length. Native reads a file of either length |
+| A save's comment that is too long | Says so in a second box over the editor ("AGERC's dialog 10 in each game") | Says so inside the editor, under the text box | The editor is the port's own window, and every game's says it there |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 

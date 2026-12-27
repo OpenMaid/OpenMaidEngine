@@ -36,6 +36,10 @@ public sealed partial class Graphics
     public const int ScreenSurface = 0, BackSurface = 1, WorkSurface = 2;
 
     private readonly PictureSurfaceRules? _pictures;
+
+    /// <summary>Whether a movie over the whole screen is opened by its file's name (<see
+    /// cref="PictureSurfaceRules.MoviesByName"/>).</summary>
+    internal bool OpensScreenMovieByName => _pictures is { MoviesByName: true };
     // What a slot keeps beside its pixels. A create or a load sets the clip rectangle to the whole surface and drops the
     // alpha of the picture before; the key colour stays, whatever the slot holds.
     private PictureEdges[] _pictureClips = [];

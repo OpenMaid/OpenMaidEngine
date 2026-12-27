@@ -69,6 +69,8 @@ it; git history keeps the record.
     through their runs, the master apart, which the driver sets.
   - **Not checked: a profile the launcher makes.** Whether it starts with the levels unset, and what the 設定 panel
     and the game's page then show.
+  - Where the disc puts a settings file with levels beside the game (空帝戦騎 and 峰深き瀬にたゆたう唄 so far), a new profile starts
+    with them since 2026-12-27 (`engine-re.md`, "Saves and settings in 3.32I"). Kamidori's install has no such file.
   - Done when a new profile's first start is compared on both targets, the page's bars and the levels heard, and the
     port's matches native's or the difference is decided. Until then a data folder made for manual play gets its
     levels set.
@@ -944,7 +946,11 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 5 is done (2026-12-27):** `drive.py --game tayuuta native` drives the original.
   - **Step 6 is done (2026-12-27), P2:** the boot reaches the first page of `SC0000`, the prologue, with no opcode skipped, in the
     natural boot test and in `tayuuta-opening.steps`, and the pages are native's to the pixel but for the wait mark.
-  - **Next:** step 7, the saves, the settings and the menu.
+  - **Step 7 is done (2026-12-27), P3:** saves, settings and the menu are the original's, and each engine loads the other's save
+    (`engine-re.md`, "Saves and settings in 3.32I"). It showed two things that hold for other games too: the opening movie is
+    marked as seen from 3.30D on, and a disc's own `SYS3REG.INI` gives a new profile its first settings. The driver has a step that
+    types into the comment's editor (`enter`).
+  - **Next:** step 9, the data tables, and then step 8, the comparison of the maps, the fights and the shops.
 - **Onboard 冥色の隷姫 (reiki, AGE 3.30D, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "Let's take on reiki
   next". The fifth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until the user says
   so. It stands at **P3** and **M3** since 2026-12-27.

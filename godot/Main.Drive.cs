@@ -151,7 +151,7 @@ public partial class Main
     private sealed class PortDriveBackend(Main main) : IDriveBackend
     {
         private static readonly string[] PortCapabilities =
-            { "speed", "waiting", "dialogs", "answer", "window", "menu", "rand", "options", "models", "language",
+            { "speed", "waiting", "dialogs", "answer", "enter", "window", "menu", "rand", "options", "models", "language",
               "pictures", "reference-diff", "lua", "memory" };
 
         public string Target => "port";
@@ -316,6 +316,7 @@ public partial class Main
             if (main._saveNeedsDialog is { } needs) dialogs.Add((System.Text.Json.Nodes.JsonNode?)needs.Describe());
             if (main._screenshotFolderDialog?.Describe() is { } folder) dialogs.Add((System.Text.Json.Nodes.JsonNode?)folder);
             if (main._optionsPanel is { } panel) dialogs.Add((System.Text.Json.Nodes.JsonNode?)panel.Describe());
+            if (main._fullwidthTextEditor is { } editor) dialogs.Add((System.Text.Json.Nodes.JsonNode?)editor.Describe());
             return dialogs;
         }
 
@@ -345,9 +346,27 @@ public partial class Main
                 {
                     ["text"] = (string?)question["text"], ["answered"] = needsButton,
                 };
+            if (main._fullwidthTextEditor is { } editor && editor.Press(button) is { } editorButton)
+                return new System.Text.Json.Nodes.JsonObject
+                {
+                    ["text"] = (string?)editor.Describe()["text"], ["answered"] = editorButton,
+                };
             if (main._exitConfirmation is not { } dialog || dialog.Press(button) is not { } pressed)
                 throw new DriveProtocolException($"no open dialog has a '{button}' button");
             return new System.Text.Json.Nodes.JsonObject { ["text"] = dialog.Text, ["answered"] = pressed };
+        }
+
+        /// <summary>The comment or name editor (op 0x144), the only dialog of the port's with a text box a game
+        /// waits on.</summary>
+        public System.Text.Json.Nodes.JsonObject Enter(string text)
+        {
+            if (main._fullwidthTextEditor is not { } editor)
+                throw new DriveProtocolException("no open dialog has a text box");
+            string previous = editor.Enter(text);
+            return new System.Text.Json.Nodes.JsonObject
+            {
+                ["text"] = (string?)editor.Describe()["text"], ["entered"] = text, ["previous"] = previous,
+            };
         }
 
         public (int X, int Y)? TakeCursorWarp()

@@ -12,7 +12,7 @@
   "engineBuild": "3.32I",
   "engineAbiId": "SYS3324",
   "naturalBootScript": "SYSTEM3.BIN",
-  "support": { "play": "P2", "modding": "none" },
+  "support": { "play": "P3", "modding": "none" },
   "metadataReferences": {},
   "textEntry": {
     "limit": "two-strings",
@@ -31,8 +31,7 @@
   },
   "persistence": {
     "storageNamespace": "tayuuta",
-    "writesEnabled": false,
-    "readOnlyReason": "the port does not write AGE 3.32I's saves yet",
+    "writesEnabled": true,
     "magic": "S3SD",
     "gameId": "峰深き瀬にたゆたう唄",
     "expectedPackedSaveVersion": 210,

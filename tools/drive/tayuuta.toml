@@ -23,6 +23,18 @@ point = "adv.next"        # where `advance` clicks: the middle of the canvas
 "text.older" = [726, 419]
 "text.newer" = [760, 419]
 "text.hide" = [780, 581]
+# The menu a right click opens on a page (MENU): a wheel of entries, each button this far along it.
+"menu.save" = [155, 255]         # セーブ (-> SAVE)
+"menu.load" = [155, 345]         # ロード (-> SAVE)
+"menu.option" = [155, 435]       # 環境設定 (-> CONFIG)
+"option.fade-off" = [642, 112]   # on the options page (CONFIG): 画面切り替えフェード OFF
+"option.speed-down" = [598, 187] # メッセージ速度 遅い
+"option.reset" = [612, 384]      # 初期設定に戻す
+"option.back" = [737, 384]       # 戻る
+# SAVE's page holds four slots, 120 pixels apart from y 15, each with a コメント編集 button.
+"slot.0" = [250, 75]
+"slot.0.comment" = [508, 68]
+"save.yes" = [384, 285]          # the first entry of a question (SBUNKI): セーブする, ロードする
 
 [sandbox]
 settings_file = "SYS3REG.INI"

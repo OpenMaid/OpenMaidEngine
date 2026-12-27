@@ -379,7 +379,7 @@ public partial class Main
         }
 
         GameTextEntry rule = _selectedProfile.Profile.TextEntry.WithMaxCharacters(entry.Request.MaxCharacters);
-        var editor = new FullwidthTextEditorDialog(_shellStrings, rule);
+        var editor = new FullwidthTextEditorDialog(_shellStrings, DriverStrings, rule);
         _fullwidthTextEditor = editor;
         editor.EditCompleted += (accepted, text, secondText) =>
         {

@@ -54,7 +54,7 @@ public sealed class Sys4AssetCatalog
     /// <summary>How many of <see cref="Archives"/> are the install's: all of them, except in a mod layer's longer list,
     /// where the layer's archives follow.</summary>
     private int _installArchives;
-    public Sys4StartupSettings StartupSettings { get; }
+    public Sys4StartupSettings StartupSettings { get; private set; }
     /// <summary>The font files the game ships in its catalog, with the face each provides (the trailer's font list,
     /// AGE 4.38D). Empty for a catalog without the list.</summary>
     public IReadOnlyList<Sys4CatalogFont> Fonts { get; }
@@ -131,6 +131,7 @@ public sealed class Sys4AssetCatalog
                 catalog.MountAppend(append);
             }
         }
+        catalog.StartupSettings = catalog.StartupSettings.InstalledIn(root);
         return catalog;
     }
 

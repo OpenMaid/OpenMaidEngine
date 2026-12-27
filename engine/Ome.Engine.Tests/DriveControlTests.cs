@@ -56,6 +56,8 @@ public class DriveControlTests
             ["pictures"] = new JsonArray { new JsonObject { ["name"] = "BG001.AGF", ["movie"] = false } },
         };
         public JsonObject Answer(string button) { Answered = button; return new JsonObject { ["answered"] = button }; }
+        public string? Entered;
+        public JsonObject Enter(string text) { Entered = text; return new JsonObject { ["entered"] = text }; }
         public bool? Minimized;
         public JsonObject Window(bool minimize) { Minimized = minimize; return new JsonObject { ["minimized"] = minimize }; }
         public readonly List<uint?> Seeds = new();
@@ -385,6 +387,20 @@ public class DriveControlTests
         Assert.Equal("OK", (string?)answer["result"]!["answered"]);
         Assert.Equal("OK", backend.Answered);
         Assert.Equal(0, backend.Closes);
+    }
+
+    [Fact]
+    public void EnterPutsTheTextInTheDialogAndNeedsItsCapability()
+    {
+        var backend = new FakeBackend { Capabilities = new[] { "enter" } };
+        var dispatcher = new DriveDispatcher(backend);
+        var entered = Run(dispatcher, backend, """{"id":1,"op":"enter","text":"二行 の コメント"}""");
+        Assert.Equal("二行 の コメント", (string?)entered["result"]!["entered"]);
+        Assert.Equal("二行 の コメント", backend.Entered);
+
+        backend.Capabilities = Array.Empty<string>();
+        Assert.Contains("'enter' is not supported",
+            (string?)Run(dispatcher, backend, """{"id":2,"op":"enter","text":"x"}""")["error"]);
     }
 
     [Fact]

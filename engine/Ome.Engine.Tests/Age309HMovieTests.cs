@@ -24,7 +24,7 @@ public class Age309HMovieTests
     private static Script Assemble(params (int, Operand[])[] ops)
         => ScriptAssembler.Assemble(Table, "MOVIE", [.. ops, (Exit, [])], []);
 
-    private static MovieRig Rig() => new(pictures: EngineBuilds.Age309H.Rules.Gfx.Pictures);
+    private static MovieRig Rig(string build = "3.09H") => new(pictures: EngineBuilds.Find(build)!.Rules.Gfx.Pictures);
 
     // A picture of 2 by 2 pixels, which covers the screen in quarters.
     private static RgbaImage Quarters()
@@ -65,6 +65,21 @@ public class Age309HMovieTests
         Assert.Equal((Red, Green, White, Work), (At(rig.Graphics, 2, 0, 0), At(rig.Graphics, 2, 1, 0),
                                                  At(rig.Graphics, 2, 1, 1), At(rig.Graphics, 2, 2, 0)));
         Assert.Equal((800, 600), (Shown(rig).Width, Shown(rig).Height));
+    }
+
+    /// <summary>The shared profile marks the movie seen where native opens it through the catalog: 冥色の隷姫's and
+    /// 峰深き瀬にたゆたう唄's saves mark it, and 空帝戦騎's do not.</summary>
+    [Theory]
+    [InlineData("3.09H", true)]
+    [InlineData("3.21F", true)]
+    [InlineData("3.30D", false)]
+    [InlineData("3.32I", false)]
+    [InlineData("3.37C", false)]
+    public void EarlierBuildsOpenTheMovieByItsName(string build, bool byName)
+    {
+        MovieRig rig = Rig(build);
+        Assert.True(rig.Movies.StartOnScreen(rig.Assets.Resolve(Movie)!, Movie, Flags, out _));
+        Assert.Equal(byName ? [FakeMovieAssets.NameOf(Movie)] : [], rig.Assets.ReadByName);
     }
 
     [Fact]

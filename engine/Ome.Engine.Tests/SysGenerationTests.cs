@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using Ome.Engine.Model;
 using Ome.Engine.Persistence;
 using Ome.Engine.Profiles;
 using Ome.Engine.Sys4;
@@ -60,6 +61,50 @@ public sealed class SysGenerationTests
         finally
         {
             Directory.Delete(root, recursive: true);
+        }
+    }
+
+    /// <summary>Some discs bring a settings file with the game's own volumes, which native AGE reads beside the program.
+    /// A profile starts from it, and only its own file is written.</summary>
+    [Theory]
+    [InlineData("S3IC324 ", "SYS3REG.INI", null, true)]
+    [InlineData("S4IC415 ", "SYS4REG.INI", "0", true)]
+    [InlineData("S4IC422 ", "SYS4REG.INI", "1", false)]     // native reads the user's folder
+    public void AProfileStartsFromTheSettingsBesideTheProgram(string magic, string file, string? useAppData, bool read)
+    {
+        string game = Directory.CreateTempSubdirectory("ome-install-").FullName;
+        string profile = Directory.CreateTempSubdirectory("ome-profile-").FullName;
+        try
+        {
+            string catalogFile = file[..4] + "INI.BIN", shipped = Path.Combine(game, file);
+            (string, string)[] pairs = useAppData == null ? [("NOSETMUSIC", "1")]
+                : [("USEAPPDATAFOLDER", useAppData), ("REGFILEPATH", "")];
+            File.WriteAllBytes(Path.Combine(game, catalogFile), SyntheticCatalog.Build(["A.BIN"], pairs, magic, "x"));
+            string text = "[sound]\r\nVolume1=5000\r\nMusic=2\r\n[message]\r\nMessageSpeed=25\r\n[debug]\r\nDebug=0\r\n";
+            File.WriteAllText(shipped, text);
+
+            Sys4StartupSettings settings =
+                Sys4AssetCatalog.Load(Path.Combine(game, catalogFile), NewFiles.AppendCatalogs).StartupSettings;
+            Assert.Equal(read ? shipped : null, settings.InstalledSettingsPath);
+            Sys4RegIniStore Store() => Sys4RegIniStore.ForPath(settings, Path.Combine(profile, file));
+
+            Sys4RegIniStore store = Store();
+            Assert.Equal(read, store.Load().TryGetVolume((int)AudioMixerCategory.Music, out int level) && level == 5000);
+            Assert.Equal(read ? 25 : 5, store.LoadMessageInt(Sys4RegIniStore.MessageSpeedKey, 5));
+            Assert.False(File.Exists(Path.Combine(profile, file)), "reading writes nothing");
+
+            store.SaveMessageInt(Sys4RegIniStore.MesWinAlphaKey, 3);
+            Assert.Equal(text, File.ReadAllText(shipped));
+            Assert.Equal(read, File.ReadAllText(Path.Combine(profile, file)).Contains("Volume1=5000"));
+
+            // From then on the profile's own file is the whole of it.
+            File.WriteAllText(shipped, "[message]\r\nMessageSpeed=70\r\n");
+            Assert.Equal(read ? 25 : 5, Store().LoadMessageInt(Sys4RegIniStore.MessageSpeedKey, 5));
+        }
+        finally
+        {
+            Directory.Delete(game, recursive: true);
+            Directory.Delete(profile, recursive: true);
         }
     }
 

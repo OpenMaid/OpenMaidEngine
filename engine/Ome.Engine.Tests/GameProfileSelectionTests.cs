@@ -570,8 +570,8 @@ public sealed class GameProfileSelectionTests
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("reiki");
     }
 
-    /// <summary>峰深き瀬にたゆたう唄, the sixth SYS3 game, is being added (docs/adding-a-game.md): it plays to its first
-    /// scene (P2) and its saves are not written yet. Its catalog is of 冥色の隷姫's revision, so the title tells the two apart.</summary>
+    /// <summary>峰深き瀬にたゆたう唄, the sixth SYS3 game, is being added (docs/adding-a-game.md): it plays, saves and
+    /// loads (P3). Its catalog is of 冥色の隷姫's revision, so the title tells the two apart.</summary>
     [Fact]
     public void MinefukakiSeNiTayutauUtaIsAddedBesideMeishokuNoReiki()
     {
@@ -583,9 +583,10 @@ public sealed class GameProfileSelectionTests
         Assert.True(tayuuta.Matches(new GameCatalogIdentity("S3IC324", "峰深き瀬にたゆたう唄")));
         Assert.False(tayuuta.Matches(new GameCatalogIdentity("S3IC324", "冥色の隷姫")));
         Assert.False(GameProfileRegistry.BuiltIn.Find("reiki")!.Matches(new GameCatalogIdentity("S3IC324", "峰深き瀬にたゆたう唄")));
-        Assert.Equal(("P2", "none"), (tayuuta.Support.PlayId, tayuuta.Support.ModdingId));
-        Assert.False(tayuuta.Support.IsPlayable);
-        Assert.False(tayuuta.PersistenceWritesEnabled);
+        Assert.Equal(("P3", "none"), (tayuuta.Support.PlayId, tayuuta.Support.ModdingId));
+        Assert.True(tayuuta.Support.IsPlayable);
+        Assert.True(tayuuta.PersistenceWritesEnabled);
+        Assert.Null(tayuuta.Persistence.ReadOnlyReason);
         Assert.True(tayuuta.Persistence.CatalogStatesSaveVersion);
         Assert.Equal(210, tayuuta.Persistence.ExpectedPackedSaveVersion);
         Assert.Equal([504510, 1, 1903, 1, 1, 1], tayuuta.Persistence.BankDimensions.ToArray());

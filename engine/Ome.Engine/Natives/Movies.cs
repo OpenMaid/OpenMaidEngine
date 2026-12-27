@@ -194,8 +194,9 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
     /// <summary>Start a movie over the whole screen of a build whose screen is a surface (op 0x1c0 of AGE 3.09H, 0x419930).
     /// Native's draws into the third surface, and its tick copies that to the screen, stretched, turn after turn; the
     /// frames here go to the screen themselves (<see cref="IGraphicsMovies.TryResolveScreen"/>), and the last one stays in
-    /// both surfaces. Until the first the screen shows what it did. Native opens the file by the name the catalog has for
-    /// it, so the shared profile does not mark it seen. False when it cannot play; it is then over.</summary>
+    /// both surfaces. Until the first the screen shows what it did. 3.09H and 3.21F open the file by the name the catalog
+    /// has for it, so the shared profile does not mark it seen (<see cref="PictureSurfaceRules.MoviesByName"/>). False when
+    /// it cannot play; it is then over.</summary>
     public bool StartOnScreen(AssetEntry movie, long resourceId, long movieFlags, out long playbackId)
         => StartMovie(movie, resourceId, Graphics.WorkSurface, movieFlags, modal: true,
                       initialPositionMs: 0, startDelayMs: 0, presentationDurationMs: null, mask: null,
@@ -251,7 +252,7 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
         }
         try
         {
-            MoviePayload movie = _assets.Read(asset, byName: wholeScreen);
+            MoviePayload movie = _assets.Read(asset, byName: wholeScreen && _graphics.OpensScreenMovieByName);
             _timeline?.Event("movie-start", new()
             {
                 ["resource"] = resourceId, ["playback"] = playbackId,

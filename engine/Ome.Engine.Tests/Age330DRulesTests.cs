@@ -137,7 +137,7 @@ public class Age330DRulesTests
         EngineRules rules = EngineBuilds.Age330D.Rules;
         Assert.Equal(EngineBuilds.Age309H.Rules.Input, rules.Input);
         Assert.Equal(EngineBuilds.Age321F.Rules.Auto, rules.Auto);
-        Assert.Equal(EngineBuilds.Age309H.Rules.Gfx.Pictures, rules.Gfx.Pictures);
+        Assert.Equal(EngineBuilds.Age309H.Rules.Gfx.Pictures! with { MoviesByName = false }, rules.Gfx.Pictures);
         Assert.Equal(EngineBuilds.Age321F.Rules.Shell, rules.Shell);   // its AGERC.DLL's commands are 3.21F's
     }
 

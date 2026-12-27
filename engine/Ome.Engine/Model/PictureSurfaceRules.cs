@@ -32,6 +32,10 @@ public enum PictureTransitionSteps
 /// <param name="FillKeepsToClip">Whether a fill (op 0x20) is cut to its surface's clip rectangle, as in 3.32I (0x4247e0)
 /// and 3.37C (0x426210). The builds before them cut it to the whole surface (3.09H's 0x429a90).</param>
 /// <param name="Transitions">The steps of the screen transitions.</param>
+/// <param name="MoviesByName">Whether op 0x1c0 opens its movie by the file's name, as in 3.09H (0x445420) and 3.21F
+/// (0x4491c0), so that the shared profile does not mark it seen. 3.30D (0x440880), 3.32I (0x440d30, 0x4415e0) and 3.37C
+/// (0x444320, 0x444c00) open it through the catalog, which marks it.</param>
 public sealed record PictureSurfaceRules(int SurfaceCount, bool MmxBlends = false, bool KeepsToClips = false,
                                          bool FillKeepsToClip = false,
-                                         PictureTransitionSteps Transitions = PictureTransitionSteps.Sixteenths);
+                                         PictureTransitionSteps Transitions = PictureTransitionSteps.Sixteenths,
+                                         bool MoviesByName = false);

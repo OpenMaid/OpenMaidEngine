@@ -57,7 +57,9 @@ internal static class RiffWaveSanitizer
         isInfoList = false;
         if (offset > declaredEnd - 8) return false;
         uint payloadBytes = BinaryPrimitives.ReadUInt32LittleEndian(input.Slice(offset + 4, 4));
-        ulong total64 = 8UL + payloadBytes + (payloadBytes & 1U);
+        ulong total64 = 8UL + payloadBytes;
+        // An odd chunk is followed by a pad byte, which some writers leave out of the last one.
+        if ((payloadBytes & 1U) != 0 && total64 != (ulong)(declaredEnd - offset)) total64++;
         if (total64 > int.MaxValue || total64 > (ulong)(declaredEnd - offset)) return false;
         chunkBytes = (int)total64;
         isInfoList = payloadBytes >= 4 && HasId(input, offset, "LIST")
