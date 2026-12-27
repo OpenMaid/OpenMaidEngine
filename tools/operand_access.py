@@ -550,6 +550,23 @@ _REIKI_ACCESSORS = {
     0x40FB70: Accessor("cell", 1, "vm_operand_lvalue"),
 }
 
+# 峰深き瀬にたゆたう唄's 3.32I (SYS3), from --align-accessors against reiki, every alignment unanimous (2026-12-27); bg2 agrees
+# on all twelve, pg2 and kuutei on the seven they have.
+_TAYUUTA_ACCESSORS = {
+    0x411910: Accessor("read", 1, "vm_operand_fetch"),
+    0x411330: Accessor("read-string", 1, "vm_operand_read_string_buffer"),
+    0x41B5A0: Accessor("read-string", 2, "vm_operand_read_std_string"),
+    0x4115D0: Accessor("read-string", 1, "vm_operand_format_as_string"),
+    0x40FFF0: Accessor("write", 1, "vm_operand_write"),
+    0x41B8D0: Accessor("write-string", 1, "vm_operand_write_string"),
+    0x4102A0: Accessor("bind", 1, "vm_pointer_operand_bind_element"),
+    0x4101C0: Accessor("bind", 1, "vm_pointer_operand_write"),
+    0x40FCF0: Accessor("address", 1, "vm_operand_resolve_address"),
+    0x40FF30: Accessor("string-cell", 1, "vm_operand_global_string_cell"),
+    0x40FE20: Accessor("ref-slot", 1, "vm_pointer_operand_slot"),
+    0x40FE90: Accessor("cell", 1, "vm_operand_lvalue"),
+}
+
 REFERENCE_PROFILE = "himegari"
 ENGINES: dict[str, EngineFacts] = {
     "himegari": EngineFacts(0x413860, 0x9B24C, _HIMEGARI_ACCESSORS, runtime_start=0x54F3DE, version="4.24J"),
@@ -652,6 +669,10 @@ ENGINES: dict[str, EngineFacts] = {
     # default handler 0x410080 (mov ecx, 0x200; rep stosd at 0x40de96), then stores 288 handlers, 0x1 to 0x1cd. The C
     # runtime starts at the operator new thunk 0x4624e0, as 3.37C's does, whose compiler this is.
     "reiki": EngineFacts(0x40D7D0, 0x624B8, _REIKI_ACCESSORS, runtime_start=0x4624E0, version="3.30D", table_slots=0x200),
+    # 峰深き瀬にたゆたう唄, AGE 3.32I (SYS3), dumped 2026-12-27. The ctx constructor at 0x40da90 fills 512 dwords at ctx+0x624c4
+    # with the default handler 0x4103a0 (mov ecx, 0x200; rep stosd at 0x40e17b), then stores 290 handlers, 0x1 to 0x1cf. The C
+    # runtime starts at the operator new thunk 0x4633d0, as 3.30D's does.
+    "tayuuta": EngineFacts(0x40DA90, 0x624C4, _TAYUUTA_ACCESSORS, runtime_start=0x4633D0, version="3.32I", table_slots=0x200),
 }
 
 

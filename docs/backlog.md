@@ -925,6 +925,15 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     pairs (the window procedure, the main tick, import call sites) would reach them.
 
   Done when each is fixed or dropped with a reason, and `adding-a-game.md` describes no workaround.
+- **Onboard 峰深き瀬にたゆたう唄 (tayuuta, AGE 3.32I, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "let's get
+  started on tayuuta". The sixth SYS3 game. The work is on `feature/tayuuta`, from `feature/sys3`, and stays off `develop` with it.
+  - **Steps 1 and 2 are done (2026-12-27), P0.** Every intake check passes: 2,314 scripts and no append; 2,864,324 instructions,
+    202 distinct opcodes, one of them without a handler (`0x31`, at two sites of `SHOPMAIN`); 19,743 catalog entries in five archives,
+    118 placeholders beside them, no name without a file. Saved prefix `[504510, 1, 1903, 1, 1, 1]`, full banks
+    `[1660564, 2, 37249, 2, 2, 2]`. 26 settings pairs, no key and no file type the other games lack. Catalog and script revision are
+    冥色の隷姫's, so the title tells the two apart. The engine is pinned and compared with 3.30D and 3.37C (`engine-re.md`, "AGE 3.32I").
+  - **The install is at the game's update 1.01.** Its 39 loose scripts, dated 28 and 29 August 2006, are byte for byte the 39 files
+    of `TAYUUTA_101M.EXE` beside them (listed and unpacked with 7-Zip, not run). Each replaces a script of the archives.
 - **Onboard 冥色の隷姫 (reiki, AGE 3.30D, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "Let's take on reiki
   next". The fifth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until the user says
   so. It stands at **P3** and **M3** since 2026-12-27.

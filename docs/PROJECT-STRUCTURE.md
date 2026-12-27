@@ -125,6 +125,12 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                         append disc (`MEISHOKU_append.bin`), a fan translation's
 │   │                                         `README.txt`, `SYS3REG.INI` and `SAVE/`. No script lies loose. Its
 │   │                                         `AGE.EXE` is packed.
+│   ├── tayuuta/                              峰深き瀬にたゆたう唄 (AGE 3.32I, catalog `S3IC324`), the sixth SYS3 game,
+│   │                                         being added (backlog "Onboard 峰深き瀬にたゆたう唄"). 39 loose .BIN scripts,
+│   │                                         `SYS3INI.BIN` and the engine's own `SYS3AB.BIN` sit in its root, beside
+│   │                                         `DATA1.ALF` to `DATA5.ALF`, an image of its disc (`TAYUUTA.ISO`), two
+│   │                                         packages of its update 1.01 that no tool runs (`TAYUUTA_101.exe`,
+│   │                                         `TAYUUTA_101M.EXE`) and `SYS3REG.INI`. Its `AGE.EXE` is packed.
 │   └── labyrinth/                            天結いラビリンスマイスター (AGE 4.85Q, catalog `S4IC485`), the `labyrinth`
 │                                             profile's install, being added (backlog "Onboard
 │                                             天結いラビリンスマイスター"). 91 .BIN scripts (6 `$1$` append records

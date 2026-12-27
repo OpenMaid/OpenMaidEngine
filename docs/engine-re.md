@@ -179,7 +179,7 @@ a screen-mode present during a save restore ("Comparing engine builds" below).
 `tools/revision_diff.py` compares the native code behind every opcode two engine dumps share (usage and report
 format: `docs/tools-reference.md`, "Opcode revision diff"). Its purpose is a high-level list of what a new game's
 engine changed, read before any playthrough, so a new game needs no full native-vs-port sweep to find its
-revision changes; a sweep then checks the rows that matter. Eighteen builds have dumps and pinned facts in
+revision changes; a sweep then checks the rows that matter. Nineteen builds have dumps and pinned facts in
 `tools/operand_access.py` `ENGINES`:
 
 | Engine id | Game | AGE.EXE | ctx constructor | Opcode table | Handlers | C runtime starts |
@@ -202,10 +202,11 @@ revision changes; a sweep then checks the rows that matter. Eighteen builds have
 | `pg2` | 幻燐の姫将軍2 (SYS3) | 3.09H | `0x402ed0` | `ctx+0x61e88` | 277 | `0x460ec0` |
 | `kuutei` | 空帝戦騎 (SYS3) | 3.21F | `0x402ef0` | `ctx+0x62420` | 285 | `0x468520` |
 | `reiki` | 冥色の隷姫 (SYS3) | 3.30D | `0x40d7d0` | `ctx+0x624b8` | 288 | `0x4624e0` |
+| `tayuuta` | 峰深き瀬にたゆたう唄 (SYS3), being added | 3.32I | `0x40da90` | `ctx+0x624c4` | 290 | `0x4633d0` |
 
 0.87D (`maidinbunny`, SYS3) is pinned too, with a table of another shape; it has no near build to be compared with
-("ARCGameEngine 0.87D"). bg2's is in "AGE 3.37C", pg2's in "AGE 3.09H", kuutei's in "AGE 3.21F", and reiki's in
-"AGE 3.30D".
+("ARCGameEngine 0.87D"). bg2's is in "AGE 3.37C", pg2's in "AGE 3.09H", kuutei's in "AGE 3.21F", reiki's in
+"AGE 3.30D", and tayuuta's in "AGE 3.32I".
 
 **Himegari is 4.24J** (checked 2026-11-12). The dump's own version resource reads `FileVersion` `4.24J` (UTF-16 at
 `0x602f08`), and so does the installed `AGE.EXE` (1,105,920 bytes, dated 2009-11-13, SHA-256
@@ -5560,6 +5561,26 @@ every other poll) and of the menu and the wheel on a page with a timed callback.
 | The last two entries of the catalog in `SAVE.DAT` | Are left out of the file: whether they were ever opened is forgotten when the game ends (`0x4048e0`, read) | Are written too | It is an oversight in the length, 4.15D's as well. Native reads a file of either length |
 | The language of the menu bar and the 終了 dialog | The installed `AGERC.DLL`'s, which is in English here | The engine's own, in the language set for it, whatever the DLL holds | The port does not load the DLL (engine shell design) |
 | The first script of an append catalog | Op `0x143` runs it (`0x40f7e0`), and no script of the game has that op, in Ver 2.0 neither, so none ever runs. A catalog that is only put beside the game does nothing at the start | The same, but when a mod of the stack has a startup script, the link puts op `0x143` into `INIT2`, after the tables (patch point `reiki.boot.data_layered`): `SYSTEM3` runs `INIT2` at a boot and `CALLBACK_LOAD` at a load. An export has the changed `INIT2` too | As in 3.09H's row |
+
+## AGE 3.32I: 峰深き瀬にたゆたう唄, the sixth SYS3 engine read (2026-12-27)
+
+`games/tayuuta/AGE.EXE` is AGE 3.32I (version resource; 388,096 bytes, dated 2006-07-25, SHA-256
+`aa1403ff391a56f45904b582962cd6a38d8134cfce9bcf127f5e12f14bb77648`). The catalog says `S3IC324` and the scripts `SYS3324`, as
+冥色の隷姫's do, so the title is what tells the two installs apart. It is packed, by the same packer. It was dumped from a scratch
+copy with `dump_engine.py --spawn` on 2026-12-27; the install checked unchanged afterwards. The module is based at `0x400000`
+and spans 761,856 bytes (`engine-dump/`). The compiler is 3.30D's (linker 7.10). `SYS3AB.BIN` is a 44-byte `S3AB` header and the
+same executable with every byte inverted.
+
+**It stands next to 3.30D.** The constructor `0x40da90` fills 512 slots at `ctx+0x624c4` with the default handler `0x4103a0` and
+stores 290 handlers, `0x1` to `0x1cf`. They are 3.30D's 288 and two more, `0x10f` and `0x1cf`, which 3.37C has too.
+`revision_diff.py reiki tayuuta` finds 255 of the 288 the same, 18 with a minor difference and 15 that differ; of the shared
+helpers 47 and one that differs, and none without a counterpart. Of 1,215 functions that pair up in the two decompiled images,
+1,117 are equal. Against 3.37C it is 241, 17 and 32 of 290. All twelve accessors aligned unanimously against reiki, and bg2, pg2
+and kuutei agree on those they have.
+
+**The image** is `/tayuuta/3.32I/range_00400000.bin`. `ghidra_port_names.py` carried 456 names and plates over from
+`/reiki/3.30D`. The import table at `0x473000` is labelled (197 slots), and the junk byte after the calls into the packer's stub
+page is blanked as in that image.
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 
