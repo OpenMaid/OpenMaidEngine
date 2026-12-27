@@ -3857,7 +3857,7 @@ address = "0x3c0b"
 name = "map_input_flags"
 category = "index-pointer"
 type = "int"
-usage = "What the ship in turn may do and what is drawn, one bit each; the highest bit is on for a ship the scripts move. Set by CARD@0xbf6, FIELD@0x296, GOODEV@0x927, USECARD@0x21f; read by CHECKENABLE@0x313, FIELD@0x8c5, SELTARGET@0x17ee."
+usage = "What the ship in turn may do and what a card or a cell asked of FIELD, one bit each: 0x1 the field's menu is open, 0x2 one of its pages, 0x4 the ship moves, 0x8 the heights are offered, 0x20 the save card opens SAVE, 0x100 another ship is moved first, 0x200 the storage opens, 0x400 the shop, 0x800 a battle, 0x10000 and 0x20000 the map information; the highest bit is on for a ship the scripts move. Set by CARD@0xbf6, FIELD@0x296, GOODEV@0x927, USECARD@0x21f; read by CHECKENABLE@0x313, FIELD@0x8c5, SELTARGET@0x17ee."
 source = "investigation"
 confidence = "low"
 

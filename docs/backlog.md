@@ -948,7 +948,11 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     a battle, the story's flags and what a save keeps; `vm-map/globals-kuutei.toml` names 534 globals and declares 14 tables and
     a scope; the script index and the notes on 80 scripts are there. Not declared: what the project site would publish
     (`vm-map/entities-kuutei.toml`).
-  - **Next:** step 8, the comparison of the maps, the fights and the shops, then step 10, M1 and M3.
+  - **Step 8 is done (2026-12-27):** three turns of ハインズ島 with a battle, a battle of the test menu, the save card, the shop,
+    the world map, the base and the start of サダルキア run on both as the original has them (`engine-re.md`, "Maps, battles, the
+    shop and home against the original"). One fault of the port came up and is fixed: op `0xd8`'s interrupt did not run inside a
+    wait, so the faces stood still, those of 幻燐の姫将軍2 too.
+  - **Next:** step 10, M1 and M3.
 - **Onboard 幻燐の姫将軍2 (pg2, AGE 3.09H, catalog `S3IC309`, scripts `SYS3309`).** The user, 2026-12-26: "Go ahead and delete
   the merged branches, then let's pick up pg2 next". The third SYS3 game, and the first whose install has an append
   (`APPEND.AAI`). The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until the user says so. It stands at **P3** and

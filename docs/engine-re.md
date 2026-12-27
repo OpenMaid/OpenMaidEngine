@@ -5370,6 +5370,33 @@ copyright years (1999-2004), so the build has 3.09H's `ShellRules` with that ite
 The command (`0x10002760`) turns the setting over and does nothing else (`ReadSkipCommandOnlySets`): a page that waits goes on
 waiting, whether it was read or not, and the next text op skips. 4.15D's asks the engine, which ends the wait of a read page.
 
+### Maps, battles, the shop and home against the original (2026-12-27)
+
+The parts that the opening does not reach were played on both side by side, with the random numbers made equal
+(`rand-seed 13`). The developers left a test menu in `TITLE`, behind an exit request (`TITLE@0x916`); a copy of the install
+whose request was made the no-op `0x1a8` opens it with the title's last entry on both. The copy also names the map in place
+of the menu's file picker, and can send the menu to the world map or to one script instead (`system_mode` 2, or 1 with the
+script's id in `G[0x2d4]`).
+
+**The wheel.** The player's steps come from a wheel whose number starts at random (`FIELD@0x58bd`) and goes on one place
+every six frames until the click. So the steps depend on the moment of the click, on the original as in the port, and two
+runs part there. In the copy the wheel stands still.
+
+| What | How it compares |
+|---|---|
+| ハインズ島 (`MP05`), from the opening talk to the menu of turn 4: the pages, the wheel, a fork, a card lost and cards taken, a rise in height, the enemies' turns | The same pages, moves, cards and money, and the same number of draws at every site that decides something. After each turn every ship and every thing on the map stands on the same cell |
+| The field's menu: height, cards, status of both sides with its tabs, map information, the dark dweller, the ring | the same, but for what moves behind the pages |
+| A battle on the map: two rounds against a guard boat, won, with its money and three captured cards | Every page of the hand is the same to the pixel. The shots, hits, misses, dodges and life bars run alike and at the same pace; the draws are 101 and 48 on both, site by site |
+| A battle of the test menu, computer against computer | the same, with 147 draws on both |
+| The save card in turn 4 and after a purchase, a load, and each program loading the other's file | `save-diff` finds the time of day, the seconds played (782 and 781) and the waits and pictures of the portraits' eyes and mouths, and nothing else |
+| Eushully's shop on the map: the talk, three lists, a purchase; and the shop that opens as a ship passes it (`MP07`) | the same, amounts included |
+| The world map, the captain's home and its talk; the base with the dock, the storage, the buying service, the cards and the results | the same to the pixel, but for the wait mark and a moving mouth |
+| サダルキア (`MP07`): the opening talk and the first turn with a good event and a fork | the same |
+
+What differs between two pictures is what the clock moves: clouds, coins, ships bobbing, and the faces. The faces stood still in
+the port until this comparison, since op `0xd8`'s interrupt did not run inside a wait (fixed the same day, "Op 0xd8's
+interval interrupt").
+
 ### Where the port differs from AGE 3.21F on purpose
 
 "Read" means the original's side is from its code alone. The rows of 3.09H's table above hold here too, and with them the

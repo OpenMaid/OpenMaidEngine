@@ -147,8 +147,7 @@ left by the card's id.
 | 595–616 | no shops, a shop here, every 闇住人 gone, one more of the cards ever had, all effects off, 603 and 604 the roulette gives 0 or 1, turns of rest, what the other may not do, 616 turns round |
 
 **Important cards.** 904 to 928 are the pieces of the world map for places 1 to 25: `CHECKCARDEVENT` opens the place of
-the card's id less
-903. Whoever gets one also sets the story flag of its id (`PUTCARD`).
+the card's id less 903. Whoever gets one also sets the story flag of its id (`PUTCARD`).
 
 **Combination attacks** (`combo`, 30). In `CALCBTL` the first one counts whose crew all act in the same step while the
 ship's HP are at or below `combo_max_hp_percents`. Only the player has them. Its card (`combo_cards`) strikes besides, and
