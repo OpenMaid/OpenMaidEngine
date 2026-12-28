@@ -1083,6 +1083,49 @@ public class NaturalBootIntegrationTests
                      rig.Device.Commands.Where(command => command.StartsWith("play 11 ", StringComparison.Ordinal)));
     }
 
+    /// <summary>M1's sample package for 魔法が世界を救います！, as 戦女神2's.</summary>
+    [Fact]
+    [Trait("Profile", "mahosuku")]
+    public void MahouGaSekaiOSukuimasuPrologueFragmentIsTheFirstPage()
+    {
+        string layer = LinkedSystem3Example("mahosuku", "example.mahosuku-prologue-line");
+        try
+        {
+            var (player, _, _) = RunMahouGaSekaiOSukuimasuNewGame(lastPage: 2, layer);
+            Assert.Equal(["[OMS] A mod put this page", "before the first one.", "　昔々、あるところに悪い竜がいました。"],
+                         player.Lines.Select(line => line.Text));
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
+    /// <summary>A mod's own append catalog in 魔法が世界を救います！, whose install has none, so the mod's is the first
+    /// selector. Its startup script runs after INIT2 and the tables INIT2 calls, and before the logo.</summary>
+    [Fact]
+    [Trait("Profile", "mahosuku")]
+    public void MahouGaSekaiOSukuimasuNewSceneModPlaysItsSceneBeforeTheProloguesFirstPage()
+    {
+        string layer = LinkedSystem3Example("mahosuku", "example.mahosuku-new-scene");
+        try
+        {
+            Assert.Equal(["APPEND01.AAI", "APPEND01.ALF", "SC000.BIN", "SYSTEM3.BIN"],
+                         Directory.EnumerateFiles(layer).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+            var (player, _, _) = RunMahouGaSekaiOSukuimasuNewGame(lastPage: 3, layer);
+            Assert.Equal(["BTANINIT2.BIN", "$1$AUTO.BIN", "LOGO.BIN"],
+                         player.Entered.SkipWhile(name => name != "BTANINIT2.BIN").Take(3));
+            Assert.Contains("$1$SCENE.BIN", player.Entered);
+            Assert.Equal(["[OMS] This scene is in the mod's own catalog,", "and the prologue runs it.", "The mod",
+                          "Item 1: ", "[MOD] The mod's item", "　昔々、あるところに悪い竜がいました。"],
+                         player.Lines.Select(line => line.Text));
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
     /// <summary>M1's sample package for 峰深き瀬にたゆたう唄, as 戦女神2's.</summary>
     [Fact]
     [Trait("Profile", "tayuuta")]

@@ -1,0 +1,25 @@
+# 魔法が世界を救います！'s prologue with oms/examples/mods/example.mahosuku-prologue-line: the title, a new game and SC000's
+# first page, which is the mod's. Native AGE takes the exported patch in a scratch copy of its own:
+#   Ome.Cli omp export --game mahosuku --output-dir build/games/mahosuku/export-prologue-line --mod oms/examples/mods/example.mahosuku-prologue-line
+#   py -3.11 -X utf8 tools/native_scratch.py --game mahosuku --name prologue --replace --overlay build/games/mahosuku/export-prologue-line/SC000.BIN
+#   py -3.11 -X utf8 tools/drive.py --game mahosuku native start --exe build/games/mahosuku/native-scratch-prologue/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game mahosuku port start --mod oms/examples/mods/example.mahosuku-prologue-line
+#   py -3.11 -X utf8 tools/drive.py --game mahosuku <target> run tools/drive/scenarios/mahosuku-prologue-line.steps
+# Both targets show the mod's page at SC000@0x3661 and the game's first page after it at SC000@0x3698 (0x3659 unpatched),
+# and their shots are the same to the pixel but for the mark that turns at the window's lower right (2026-12-28).
+
+rand-seed 13
+wait-state script=OP timeout=90 click=adv.next every=2      # LOGO plays a movie too
+wait 1
+click adv.next                             # ends the movie
+wait-state script=TITLE timeout=60
+wait 4                                     # it comes in
+move title.start
+wait 0.5
+click title.start hold=200
+wait-state top=SC000@0x3661 timeout=60
+settle timeout=20
+shot mahosuku-prologue-line-page1
+advance
+expect top=SC000@0x3698
+shot mahosuku-prologue-line-page2

@@ -1,0 +1,72 @@
+# 魔法が世界を救います！'s prologue with oms/examples/mods/example.mahosuku-new-scene: the title, a new game, the two pages of the
+# mod's own scene, a save on the first, the prologue's first page, and the save loaded back. Native AGE takes the exported
+# files in a scratch copy of its own:
+#   Ome.Cli omp export --game mahosuku --output-dir build/games/mahosuku/export-new-scene --mod oms/examples/mods/example.mahosuku-new-scene
+#   py -3.11 -X utf8 tools/native_scratch.py --game mahosuku --name newscene --replace (--overlay FILE for each file exported)
+#   py -3.11 -X utf8 tools/drive.py --game mahosuku native start --exe build/games/mahosuku/native-scratch-newscene/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game mahosuku port start --mod oms/examples/mods/example.mahosuku-new-scene
+#   py -3.11 -X utf8 tools/drive.py --game mahosuku <target> run tools/drive/scenarios/mahosuku-new-scene.steps
+# The export has the mod's catalog (APPEND01.AAI and .ALF: the install has no append), SC000, which runs the scene, and
+# SYSTEM3 with the call that runs the startup script. The second page shows the item's name that script wrote, and after the
+# load too: the game writes its own name again first (a load runs SYSTEM3's INIT2).
+# Both targets pass, and their shots are the same to the pixel but for the mark that turns at the window's lower right
+# (2026-12-28).
+
+rand-seed 13
+wait-state script=OP timeout=90 click=adv.next every=2      # LOGO plays a movie too
+wait 1
+click adv.next                             # ends the movie
+wait-state script=TITLE timeout=60
+wait 4                                     # it comes in
+move title.start
+wait 0.5
+click title.start hold=200
+wait-state top=$1$SCENE@0xe0 timeout=60    # the scene's first page
+settle timeout=20
+shot mahosuku-new-scene-page1
+
+move bar.save                              # save here
+wait 0.4
+click bar.save hold=200
+wait-state script=SAVE timeout=20
+settle timeout=20
+move slot.0
+wait 0.4
+click slot.0 hold=200
+wait-state script=SBUNKI timeout=20
+settle timeout=20
+move save.yes
+wait 0.4
+click save.yes hold=200
+wait-state top=$1$SCENE@0xe0 timeout=30    # the save returns to the page
+settle timeout=20
+
+advance
+expect top=$1$SCENE@0x115                  # its second
+shot mahosuku-new-scene-page2
+advance
+expect top=SC000@0x3666                    # the prologue's first page
+shot mahosuku-new-scene-prologue
+move bar.load                              # and load it
+wait 0.4
+click bar.load hold=200
+wait-state script=SAVE timeout=20
+settle timeout=20
+move slot.0
+wait 0.4
+click slot.0 hold=200
+wait-state script=SBUNKI timeout=20
+settle timeout=20
+move save.yes
+wait 0.4
+click save.yes hold=200
+wait-state top=$1$SCENE@0xe0 timeout=60
+settle timeout=20
+state
+shot mahosuku-new-scene-loaded
+advance
+expect top=$1$SCENE@0x115
+shot mahosuku-new-scene-loaded-page2       # the item's new name again
+advance
+expect top=SC000@0x3666
+shot mahosuku-new-scene-loaded-prologue

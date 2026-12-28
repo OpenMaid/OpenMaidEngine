@@ -5769,6 +5769,7 @@ settings and movies, and still 3.30D's fill, cancelling click and saves. Address
 | Saving | ops `0xaa`, `0x19e`, `0x1ae` (`0x404880`=`0x405750`, `0x4167d0`, `0x416e70`) | the same in practice: 3.30D's, which leaves off after making a missing `SAVE\`. The port always has the folder |
 | A flag fewer | ops `0x101`, `0x19b`, `0x19c`, `0x10f` (`ctx+0x46e6c`) | the same: the flag belongs to 3.32I's cancelling click |
 | Leaving a script | op `0x9` (`0x419e30`=`0x419c90`) | the same code, a moved field |
+| The first scripts of the append catalogs | op `0x143` (`0x40fb00`=`0x410790`), with `script_launch_queue_dispatch_next` (`0x4086d0`=`0x408d00`) | the same code. No script of the game has it, and its install has no append; the mod linker adds it to `SYSTEM3` for a mod's startup script |
 
 **3.32I's in every statement** are the text (the wrap `0x43b060`), the poll of a text wait (`0x4095f0`, which marks a page that Auto
 turns as read), the window procedure with op `0x10f`'s mask (`0x44d9b0`), the settings file's writer (`0x444e20`), a picture of
@@ -5856,6 +5857,7 @@ save's comment, which this game does not have; and so do the rows of the older t
 | What | The original | The port | Why |
 |---|---|---|---|
 | Where a comment is split into its two strings (op `0x144`, for a mod; no script of the game has it) | Takes the first 28 bytes as they are and looks at characters from there, so an odd number of half-width characters among them cuts a full-width one in two (`agerc_comment_dialog_proc@0x100016d0`, read) | Splits on a whole character always, as 3.32I does | The cut character shows as two wrong ones. 3.32I walks the text from its start |
+| The first script of an append catalog | Op `0x143` runs it (`0x410790`), and no script of the game has that op, so none ever runs. A catalog that is only put beside the game does nothing at the start | The same, but when a mod of the stack has a startup script, the link puts op `0x143` into `SYSTEM3`, after `INIT2` (patch point `mahosuku.boot.data_layered`), which runs at a boot and at a load. An export has the changed `SYSTEM3` too | As in 3.09H's row |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 

@@ -1804,6 +1804,23 @@ public class OmsCoreTests
         => AssertCorpus("tayuuta", "SYS3324", fixedPoint, raw: 1, level: OmsSourceRoundTrip.IdiomaticLevel,
                         folding: 13);
 
+    /// <summary>The smallest of the SYS3 corpora, and the first with no raw statement.</summary>
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "mahosuku")]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InstalledMahosukuCorpusRoundTripsThroughCoreSource(bool fixedPoint)
+        => AssertCorpus("mahosuku", "SYS3324", fixedPoint);
+
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "mahosuku")]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InstalledMahosukuCorpusRoundTripsThroughIdiomaticSource(bool fixedPoint)
+        => AssertCorpus("mahosuku", "SYS3324", fixedPoint, level: OmsSourceRoundTrip.IdiomaticLevel);
+
     private static void AssertCorpus(string game, string abiId, bool fixedPoint = false,
                                      string level = OmsSourceRoundTrip.CoreLevel, int absent = 0, int raw = 0,
                                      int folding = 8, int pinned = 20, int librarySubs = 10)

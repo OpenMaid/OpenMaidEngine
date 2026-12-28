@@ -119,7 +119,7 @@ CGINIT's pictures of CGMODE keyed by place, 1 to 164.
 
 ### clip[3]
 
-Built by: `animation_shown`.
+Built by: `animation`.
 
 The clips of the animation shown (battle_animation), one for each layer. BTANINIT fills them, and BTL has emptied them before.
 

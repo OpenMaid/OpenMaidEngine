@@ -24,6 +24,9 @@
         "item_chosen": [9, 0, 0],
         "item_counts": [0, 0, 6],
         "item_seen": [0, 0, 1]
+      },
+      "patch_points": {
+        "mahosuku.item.added": "0x79"
       }
     },
     "BAINIT.BIN": {
@@ -66,6 +69,9 @@
         "clip_sounds": [0, 0, 302],
         "clip_x": [0, 0, 217],
         "clip_y": [0, 0, 217]
+      },
+      "patch_points": {
+        "mahosuku.animation.filled": "0xc421"
       }
     },
     "BTANINIT2.BIN": {
@@ -161,6 +167,11 @@
         "story_section": [0, 1, 0],
         "system_mode": [0, 1, 0],
         "training_colour": [1, 0, 0]
+      },
+      "patch_points": {
+        "mahosuku.battle.item_used": "0xb7d",
+        "mahosuku.attack.reckoned": "0x1065",
+        "mahosuku.battle.done": "0x3c4e"
       },
       "waits": {
         "crossfade-surfaces": 9,
@@ -643,6 +654,9 @@
         "window_frame_shown": [1, 0, 0],
         "window_transparency": [1, 1, 0]
       },
+      "patch_points": {
+        "mahosuku.game.cleared": "0x2b8"
+      },
       "waits": {
         "crossfade-surfaces": 3,
         "show-text": 3
@@ -727,6 +741,9 @@
         "window_buttons_shown": [2, 2, 0],
         "window_frame_shown": [1, 0, 0],
         "window_transparency": [1, 1, 0]
+      },
+      "patch_points": {
+        "mahosuku.game.started": "0x2da"
       },
       "waits": {
         "crossfade-surfaces": 3,
@@ -1000,6 +1017,9 @@
         "item_amount": [0, 1, 0],
         "item_chosen": [0, 1, 0],
         "levels": [0, 3, 0]
+      },
+      "patch_points": {
+        "mahosuku.start.written": "0x5e"
       }
     },
     "INIT2.BIN": {
@@ -1246,6 +1266,9 @@
         "routine_result": [2, 1, 0],
         "routine_special": [0, 1, 0],
         "story_flags": [0, 0, 2]
+      },
+      "patch_points": {
+        "mahosuku.enemy.decided": "0x1e5"
       }
     },
     "RTN_000.BIN": {
@@ -3060,6 +3083,9 @@
       "globals": {
         "chapter_script_id": [0, 1, 0],
         "story_section": [1, 0, 0]
+      },
+      "patch_points": {
+        "mahosuku.section.chosen": "0x4b"
       }
     },
     "SETENP.BIN": {
@@ -3086,6 +3112,10 @@
         "item_level_bonuses": [0, 0, 1],
         "level_changes": [0, 0, 1],
         "levels": [0, 0, 1]
+      },
+      "patch_points": {
+        "mahosuku.battle.chosen": "0x0",
+        "mahosuku.battle.laid_out": "0x17f"
       }
     },
     "SETSTAR.BIN": {
@@ -3105,6 +3135,9 @@
         "level_changes": [0, 0, 5],
         "levels": [0, 0, 5],
         "stars": [0, 0, 17]
+      },
+      "patch_points": {
+        "mahosuku.stars.counted": "0x1dd"
       }
     },
     "SLIDE.BIN": {
@@ -4925,6 +4958,9 @@
         "window_picture": [2, 2, 0],
         "window_switch": [0, 1, 0]
       },
+      "patch_points": {
+        "mahosuku.boot.data_layered": "0xf9"
+      },
       "waits": {
         "show-and-clear-diagnostic": 1
       }
@@ -4979,6 +5015,11 @@
         "system_mode": [0, 1, 0],
         "training_colour": [37, 1, 0],
         "training_length": [3, 2, 0]
+      },
+      "patch_points": {
+        "mahosuku.training.began": "0x13",
+        "mahosuku.training.level_gained": "0xce7",
+        "mahosuku.training.done": "0x190a"
       },
       "waits": {
         "crossfade-surfaces": 2,

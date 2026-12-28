@@ -424,6 +424,16 @@ Each folder is an unpacked Open Maid Pack; `Ome.Cli omp build DIR` packs one int
   exported `TITLE.BIN` and `GAMESTART.BIN`. `tools/drive/scenarios/port/tayuuta-base-events.steps` runs the three through a battle
   with the new enemy, a save on the floor and its load, a purchase and a night.
 
+- `example.mahosuku-prologue-line` is 魔法が世界を救います！'s first mod (`docs/modding/games/mahosuku.md`): a page before the first
+  one of its prologue (SC000, site 0x3625, the instruction that empties the window), through `mahosuku.adv`.
+  `NaturalBootIntegrationTests.MahouGaSekaiOSukuimasuPrologueFragmentIsTheFirstPage` boots a new game into it, and
+  `tools/drive/scenarios/mahosuku-prologue-line.steps` plays it on both targets, native AGE on the exported `SC000.BIN`.
+- `example.mahosuku-new-scene` adds two scripts in its own append catalog, the first selector, since the install has no append.
+  AUTO, its startup script, renames item 1 through a call the link adds, and SCENE is two pages that the prologue runs before
+  its first page, the second with a speaker's name and the item's new one. It targets `native`.
+  `NaturalBootIntegrationTests.MahouGaSekaiOSukuimasuNewSceneModPlaysItsSceneBeforeTheProloguesFirstPage` boots into it, and
+  `tools/drive/scenarios/mahosuku-new-scene.steps` plays it on both targets, with a save made in the scene and its load.
+
 - `example.maidinbunny-prologue-line` is めいどいんばに～'s first mod (`docs/modding/games/maidinbunny.md`): a page before the first
   one of its prologue (S_001, site 0xf59, the instruction that resets the text box), through `maidinbunny.adv`, whose lines
   name the box they stand in. `NaturalBootIntegrationTests.MaidInBunnyPrologueFragmentIsTheFirstPage` boots a new game into

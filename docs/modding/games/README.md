@@ -26,7 +26,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Kuutei Senki | `kuutei` | `SYS3321` | P3 (complete) | M3 (base mod) | [the guide](kuutei.md) |
 | Amayui Labyrinth Meister | `labyrinth` | `SYS4485` | P3 (complete) | M3 (base mod) | [the guide](labyrinth.md) |
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
-| Mahou ga Sekai o Sukuimasu! | `mahosuku` | `SYS3324` | P3 (complete) | none | [the guide](mahosuku.md) |
+| Mahou ga Sekai o Sukuimasu! | `mahosuku` | `SYS3324` | P3 (complete) | M1 (scripts) | [the guide](mahosuku.md) |
 | Maid in Bunny | `maidinbunny` | `SYS3087` | P3 (complete) | M3 (base mod), without data files, Lua state kept with a save, scripts that run when the game starts or text packages for the game's text | [the guide](maidinbunny.md) |
 | Genrin no Kishougun 2 | `pg2` | `SYS3309` | P3 (complete) | M3 (base mod) | [the guide](pg2.md) |
 | Meishoku no Reiki | `reiki` | `SYS3324` | P3 (complete) | M3 (base mod) | [the guide](reiki.md) |
@@ -262,18 +262,18 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `mahosuku` (`--game mahosuku`) |
 | Title | Mahou ga Sekai o Sukuimasu! (魔法が世界を救います！) |
-| Support | play P3 (complete); modding none |
+| Support | play P3 (complete); modding M1 (scripts) |
 | Engine build | AGE `3.32A` |
 | Engine ABI | `SYS3324` |
 | Catalog revision | `S3IC324` |
 | Boot script | `SYSTEM3.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/mahosuku/` beside the repository by default |
 | Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/mahosuku/` of the engine's data folder) |
-| OMS modules | `mahosuku.globals`, `mahosuku.scripts` (generated) |
-| Speakers | no dialogue prelude yet |
+| OMS modules | `mahosuku.globals`, `mahosuku.scripts` (generated); `mahosuku.adv` ([its source in `mahosuku-base`](../../../mods/mahosuku-base/oms/adv.oms)) |
+| Speakers | no list of them: the guide says how a page names one |
 | Tables | `item[100]` (5 fields), `combatant[30]` (16 fields), `routine[30]` (7 fields), `roulette[36]` (1 fields), `battle_line[1000]` (10 fields), `animation[1000]` (4 fields), `gallery_picture[1000]` (4 fields), `clip[3]` (12 fields) ([reference](../../global-reference-mahosuku.md)) |
-| Named patch points | none yet (fragments use offsets) |
-| Publisher's page | none |
+| Named patch points | `mahosuku.boot.data_layered`, `mahosuku.start.written`, `mahosuku.game.started`, `mahosuku.game.cleared`, `mahosuku.section.chosen`, `mahosuku.stars.counted`, `mahosuku.item.added`, `mahosuku.battle.chosen`, `mahosuku.battle.laid_out`, `mahosuku.enemy.decided`, `mahosuku.attack.reckoned`, `mahosuku.battle.item_used`, `mahosuku.battle.done`, `mahosuku.training.began`, `mahosuku.training.level_gained`, `mahosuku.training.done`, `mahosuku.animation.filled` ([reference](../../patch-point-reference-mahosuku.md)) |
+| Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Mahou ga Sekai o Sukuimasu!'s guide](mahosuku.md) |
 
 ## Maid in Bunny

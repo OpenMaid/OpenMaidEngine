@@ -83,6 +83,7 @@ public sealed class GameProfileSelectionTests
         Assert.Empty(TestEngine.Of("kuutei").Limits);
         Assert.Empty(TestEngine.Of("reiki").Limits);
         Assert.Empty(TestEngine.Of("tayuuta").Limits);
+        Assert.Empty(TestEngine.Of("mahosuku").Limits);
     }
 
     /// <summary>15 of めいどいんばに～'s scripts run a cell's lower 16 bits, so a script past 65,535 would open another
@@ -607,9 +608,9 @@ public sealed class GameProfileSelectionTests
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("tayuuta");
     }
 
-    /// <summary>魔法が世界を救います！, the seventh SYS3 game and the first of the Anastasia brand, is being added
-    /// (docs/adding-a-game.md): it plays, saves and loads (P3). Two games have its catalog's
-    /// revision, so the title tells the three apart.</summary>
+    /// <summary>魔法が世界を救います！, the seventh SYS3 game and the first of the Anastasia brand
+    /// (docs/adding-a-game.md): it plays, saves and loads (P3), its scripts rebuild from Open Maid Script, and its base
+    /// mod carries their toolchain (M1). Two games have its catalog's revision, so the title tells the three apart.</summary>
     [Fact]
     public void MahouGaSekaiOSukuimasuIsAddedBesideTheGamesOfItsRevision()
     {
@@ -621,7 +622,9 @@ public sealed class GameProfileSelectionTests
         var identity = new GameCatalogIdentity("S3IC324", "魔法が世界を救います！");
         Assert.Equal(["mahosuku"], GameProfileRegistry.BuiltIn.Profiles.Where(profile => profile.Matches(identity)).Select(profile => profile.Id));
         Assert.False(mahosuku.Matches(new GameCatalogIdentity("S3IC324", "峰深き瀬にたゆたう唄")));
-        Assert.Equal(("P3", "none"), (mahosuku.Support.PlayId, mahosuku.Support.ModdingId));
+        Assert.Equal(("P3", "M1"), (mahosuku.Support.PlayId, mahosuku.Support.ModdingId));
+        Assert.Equal("https://www.eukleia.co.jp/eushully/itm/andv001.png", mahosuku.Launcher!.Cover!.Url.ToString());
+        Assert.Null(mahosuku.Launcher.Banner);
         Assert.True(mahosuku.Support.IsPlayable);
         Assert.True(mahosuku.PersistenceWritesEnabled);
         Assert.Null(mahosuku.Persistence.ReadOnlyReason);

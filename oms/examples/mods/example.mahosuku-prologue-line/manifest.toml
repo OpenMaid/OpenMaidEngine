@@ -1,0 +1,9 @@
+omp = 1
+id = "example.mahosuku-prologue-line"
+name = "魔法が世界を救います！ prologue line"
+version = "1.0.0"
+description = "Inserts a page before the first page of 魔法が世界を救います！'s prologue."
+
+[game]
+profile = "mahosuku"
+target = "native"

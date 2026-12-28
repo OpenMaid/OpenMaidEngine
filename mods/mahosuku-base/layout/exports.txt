@@ -1,0 +1,355 @@
+# DO NOT EDIT -- generated from vm-map/globals-mahosuku.toml by tools/base_mod_build.py --build
+# The names mahosuku-base 1 exports (Lua scripting spec §9.1): its globals, then its
+# record tables and their fields (data patches plan §9.1), then its scopes and their tables' short names
+# (data patches spec §6.2), then the names its OMS modules declare, oms/*.oms (modding from a release
+# spec §5.2). Each stays until the major version changes: a renamed global, table or field keeps its old
+# name, listed as OLD = NAME; a scope and a module's names have no old-name form.
+major = 1
+accessory
+acting_side
+affections
+background_kind
+battle_affinities
+battle_animation
+battle_animation_clips
+battle_animation_frame
+battle_animation_starts
+battle_animation_x
+battle_animation_y
+battle_attack_seconds
+battle_combatants
+battle_damage
+battle_enemy
+battle_items
+battle_line_actors
+battle_line_balloons
+battle_line_colours
+battle_line_events
+battle_line_items
+battle_line_results
+battle_line_specials
+battle_line_star_limits
+battle_line_targets
+battle_line_voices
+battle_max_stars
+battle_result
+battle_result_sections
+battle_shields
+battle_stars
+carry_over_stored
+carry_over_used
+chapter
+chapter_script_id
+chapter_script_shown
+choice_closing
+choice_count
+choice_made
+choice_mode
+choice_result
+choice_texts
+choice_values
+choice_x
+choice_y
+clip_columns
+clip_frames
+clip_hits
+clip_kinds
+clip_lengths
+clip_opacities
+clip_pictures
+clip_rows
+clip_sound_frames
+clip_sounds
+clip_x
+clip_y
+combatant_affinities
+combatant_animations
+combatant_attack_seconds
+combatant_backgrounds
+combatant_balloons
+combatant_colour_weights
+combatant_cut_in_voices
+combatant_cut_ins
+combatant_items
+combatant_levels
+combatant_names
+combatant_pictures
+combatant_routines
+combatant_special_animations
+combatant_special_damages
+combatant_time_limits
+current_routine
+current_routine_step
+effects_skipped
+enemies_beaten
+event_picture
+event_picture_scrolls
+event_picture_y
+frame_picture
+gallery_orders
+gallery_pages
+gallery_pictures
+gallery_scenes
+gallery_sets
+game_cleared
+inset_shown
+item_amount
+item_animations
+item_chosen
+item_counts
+item_kinds
+item_level_bonuses
+item_names
+item_seen
+item_texts
+level_changes
+levels
+message_window_shown
+music_lowered
+music_volume
+other_side
+page_open
+place_shown
+pointer_nudge
+pointer_x
+pointer_y
+portrait_2_drawn
+portrait_2_height
+portrait_2_shown
+portrait_2_width
+portrait_2_x
+portrait_3_drawn
+portrait_3_height
+portrait_3_shown
+portrait_3_width
+portrait_3_x
+portrait_drawn
+portrait_height
+portrait_shown
+portrait_width
+portrait_x
+quick_save_scratch
+quick_save_state
+recollection_running
+roulette_cells
+routine_actions
+routine_actions_used
+routine_affinities_changed
+routine_attack
+routine_chances
+routine_flags_excluded
+routine_flags_needed
+routine_result
+routine_special
+routine_values_a
+routine_values_b
+routine_values_c
+save_chapters
+save_covers
+save_page
+save_page_mode
+save_questions_shown
+save_stars
+save_titles
+scene_cover
+scene_scratch
+scene_sound
+scene_title
+section_asked
+section_loop
+settings_initialized
+slot_question_count
+slot_question_mode
+slot_question_result
+slot_question_texts
+star_colours_counted
+stars
+stars_counted
+story_flags
+story_section
+system_mode
+text_style
+text_view_direction
+text_view_record
+text_view_window
+training_colour
+training_length
+unread_setting
+voice_carried_over
+window_button_pointed
+window_button_running
+window_buttons_enabled
+window_buttons_shown
+window_frame_shown
+window_picture
+window_switch
+window_transparency
+table animation
+table battle_line
+table clip
+table combatant
+table gallery_picture
+table item
+table roulette
+table routine
+field animation.clips
+field animation.starts
+field animation.x
+field animation.y
+field battle_line.actor
+field battle_line.balloons
+field battle_line.colour
+field battle_line.event
+field battle_line.item
+field battle_line.result
+field battle_line.special
+field battle_line.star_limits
+field battle_line.target
+field battle_line.voices
+field clip.columns
+field clip.frames
+field clip.hits
+field clip.kind
+field clip.length
+field clip.opacities
+field clip.picture
+field clip.rows
+field clip.sound_frames
+field clip.sounds
+field clip.x
+field clip.y
+field combatant.affinities
+field combatant.attack_animations
+field combatant.attack_seconds
+field combatant.background
+field combatant.balloons
+field combatant.colour_weights
+field combatant.cut_in
+field combatant.cut_in_voice
+field combatant.items
+field combatant.levels
+field combatant.name
+field combatant.pictures
+field combatant.routine
+field combatant.special_animation
+field combatant.special_damage
+field combatant.time_limit
+field gallery_picture.order
+field gallery_picture.page
+field gallery_picture.pictures
+field gallery_picture.set
+field item.animations
+field item.kind
+field item.level_bonuses
+field item.name
+field item.texts
+field roulette.cells
+field routine.actions
+field routine.chances
+field routine.flags_excluded
+field routine.flags_needed
+field routine.values_a
+field routine.values_b
+field routine.values_c
+scope animation_shown
+scope animation_shown.clip
+module mahosuku.adv.ask
+module mahosuku.adv.auto_button_click
+module mahosuku.adv.auto_button_enter
+module mahosuku.adv.auto_button_leave
+module mahosuku.adv.battle_flash
+module mahosuku.adv.black_screen
+module mahosuku.adv.choice
+module mahosuku.adv.choice_value
+module mahosuku.adv.clear_inset
+module mahosuku.adv.clear_portrait
+module mahosuku.adv.clear_portrait_left
+module mahosuku.adv.clear_portrait_right
+module mahosuku.adv.clear_portraits
+module mahosuku.adv.clear_window
+module mahosuku.adv.draw_button_names
+module mahosuku.adv.draw_large_button
+module mahosuku.adv.draw_parts
+module mahosuku.adv.draw_save_button
+module mahosuku.adv.draw_scene
+module mahosuku.adv.event_picture
+module mahosuku.adv.exit_button_click
+module mahosuku.adv.exit_button_enter
+module mahosuku.adv.exit_button_leave
+module mahosuku.adv.fade_scene
+module mahosuku.adv.give_item
+module mahosuku.adv.hide_button_click
+module mahosuku.adv.hide_button_enter
+module mahosuku.adv.hide_button_leave
+module mahosuku.adv.hide_message_window
+module mahosuku.adv.hide_window
+module mahosuku.adv.inset
+module mahosuku.adv.item_button_click
+module mahosuku.adv.item_button_enter
+module mahosuku.adv.item_button_leave
+module mahosuku.adv.line
+module mahosuku.adv.lines
+module mahosuku.adv.load_button_click
+module mahosuku.adv.load_button_enter
+module mahosuku.adv.load_button_leave
+module mahosuku.adv.menu_key_click
+module mahosuku.adv.menu_key_enter
+module mahosuku.adv.menu_key_leave
+module mahosuku.adv.music_volume
+module mahosuku.adv.narration
+module mahosuku.adv.next_battle
+module mahosuku.adv.next_section
+module mahosuku.adv.next_timed_battle
+module mahosuku.adv.next_training
+module mahosuku.adv.nothing
+module mahosuku.adv.one_line
+module mahosuku.adv.page
+module mahosuku.adv.pictures_drawn
+module mahosuku.adv.place_picture
+module mahosuku.adv.portrait
+module mahosuku.adv.portrait_left
+module mahosuku.adv.portrait_right
+module mahosuku.adv.quick_load_button_click
+module mahosuku.adv.quick_load_button_enter
+module mahosuku.adv.quick_load_button_leave
+module mahosuku.adv.quick_save_button_click
+module mahosuku.adv.quick_save_button_enter
+module mahosuku.adv.quick_save_button_leave
+module mahosuku.adv.read_skip_button_click
+module mahosuku.adv.read_skip_button_enter
+module mahosuku.adv.read_skip_button_leave
+module mahosuku.adv.redraw_scene
+module mahosuku.adv.register_adv_hotspots
+module mahosuku.adv.resume_scene
+module mahosuku.adv.save_button_click
+module mahosuku.adv.save_button_enter
+module mahosuku.adv.save_button_leave
+module mahosuku.adv.save_cover
+module mahosuku.adv.save_title
+module mahosuku.adv.scene_header
+module mahosuku.adv.shake_scene
+module mahosuku.adv.show_message_window
+module mahosuku.adv.show_window
+module mahosuku.adv.skip_button_click
+module mahosuku.adv.skip_button_enter
+module mahosuku.adv.skip_button_leave
+module mahosuku.adv.sound
+module mahosuku.adv.status_button_click
+module mahosuku.adv.status_button_enter
+module mahosuku.adv.status_button_leave
+module mahosuku.adv.stop_sounds
+module mahosuku.adv.stop_voice
+module mahosuku.adv.text_back_click
+module mahosuku.adv.text_back_enter
+module mahosuku.adv.text_back_leave
+module mahosuku.adv.text_forward_click
+module mahosuku.adv.text_forward_enter
+module mahosuku.adv.text_forward_leave
+module mahosuku.adv.three_lines
+module mahosuku.adv.title_button_click
+module mahosuku.adv.title_button_enter
+module mahosuku.adv.title_button_leave
+module mahosuku.adv.two_lines
+module mahosuku.adv.voice
+module mahosuku.adv.wait_page
+module mahosuku.adv.white_screen

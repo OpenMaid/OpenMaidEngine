@@ -1784,7 +1784,7 @@ order = "gallery_orders"
 [[table]]
 name = "clip"
 records = 3
-built_by = "animation_shown"
+built_by = "animation"
 usage = "The clips of the animation shown (battle_animation), one for each layer. BTANINIT fills them, and BTL has emptied them before."
 
 [table.fields]
