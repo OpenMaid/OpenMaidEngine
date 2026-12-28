@@ -259,6 +259,21 @@ public sealed partial class Graphics
         });
     }
 
+    /// <summary>Op 0x237 (gfx_surface_mirror_pixels, 4.14A 0x465340): mirror a surface's pixels in place, left to right
+    /// and upside down. False when the slot holds no surface.</summary>
+    public bool MirrorSurface(int slot, bool horizontal, bool vertical)
+    {
+        State.MarkSurfaceContentWritten(slot);
+        // A surface with a size and no pixels yet is blank, the same either way round.
+        if (ReadSurfacePixels(slot) is not { } image) return _slotDims.ContainsKey(slot);
+        if (!horizontal && !vertical) return true;
+        RgbaImage updated = WritableSurfacePixels(slot, image);
+        RgbaSurfaceOps.Mirror(updated, horizontal, vertical);
+        StoreWrittenSurfacePixels(slot, updated);
+        RequestPresentation();
+        return true;
+    }
+
     /// <summary>
     /// Op 0x32 (gfx_scale_copy_surface_rect@0x47c6c0; 4.33G the same): a scaled copy. When one axis grows and the
     /// other shrinks, native goes through scratch surface 32: it creates a blank surface there as large as the larger

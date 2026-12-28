@@ -5,6 +5,24 @@ namespace Ome.Engine.Sys4;
 /// <summary>Platform-neutral mutation helpers for AGE's software-modeled RGBA surfaces.</summary>
 public static class RgbaSurfaceOps
 {
+    /// <summary>Mirror the image in place, left to right and upside down.</summary>
+    public static void Mirror(RgbaImage image, bool horizontal, bool vertical)
+    {
+        System.Span<uint> pixels = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(
+            image.Pixels.AsSpan(0, checked(image.Width * image.Height * 4)));
+        if (horizontal)
+            for (int row = 0; row < image.Height; row++)
+                pixels.Slice(row * image.Width, image.Width).Reverse();
+        if (!vertical) return;
+        for (int row = 0; row < image.Height / 2; row++)
+        {
+            System.Span<uint> upper = pixels.Slice(row * image.Width, image.Width);
+            System.Span<uint> lower = pixels.Slice((image.Height - 1 - row) * image.Width, image.Width);
+            for (int column = 0; column < upper.Length; column++)
+                (upper[column], lower[column]) = (lower[column], upper[column]);
+        }
+    }
+
     public static bool FillRect(RgbaImage destination, int x, int y, int width, int height,
                                 byte alpha, long rgb)
     {

@@ -928,8 +928,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     prefix `[6316, 1, 211, 1, 1, 1]`, full banks `[34110, 2, 8545, 2, 2, 2]`; no settings key and no file type the other
     games lack. The engine is dumped, pinned and named, its profile (saves off until a native save is read) and build
     (`EngineBuilds.Age414A`, 4.15D with its own names) are in, and its archives are extracted (`../extracted-soukai/`).
-  - **Four opcodes have no handler**, all read (`engine-re.md`, 蒼海の皇女たち): `0x237` (123 sites), `0x1c5` (17), `0x245`
-    (16) and `0x2c2` (1). `feature/sys3` has a handler for `0x1c5`.
+  - **Every opcode its scripts use has a handler** since 2026-12-28: `0x237`, `0x1c5`, `0x245` and `0x2c2` were the four
+    without (`engine-re.md`, 蒼海の皇女たち). `feature/sys3` has a handler for `0x1c5` too, so the two meet at its merge.
   - **Next: step 4**, the triage of the 41 rows that differ from 4.15D (`build/revision-diff/bg0-soukai.md`).
 
   Done when it stands at P3 and M3, as the other games do.

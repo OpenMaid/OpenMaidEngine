@@ -374,6 +374,18 @@ Port status (2026-11-03): the text native (TextManager) seeds the delay from SYS
 - **depends on:** 0x70, 0x71
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x1c1`; scope=Himegari SYS4422. Ghidra /v2: op_0x1c1_set_adv_text_bounds@0x41f6c0 reads three operands and calls adv_text_layout_set_bounds@0x44ff00. That helper stores right/bottom at layout +0x24/+0x28; adv_text_layout_reset_cursor_and_bounds_record@0x455070 copies them into the initial retained record, and adv_text_layout_check_overflow@0x45efc0 compares glyph end coordinates against them. SYSTEM4 has all nine sites, paired with 0x79. Slot 1 computes (720,147), layouts 2..6 use (645,135), layout 7 (495,180), layout 8 (495,60), and layout 9 (250,368), proving these are layout-local boundary coordinates rather than width/height deltas. Port implementation retains the configured bounds in engine-owned layout snapshots and sizes ordinary/history Godot labels from right-cursor_x and bottom-cursor_y.
 
+### 0x1c5 `read-text-history-message` (read-text-history-message, argc 4)
+- **observed by:** soukai (SYS4413)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4413`
+- **semantic status:** investigated
+- **summary:** (out text)(layout)(record)(limit) - the text of the message that starts at a history record, cut to so many full-width characters.
+- **operand access:** `1` write-string · `2` read · `3` read · `4` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=soukai; revisions=SYS4413; artifact=`蒼海の皇女たち AGE.EXE Ghidra /soukai/4.14A and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x1c5`; scope=handler and worker; 17 sites. op_0x1c5_read_text_history_message@0x425820 and text_history_message_text@0x446810, which appends each record's string and stops when the record after it has flag 1. The scenes name a save so.
+
+The records' texts from the record on, up to where the next message starts. One longer than 2 x limit bytes keeps 2 x limit - 6 of them and ends in three full-width dots. An index that is no record gives the empty string. The layout is not read. Op 0x83 gives the record.
+
 ### 0x1ce `set-adv-wait-indicator-enabled` (u0041B9F0, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), soukai (SYS4413), tenmei (SYS4482), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4413`, `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
@@ -573,6 +585,18 @@ The port's publications are in Natives/TextManager.Reveal.cs (PaddedPublication)
 - **control (port handler):** waits never; leaves falls
 - **grounding:** source=investigation, confidence=high
 - **evidence:** method=native-re; confidence=high; profiles=himegari; revisions=SYS4422; artifact=`Himegari AGE.EXE Ghidra /v2 and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x2bd`; scope=Himegari SYS4422. Ghidra /v2: op_0x2bd_set_font_bold@0x4251c0 writes enabled?700:0 to LOGFONT weight at text-manager+0x4dc and calls text_rebuild_primary_font_resources@0x44f7f0. It immediately follows set-font throughout the UI corpus; HISTORY.BIN selects the Mincho face with bold enabled.
+
+### 0x2c2 `read-text-history-message-marked` (read-text-history-message-marked, argc 6)
+- **observed by:** soukai (SYS4413)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4413`
+- **semantic status:** investigated
+- **summary:** (out text)(layout)(record)(limit)(flags)(ending) - op 0x1c5 with an ending of the script's, and with the message's ruby when the flags ask for it.
+- **operand access:** `1` write-string · `2` read · `3` read · `4` read · `5` read · `6` read-string
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=soukai; revisions=SYS4413; artifact=`蒼海の皇女たち AGE.EXE Ghidra /soukai/4.14A and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x2c2`; scope=handler and worker; one site. op_0x2c2_read_text_history_message_marked@0x425cf0 and text_history_message_text_ruby@0x446a50, which tests record flag 4 (ruby) and appends 0x5714dc and 0x5714d4 or 0x5714d8 and 0x5714d0. The one site is SAVE@0xb30, with limit 15, flags 0 and an ending of one character.
+
+A text longer than 2 x limit bytes keeps 2 x limit less the ending's bytes and takes the ending; with an empty ending it stays whole. Ruby records are left out unless flag 1 is set. Then flag 2 puts full-width parentheses around each run of ruby, or else flag 4 double angle brackets; the closing mark comes with the record after the run.
 
 ### 0x2db `set-text-aspect-mode` (u004235C0, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), fuukan (SYS4472), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), tenmei (SYS4482)
@@ -3505,6 +3529,18 @@ The channel is independent from one-shot translation and the cyclic scale/rotati
 
 The handler requires an existing destination texture, allocates/reuses a 0x478-byte movie-to-texture object for the surface without replacing its resource identity/color key, opens operand 1 through the native universal packed-id reader, builds FilterGraph/IGraphBuilder/IMediaControl/IMediaPosition/IMediaEvent/IBasicAudio, and presents bottom-up RGB samples through the movie texture renderer. Operand 3 selects movie/sound routing policy: bits 0x10000/0x20000/0x40000/0x80000 force mute/music/SE/voice routes. Otherwise set:DependMovieSound (SYS4INI DEPENDMOVIESOUND, registered default 1) picks the route by the same numbering, with 4 the movie category and any value outside 1..4 silent (movie_sound_route_from_flags@0x405490; SYS4433 0x405200): Himegari's 1 is music and Kamidori's 2 is SFX, while Kamidori's LOGO/OP pass 0x20004 and so follow music. The movie plays at master x that category's volume and is silent while that route is off. SC0000's low value 2 is retained as native movie mode state. The port resolves the category with MovieSoundRoute (until 2026-11-07 it used the movie category for every unflagged movie). Godot maps those categories to audio buses and sends FFmpeg-decoded timestamped stereo float PCM through a per-playback AudioStreamGenerator. Both native demuxers begin at the common timeline origin; the first image is latched before audio start and later video/audio retain their source timing. This recovers valid MPEG video preroll before AVStream.start_time instead of advancing picture by roughly 600 ms. Audio-bearing completion retains the terminal frame through the full graph endpoint. Operand 4 delays the pending graph start in native service ticks. Static layer preparation after 0x236 does not terminate the retained movie; it plays on until EOF and subsequent surface cleanup stops/detaches both decoder and audio output. Whether a 0x21c effect wait also waits for it depends on operand 3 alone: (flags & 5) == 4 holds the wait for the movie object's lifetime (surface_movie_is_playing@0x405150), any other value does not. SC0000's flags 2 do not hold it; its 0x21c waits for the movie because op 0x238 sets the anim clock to the op 0x23f layer stop time. At EOF the tick loops the movie when bit 0 is set, otherwise detaches it and clears the surface unless (flags & 3) == 2. The port type-checks the selected ResolvePacked record as MPEG without adding a scene base or fallback.
 
+### 0x237 `mirror-surface` (mirror-surface, argc 2)
+- **observed by:** soukai (SYS4413)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4413`
+- **semantic status:** investigated
+- **summary:** (surface_slot)(flags) - mirror a surface's pixels in place: flag 1 left to right, flag 2 upside down.
+- **operand access:** `1` read (surface 0..999, untested) · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=soukai; revisions=SYS4413; artifact=`蒼海の皇女たち AGE.EXE Ghidra /soukai/4.14A and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x237`; scope=handler and worker; 123 sites, one in most scenes. op_0x237_mirror_surface@0x4224c0 calls gfx_surface_mirror_pixels@0x465340(slot, flags), which swaps 32-bit pixels across each row for flag 1 and whole rows for flag 2.
+
+Native's MirrorTexture locks the slot's texture and swaps its pixels, so what is drawn from the surface afterwards is mirrored until it is loaded or written again. A slot with no texture only traces.
+
 ### 0x238 `set-anim-clock` (set-anim-clock, argc 1)
 - **observed by:** amayui (SYS4450), arterial (SYS4438), bg0 (SYS4415), fuukan (SYS4472), himegari (SYS4422), kamidori (SYS4433), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), soukai (SYS4413), tenmei (SYS4482), verita (SYS4424)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4413`, `SYS4415`, `SYS4422`, `SYS4424`, `SYS4433`, `SYS4438`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`
@@ -3628,6 +3664,18 @@ The setter get-or-creates the object and writes the complete operand. During ret
 - **evidence:** method=native-re; confidence=high; profiles=koukaku; revisions=SYS4443; artifact=`魔導巧殻 SYS4443 Ghidra /koukaku/4.43B and the complete 魔導巧殻 catalog`; site=`vm-map/opcodes.toml opcode 0x244`; scope=SYS4443 handler and worker. op_0x244_clear_fade_state@0x419910 calls gfx_clear_fade_state_by_flag@0x49c630 with 2: each object (map +0x40c) whose flags word has the bit gets +0x34 = 0, and each model (map +0x43c) whose flags have it gets +0x18 = 0. gfx_op_0x202_worker_set_color_anim@0x49bd00 sets bit 1 with +0x34 = 0 on a draw-bound object. Kamidori's 4.33G handler (0x417f30) and Arterial's 4.38D one (0x419590) are the same function by tools/ghidra_port_names.py (similarity 1.00); no script of theirs uses the op.
 
 Port: VirtualMachine.OpRestartArmedColorFades, GfxState.RestartArmedColorFades (OneShotStartMs = -1, seeded at the next frame as native seeds a zero). Only the model one-shots of ops 0x331, 0x333 and 0x338 to 0x33a set a model's bit 1, and the port has none of them. 魔導巧殻's CALLBACK_LOAD runs it after a load.
+
+### 0x245 `seek-movie-surface` (seek-movie-surface, argc 2)
+- **observed by:** soukai (SYS4413)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4413`
+- **semantic status:** investigated
+- **summary:** (surface_slot)(position_ms) - a live movie surface goes on from a position, through IMediaPosition::put_CurrentPosition(position_ms / 1000.0).
+- **operand access:** `1` read (surface 0..999, untested) · `2` read
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=soukai; revisions=SYS4413; artifact=`蒼海の皇女たち AGE.EXE Ghidra /soukai/4.14A and decoded script corpus`; site=`vm-map/opcodes.toml opcode 0x245`; scope=handler; 16 sites. op_0x245_seek_movie_surface@0x422f20 guards a null movie pointer (ctx+0x5ee0c by slot) and calls vtable +0x20 of the IMediaPosition at the movie's +0x414 with operand 2 over the double 1000.0 at 0x56bb60.
+
+A slot with no movie does nothing, and the HRESULT is ignored. The port opens its decoder again at the position under the same playback, which keeps its rate and what is left of its start delay.
 
 ### 0x246 `set-movie-playback-rate` (set-movie-playback-rate, argc 2)
 - **observed by:** kamidori (SYS4433), soukai (SYS4413)
@@ -5999,15 +6047,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x1c3`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
-### 0x1c5 `u00425800` (u00425800, argc 4)
-- **observed by:** soukai (SYS4413)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4413`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` write-string · `2` read · `3` read · `4` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x1c5`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
 ### 0x1c6 `u0041DD80` (u0041DD80, argc 2)
 - **observed by:** none in recorded corpora
 - **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
@@ -6088,15 +6127,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x22b`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
-### 0x237 `u00422350` (u00422350, argc 2)
-- **observed by:** soukai (SYS4413)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4413`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x237`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
 ### 0x23e `u004228C0` (u004228C0, argc 2)
 - **observed by:** none in recorded corpora
 - **ABI applicability:** upstream catalog framing is available; proven revision membership is not yet established
@@ -6112,15 +6142,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x240`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x245 `u00422DA0` (u00422DA0, argc 2)
-- **observed by:** soukai (SYS4413)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4413`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x245`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0x264 `264` (264, argc 5)
 - **observed by:** none in recorded corpora
@@ -6145,15 +6166,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x2c1`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x2c2 `u00425CD0` (u00425CD0, argc 6)
-- **observed by:** soukai (SYS4413)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS4413`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` write-string · `2` read · `3` read · `4` read · `5` read · `6` read-string
-- **grounding:** source=kelebek, confidence=low
-- **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x2c2`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0x2c3 `u00423200` (u00423200, argc 2)
 - **observed by:** none in recorded corpora

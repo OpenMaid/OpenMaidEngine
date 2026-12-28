@@ -374,12 +374,13 @@ accessors 722 functions got a name and plate. Its packer sites are not restored 
 4.15D is the nearest build: of the 399 shared opcodes 346 are `same`, 12 `minor` and 41 `differs` (Himegari's 4.24J: 2,
 331 and 66). `0x248` to `0x24a` are only 4.15D's.
 
-Four opcodes its scripts use had no port handler. Each was read in 4.14A on 2026-12-28:
+Four opcodes its scripts use had no port handler, and have one since. Each was read in 4.14A on 2026-12-28:
 
 - **Op `0x237`** (surface slot, flags; `0x4224c0`, worker `0x465340`; 123 sites, one in most scenes) mirrors a surface's
   pixels in place: flag 1 left to right, flag 2 upside down. An empty slot only traces.
 - **Op `0x245`** (surface slot, milliseconds; `0x422f20`; 16 sites) sets a movie's position: `put_CurrentPosition` of the
-  movie's `IMediaPosition`, with the operand over 1000.0. A slot with no movie does nothing.
+  movie's `IMediaPosition`, with the operand over 1000.0. A slot with no movie does nothing. The port opens its decoder
+  again at the position.
 - **Op `0x1c5`** (text, layout, record, limit; `0x425820`, worker `0x446810`; 17 sites) gives the text of the message that
   starts at a history record: the records from it on, up to where the next has flag 1. A text of more than twice *limit*
   bytes keeps `2 x limit - 6` of them and ends in `．．．`. The layout is not read. Op `0x83` gives the record.

@@ -37,10 +37,12 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
 
     private sealed record MaskPlayback(MovieMaskTransitionRequest Request, RgbaImage Captured);
 
-    // Engine thread only: what a looping movie opens again at its end (MovieFlagBits.Loops), and the rate op 0x246 gave
-    // a playback, which native's graph keeps through the restart. A stop forgets both (RequestStop).
-    private sealed record LoopSource(MoviePayload Payload, long ResourceId, int AssetId, int SurfaceSlot, long Flags);
-    private readonly Dictionary<long, LoopSource> _loops = new();
+    // Engine thread only: what a playback opens again, a looping movie at its end (MovieFlagBits.Loops) and any at op
+    // 0x245's position, and the rate op 0x246 gave it, which native's graph keeps through both. A stop forgets them
+    // (RequestStop).
+    private sealed record PlaybackSource(MoviePayload Payload, long ResourceId, int AssetId, int SurfaceSlot, long Flags,
+                                         long OpenedAtTimestamp, long StartDelayMs);
+    private readonly Dictionary<long, PlaybackSource> _sources = new();
     private readonly Dictionary<long, double> _rates = new();
     private readonly Dictionary<long, MaskPlayback> _masksByPlayback = new();
     private readonly Dictionary<int, long> _maskPlaybackBySurface = new();
@@ -169,6 +171,28 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
         });
     }
 
+    /// <summary>Op 0x245: the surface's movie goes on from <paramref name="positionMs"/>, at its rate, with what is left
+    /// of its start delay. The port opens its decoder again there under the same playback, as a looping movie's at its
+    /// end. A surface with no movie ignores it, as native's null-surface guard does.</summary>
+    public void SeekSurface(int surfaceSlot, long positionMs)
+    {
+        if (!_surfaces.TryGetBinding(surfaceSlot, out MovieSurfaceBinding binding)
+            || !_sources.TryGetValue(binding.PlaybackId, out PlaybackSource? source)) return;
+        long elapsedMs = (long)_time.GetElapsedTime(source.OpenedAtTimestamp).TotalMilliseconds;
+        if (!TryOpen(source.Payload, binding.PlaybackId, source.ResourceId, source.AssetId, source.Flags,
+                     Math.Max(0, positionMs), Math.Max(0, source.StartDelayMs - elapsedMs),
+                     presentationDurationMs: null, out _, restart: true))
+        {
+            Complete(binding.PlaybackId);
+            return;
+        }
+        if (_rates.TryGetValue(binding.PlaybackId, out double rate)) QueueRate(binding.PlaybackId, rate);
+        _timeline?.Event("movie-seek", new()
+        {
+            ["surface"] = surfaceSlot, ["playback"] = binding.PlaybackId, ["position_ms"] = positionMs,
+        });
+    }
+
     /// <summary>engine_main_tick's surface_movie_is_playing scan: a bound movie whose flags have bit 2 set and bit 0
     /// clear holds an effect wait until it completes (<see cref="MovieSurfaceRegistry.HoldsServiceWait"/>).</summary>
     public bool HoldsServiceWait => _surfaces.HoldsServiceWait;
@@ -253,9 +277,10 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
                 stopTimeMs = 0;
                 Complete(playbackId);
             }
-            else if (mask == null && MovieFlagBits.Loops(movieFlags))
+            else if (mask == null)
             {
-                _loops[playbackId] = new LoopSource(movie, resourceId, asset.PackedId, surfaceSlot, movieFlags);
+                _sources[playbackId] = new PlaybackSource(movie, resourceId, asset.PackedId, surfaceSlot, movieFlags,
+                                                          _time.GetTimestamp(), Math.Max(0, startDelayMs));
             }
             return started;
         }
@@ -322,11 +347,11 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
     // it playing. The port opens its decoder again from the start under the same playback.
     private void Loop(long playbackId)
     {
-        if (!_loops.TryGetValue(playbackId, out LoopSource? source)) return;   // stopped since
+        if (!_sources.TryGetValue(playbackId, out PlaybackSource? source)) return;   // stopped since
         if (!_surfaces.TryGetBinding(source.SurfaceSlot, out MovieSurfaceBinding binding)
             || binding.PlaybackId != playbackId)
         {
-            _loops.Remove(playbackId);
+            _sources.Remove(playbackId);
             return;
         }
         if (!TryOpen(source.Payload, playbackId, source.ResourceId, source.AssetId, source.Flags,

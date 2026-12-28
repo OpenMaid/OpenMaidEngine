@@ -291,6 +291,7 @@ public sealed partial class VirtualMachine
             ["query-surface-stop-time-ms"] = static (vm, ins, pc) => vm.OpQuerySurfaceStopTimeMs(ins, pc),
             ["play-movie-to-surface-at-position"] = static (vm, ins, pc) => vm.OpPlayMovieToSurfaceAtPosition(ins, pc),
             ["set-movie-playback-rate"] = static (vm, ins, pc) => vm.OpSetMoviePlaybackRate(ins, pc),
+            ["seek-movie-surface"] = static (vm, ins, pc) => vm.OpSeekMovieSurface(ins, pc),
             ["play-movie-mask-transition"] = static (vm, ins, pc) => vm.OpPlayMovieMaskTransition(ins, pc),
             // VirtualMachine.Persistence.cs
             ["commit-pending-playtime"] = static (vm, ins, pc) => vm.OpCommitPendingPlaytime(ins, pc),
@@ -402,6 +403,7 @@ public sealed partial class VirtualMachine
             ["get-texture-size"] = static (vm, ins, pc) => vm.OpGetTextureSize(ins, pc),
             ["get-texture-memory"] = static (vm, ins, pc) => vm.OpGetTextureMemory(ins, pc),
             ["fill-surface-rect"] = static (vm, ins, pc) => vm.OpFillSurfaceRect(ins, pc),
+            ["mirror-surface"] = static (vm, ins, pc) => vm.OpMirrorSurface(ins, pc),
             ["lock-surface-pixels"] = static (vm, ins, pc) => vm.OpLockSurfacePixels(ins, pc),
             ["unlock-surface-pixels"] = static (vm, ins, pc) => vm.OpUnlockSurfacePixels(ins, pc),
             ["select-render-target"] = static (vm, ins, pc) => vm.OpSelectRenderTarget(ins, pc),
@@ -435,6 +437,8 @@ public sealed partial class VirtualMachine
             // VirtualMachine.TextHistory.cs
             ["redraw-retained-text-group"] = static (vm, ins, pc) => vm.OpRedrawRetainedTextGroup(ins, pc),
             ["query-current-text-redraw"] = static (vm, ins, pc) => vm.OpQueryCurrentTextRedraw(ins, pc),
+            ["read-text-history-message"] = static (vm, ins, pc) => vm.OpReadTextHistoryMessage(ins, pc),
+            ["read-text-history-message-marked"] = static (vm, ins, pc) => vm.OpReadTextHistoryMessageMarked(ins, pc),
             ["clear-text-history"] = static (vm, ins, pc) => vm.OpClearTextHistory(ins, pc),
             ["set-text-history-recording"] = static (vm, ins, pc) => vm.OpSetTextHistoryRecording(ins, pc),
             ["step-text-history"] = static (vm, ins, pc) => vm.OpStepTextHistory(ins, pc),

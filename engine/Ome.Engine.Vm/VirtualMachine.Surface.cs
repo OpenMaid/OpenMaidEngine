@@ -136,6 +136,18 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
+    // 0x237 (slot)(flags): mirror the surface's pixels, flag 1 left to right and flag 2 upside down. Native indexes the
+    // surface table unchecked and traces an empty slot.
+    private StepResult OpMirrorSurface(Instruction ins, int pc)
+    {
+        long slot = Read(ins.Args[0]), flags = Read(ins.Args[1]);
+        if (SurfaceSlotRefused(ins, slot) is { } refused) return refused;
+        if (!_graphics.MirrorSurface((int)slot, (flags & 1) != 0, (flags & 2) != 0))
+            ReportScriptErrorTrace(ins, $"surface {slot} holds no texture",
+                                   $"関数：MirrorTexture エラー：処理対象のテクスチャが作成されていません． TEXTURE={slot}\r\n");
+        return StepResult.Next;
+    }
+
     // 0x262 (slot), 0x263 (slot): AGE 4.85Q maps a CPU copy of the surface's texture, which fill-surface-rect then
     // writes, and copies it back (op_0x262_lock_surface_pixels@0x456070, op_0x263_unlock_surface_pixels@0x465140). A
     // fill locks and unlocks by itself otherwise, so the pair only batches fills; the port's fills write the surface at
