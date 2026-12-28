@@ -1,0 +1,64 @@
+# The boot's data and the story (Lua scripting spec §9.2). Hand-written: each event names its point and gives each field's
+# cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "soukaiv.data.layered"
+point = "soukaiv.boot.data_layered"
+description = """
+The tables are written (scenes, speakers, information pages, gallery), and nothing has used them yet. It comes at every start of the \
+game, when a play ends and the title comes back, and at every load, since the tables are not saved: a handler makes its edit again each \
+time. On a load (maid.session.restoring is true) the save's own cells are back by then, so a handler that writes one, a flag for \
+example, takes the save's value away. The data files of soukaiv.tables are written here, among this event's handlers in the mods' load order."""
+
+[[event]]
+name = "soukaiv.game.started"
+point = "soukaiv.game.started"
+description = """
+A play begins, and scene is its first one, 0. A load does not raise this. For another beginning call the base mod's play_scene here."""
+
+[[event.field]]
+name = "scene"
+at = "scene_id"
+type = "int"
+
+[[event]]
+name = "soukaiv.story.searched"
+point = "soukaiv.story.searched"
+description = """
+The game has looked for the story's next scene, and scene is what it found: the first in its order that this play has not begun. When \
+it found none, script is 0. For another scene call the base mod's play_scene, which sets the script too."""
+
+[[event.field]]
+name = "scene"
+at = "scene_id"
+type = "int"
+
+[[event.field]]
+name = "script"
+at = "scene_script_id"
+type = "int"
+
+[[event]]
+name = "soukaiv.scene.entered"
+point = "soukaiv.scene.entered"
+description = """
+A scene is about to begin. To show another one in its place call the base mod's play_scene. A load goes on inside the scene and does \
+not raise this, and neither does the gallery."""
+
+[[event.field]]
+name = "scene"
+at = "scene_id"
+type = "int"
+
+[[event]]
+name = "soukaiv.choice.answered"
+point = "soukaiv.choice.answered"
+description = """
+A choice was answered. result is the value of the line chosen, or -1 when the time ran out, and writing it changes the answer. The \
+scene that asked goes on from it."""
+
+[[event.field]]
+name = "result"
+at = "choice_result"
+type = "int"
+access = "rw"

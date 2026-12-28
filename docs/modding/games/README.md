@@ -27,7 +27,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
 | Soukai no Oujo-tachi | `soukai` | `SYS4413` | P3 (complete) | M3 (base mod) | [the guide](soukai.md) |
-| Soukai no Valkyria | `soukaiv` | `SYS4422` | P3 (complete) | none | none yet |
+| Soukai no Valkyria | `soukaiv` | `SYS4422` | P3 (complete) | M3 (base mod) | [the guide](soukaiv.md) |
 | Tenmei no Conquista | `tenmei` | `SYS4482` | P3 (complete) | M3 (base mod) | [the guide](tenmei.md) |
 | Ikusa Megami VERITA | `verita` | `SYS4424` | P3 (complete) | M3 (base mod) | [the guide](verita.md) |
 
@@ -277,19 +277,19 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `soukaiv` (`--game soukaiv`) |
 | Title | Soukai no Valkyria (蒼海のヴァルキュリア) |
-| Support | play P3 (complete); modding none |
+| Support | play P3 (complete); modding M3 (base mod) |
 | Engine build | AGE `4.24J` |
 | Engine ABI | `SYS4422` |
 | Catalog revision | `S4IC424` |
 | Boot script | `SYSTEM4.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/soukaiv/` beside the repository by default |
 | Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/soukaiv/` of the engine's data folder) |
-| OMS modules | `soukaiv.scripts` (generated; no `soukaiv.globals`, the game has no registry yet) |
-| Speakers | no dialogue prelude yet |
-| Tables | none yet |
-| Named patch points | none yet (fragments use offsets) |
-| Publisher's page | none |
-| Guide | none yet |
+| OMS modules | `soukaiv.globals`, `soukaiv.scripts` (generated); `soukaiv.adv` ([its source in `soukaiv-base`](../../../mods/soukaiv-base/oms/adv.oms)) |
+| Speakers | 24 in `soukaiv.adv`'s `enum speaker` |
+| Tables | `scene[2000]` (5 fields), `speaker[1000]` (7 fields), `voice_group[30]` (3 fields), `character_info[100]` (4 fields), `term_info[200]` (3 fields), `gallery_picture[1000]` (4 fields) ([reference](../../global-reference-soukaiv.md)) |
+| Named patch points | `soukaiv.boot.data_layered`, `soukaiv.game.started`, `soukaiv.story.searched`, `soukaiv.scene.entered`, `soukaiv.choice.answered` ([reference](../../patch-point-reference-soukaiv.md)) |
+| Publisher's page | <https://www.eukleia.co.jp/eushully/> |
+| Guide | [Soukai no Valkyria's guide](soukaiv.md) |
 
 ## Tenmei no Conquista
 

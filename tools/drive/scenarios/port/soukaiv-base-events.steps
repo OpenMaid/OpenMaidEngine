@@ -1,0 +1,72 @@
+# Port only (scenarios/port/): 蒼海のヴァルキュリア's base mod in play (docs/adding-a-game.md, M3), every one of its events, a helper
+# and its data kind. Two example mods: example.soukaiv-event-log lists every event of soukaiv-base and leans ルツィア to the mission at
+# soukaiv.game.started; example.soukaiv-names renames a speaker and a scene's place by a data file. A play begins, is saved and
+# loaded; then another begins at scene 520, whose first choice is after some twenty pages.
+# Run on a fresh sandbox:
+#   py -3.11 -X utf8 tools/drive.py --game soukaiv port start --mod oms/examples/mods/example.soukaiv-event-log --mod oms/examples/mods/example.soukaiv-names
+#   py -3.11 -X utf8 tools/drive.py --game soukaiv port run tools/drive/scenarios/port/soukaiv-base-events.steps
+#   py -3.11 -X utf8 tools/drive.py --game soukaiv port stop
+
+rand-seed 13
+wait-state script=TITLE timeout=40 click=adv.next every=1
+settle timeout=10
+lua mod=example.soukaiv-event-log local log = table.concat(seen, "; ") assert(log == "soukaiv.data.layered", log) return log
+lua local t = maid.names.table local s = t("speaker_names")[1] .. " " .. t("scene_places")[1] assert(s == "[MOD] ルツィア [MOD] Somewhere", s) return s
+
+# ---- a new play, with what the helper gave
+click title.start
+wait-state script=PROLOGUE timeout=20
+wait 2
+click adv.next
+wait 1
+click prologue.skip
+wait-state top=SC0000@0xf15 timeout=60   # the story's first page, with the mod's name over it
+settle timeout=10
+shot soukaiv-events-page1
+lua mod=example.soukaiv-event-log local log = table.concat(seen, "; ", 2):gsub("script=%d+", "script") assert(log == "soukaiv.story.searched scene=0 script; soukaiv.game.started scene=0 weight=1; soukaiv.scene.entered scene=0", log) return log
+
+# ---- a save, and its load: the tables are written again with the mod's changes in them, and the rest is the save's
+rclick adv.next
+wait-state script=MENU timeout=10
+wait 1
+click menu.save
+wait-state script=SAVE timeout=10
+settle timeout=6
+click slot.1
+wait-state script=SBUNKI timeout=10
+wait 0.5
+move confirm.yes
+wait 0.4
+click confirm.yes                        # the save returns to the menu by itself
+wait 3
+lua local g, t = maid.names.g, maid.names.table g.mission_over_crew, t("speaker_names")[1] = 9, "?" return "changed after the save"
+click menu.load
+wait-state script=SAVE timeout=10
+settle timeout=6
+click slot.1
+wait-state script=SBUNKI timeout=10
+wait 0.5
+move confirm.yes
+wait 0.4
+click confirm.yes
+wait-state top=SC0000@0xf15 timeout=20
+settle timeout=6
+lua local g, t = maid.names.g, maid.names.table local s = g.mission_over_crew .. " " .. t("speaker_names")[1] assert(s == "1 [MOD] ルツィア", s) return s
+lua mod=example.soukaiv-event-log local log = table.concat(seen, "; ") assert(log == "soukaiv.data.layered", log) return log
+close-request
+wait 1
+answer タイトルに戻る(&T)
+answer OK
+wait-state script=TITLE timeout=40 click=adv.next every=1
+settle timeout=10
+
+# ---- a choice: with the scenes before it marked as shown, a new play begins at 520
+lua local flags = maid.names.table("story_flags") for scene = 0, 519 do flags[scene] = 1 end return "shown"
+click title.start
+wait-state script=BUNKI timeout=80 click=adv.aside every=0.6
+wait 1.5
+move choice.last
+wait 0.5
+click choice.last                        # しばらく様子を見る
+wait-state top=SC0520@0x1796 timeout=10
+lua mod=example.soukaiv-event-log local log = table.concat(seen, "; ", 2):gsub("script=%d+", "script") assert(log == "soukaiv.story.searched scene=520 script; soukaiv.game.started scene=520 weight=1; soukaiv.scene.entered scene=520; soukaiv.choice.answered result=1", log) return log

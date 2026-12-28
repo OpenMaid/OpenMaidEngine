@@ -1696,6 +1696,11 @@ of a mod's own before the story, with a save made in it and its load. `soukai-de
 all three, and their shots are the same but for the turning wait mark and the sea behind the command, which moves (2026-12-28).
 `port/soukai-base-events.steps` runs that menu mod with the game's event log and data file through every event of `soukai-base`: a
 new play with a save and its load, a patrol and a battle's first command (about a minute).
+`soukaiv-prologue-line.steps` and `soukaiv-new-scene.steps` play 蒼海のヴァルキュリア's two: a page before SC0000's first, and a
+scene of a mod's own before the story, with a save made in it and its load. Both targets pass both, and their shots are the same
+but for the turning wait mark and one pixel, a step of red apart (2026-12-28). `port/soukaiv-base-events.steps` runs the game's
+event log and data file through every event of `soukaiv-base`: a new play with a save and its load, and a choice in scene 520
+(about a minute and a half).
 `arterial-new-scene.steps` plays the scene of `oms/examples/mods/example.arterial-new-scene` from the debug menu's
 map, with a quick save and load inside it, and returns to the map. Both targets reach the same offsets, and the
 scene's frames equal native's (2026-11-20). The two mods are exported for native AGE into one scratch copy, as its

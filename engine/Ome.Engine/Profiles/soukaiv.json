@@ -16,7 +16,7 @@
   "naturalBootScript": "SYSTEM4.BIN",
   "support": {
     "play": "P3",
-    "modding": "none"
+    "modding": "M3"
   },
   "metadataReferences": {},
   "persistence": {
@@ -33,5 +33,9 @@
       "floatPointers": 1,
       "stringPointers": 1
     }
+  },
+  "launcher": {
+    "site": "https://www.eukleia.co.jp/eushully/",
+    "cover": { "url": "https://www.eukleia.co.jp/eushully/itm/andv004.png", "sha256": "79f59c01ec9826fb2e2772568c2d7fdc3d724ae9206bd0cac623da7d4e74f165" }
   }
 }

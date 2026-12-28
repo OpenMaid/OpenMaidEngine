@@ -190,8 +190,9 @@ public sealed class GameProfileSelectionTests
         Assert.Same(Ome.Engine.Vm.EngineBuilds.Age414A, build);
     }
 
-    /// <summary>蒼海のヴァルキュリア is at P1 (docs/adding-a-game.md): the engine names its install and reads all of it. It runs
-    /// Himegari's own engine build, though its catalog and its scripts carry 戦女神VERITA's revision, so the title and not
+    /// <summary>蒼海のヴァルキュリア is at P3 and M3 (docs/adding-a-game.md): the engine names its install, reads all of it, boots it
+    /// by its own route and saves as native does; its scripts rebuild from Open Maid Script, and its base mod raises its events
+    /// and takes data files. It runs Himegari's own engine build, though its catalog and its scripts carry 戦女神VERITA's revision, so the title and not
     /// the revision tells the installs apart.</summary>
     [Fact]
     public void SoukaivRunsOnHimegarisBuild()
@@ -203,13 +204,15 @@ public sealed class GameProfileSelectionTests
         Assert.Equal(["SYS4424"], soukaiv.ScriptRevisions);
         Assert.True(soukaiv.Matches(new GameCatalogIdentity("S4IC424", "蒼海のヴァルキュリア")));
         Assert.False(soukaiv.Matches(new GameCatalogIdentity("S4IC424", "戦女神VERITA")));
-        Assert.Equal(("P3", "none"), (soukaiv.Support.PlayId, soukaiv.Support.ModdingId));
+        Assert.Equal(("P3", "M3"), (soukaiv.Support.PlayId, soukaiv.Support.ModdingId));
         Assert.True(soukaiv.Support.IsPlayable);
         // Each target loads the other's saves (tools/drive/scenarios/soukaiv-save-load.steps).
         Assert.True(soukaiv.PersistenceWritesEnabled);
         Assert.Null(soukaiv.Persistence.ReadOnlyReason);
         Assert.Equal(310, soukaiv.Persistence.ExpectedPackedSaveVersion);
         Assert.Equal([7318, 1, 221, 1, 1, 1], soukaiv.Persistence.BankDimensions.ToArray());
+        Assert.Equal("https://www.eukleia.co.jp/eushully/itm/andv004.png", soukaiv.Launcher!.Cover!.Url.ToString());
+        Assert.Null(soukaiv.Launcher.Banner);
         Assert.Same(Ome.Engine.Vm.EngineBuilds.Age424J, Ome.Engine.Vm.EngineBuilds.ForProfile(soukaiv));
     }
 

@@ -1,0 +1,63 @@
+# A scene of a mod's own in 蒼海のヴァルキュリア, oms/examples/mods/example.soukaiv-new-scene: a new game shows it before SC0000. The
+# save made on its second page loads back into it from the story. Native AGE takes the exported files in a scratch copy of its own:
+#   Ome.Cli omp export --game soukaiv --output-dir build/games/soukaiv/export-new-scene --mod oms/examples/mods/example.soukaiv-new-scene
+#   py -3.11 -X utf8 tools/native_scratch.py --game soukaiv --name new-scene --replace --overlay build/games/soukaiv/export-new-scene/INIT2.BIN --overlay …/SCJUMP.BIN --overlay …/APPEND01.AAI --overlay …/APPEND01.ALF
+#   py -3.11 -X utf8 tools/drive.py --game soukaiv native start --exe build/games/soukaiv/native-scratch-new-scene/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game soukaiv port start --mod oms/examples/mods/example.soukaiv-new-scene
+#   py -3.11 -X utf8 tools/drive.py --game soukaiv <target> run tools/drive/scenarios/soukaiv-new-scene.steps
+# The install has no append catalogs, so the mod's is the first, and AGE 4.24J mounts it. Both targets pass on a fresh sandbox, and
+# their shots are the same but for the wait mark that turns and one pixel, a step of red apart, on the first page (2026-12-28).
+
+rand-seed 13
+wait-state script=TITLE timeout=40 click=adv.next every=1
+settle timeout=10
+click title.start
+wait-state top=$1$SCENE@0xc8 timeout=30  # the scene's first page
+settle timeout=10
+shot soukaiv-new-scene-page1
+advance
+wait-state top=$1$SCENE@0xec timeout=10  # its second, with the name AUTO wrote
+settle timeout=10
+shot soukaiv-new-scene-page2
+rclick adv.next
+wait-state script=MENU timeout=10
+wait 1
+click menu.save
+wait-state script=SAVE timeout=10
+settle timeout=6
+click slot.1
+wait-state script=SBUNKI timeout=10
+wait 0.5
+move confirm.yes
+wait 0.4
+click confirm.yes                        # the save returns to the menu by itself
+wait 3
+rclick adv.next
+wait-state top=$1$SCENE@0xec timeout=10
+settle timeout=6
+click adv.next
+wait-state script=PROLOGUE timeout=20    # the story's first scene follows
+wait 2
+click adv.next
+wait 1
+click prologue.skip
+wait-state top=SC0000@0xf15 timeout=60   # its first page
+settle timeout=10
+shot soukaiv-new-scene-page3
+rclick adv.next
+wait-state script=MENU timeout=10
+wait 1
+click menu.load
+wait-state script=SAVE timeout=10
+settle timeout=6
+click slot.1
+wait-state script=SBUNKI timeout=10
+wait 0.5
+move confirm.yes
+wait 0.4
+click confirm.yes
+wait-state top=$1$SCENE@0xec timeout=20  # the load goes on inside the mod's scene
+settle timeout=6
+shot soukaiv-new-scene-loaded
+click adv.next
+wait-state script=PROLOGUE timeout=20

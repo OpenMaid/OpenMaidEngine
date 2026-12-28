@@ -106,6 +106,19 @@ ran the same scenarios on native AGE.
   110's first command. `tools/drive/scenarios/port/soukai-base-events.steps` runs the three through every event of
   `soukai-base`.
 
+- `example.soukaiv-prologue-line` is 蒼海のヴァルキュリア's first mod (`docs/modding/games/soukaiv.md`): a page before the
+  first one of its story (SC0000, site 0xec2, the instruction that resets the text layout), through `soukaiv.adv`.
+  `NaturalBootIntegrationTests.SoukaivPrologueFragmentIsTheFirstAdvPage` boots a new game into it, and
+  `tools/drive/scenarios/soukaiv-prologue-line.steps` plays it on both targets, native AGE on the exported `SC0000.BIN`.
+- `example.soukaiv-new-scene` adds two scripts in its own append catalog, as `example.soukai-new-scene` does: AUTO gives scene
+  700 its script and place and names a speaker, and SCENE is two pages that a new game shows before the story. It targets
+  `native`. `NaturalBootIntegrationTests.SoukaivNewSceneModPlaysItsSceneBeforeTheStorysFirst` boots into it, and
+  `tools/drive/scenarios/soukaiv-new-scene.steps` plays it on both targets, with a save made in the scene and its load.
+- `example.soukaiv-names` is 蒼海のヴァルキュリア's data file example (M3): a speaker and a scene's place renamed.
+  `example.soukaiv-event-log` logs every event `soukaiv-base` raises, with its fields, leans ルツィア to the mission at
+  `soukaiv.game.started` through the base mod's helper, and keeps the list for the driver's `lua` step.
+  `tools/drive/scenarios/port/soukaiv-base-events.steps` runs the two through every event of `soukaiv-base`.
+
 - `example.koukaku-prologue-line` is 魔導巧殻's first mod (`docs/modding/games/koukaku.md`): a line before the first
   page of its opening scene (site 0xecd, the instruction that turns the tick presentation off), through `koukaku.adv`.
   `NaturalBootIntegrationTests.KoukakuPrologueFragmentIsTheFirstAdvPage` boots a new game into it, and

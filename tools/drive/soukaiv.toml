@@ -8,6 +8,7 @@ point = "adv.next"        # where `advance` clicks: the middle of the canvas
 
 [points]
 "adv.next" = [512, 288]
+"adv.aside" = [60, 60]           # turns a page as well, and is on no line of a choice
 # The title's entries, from TITLE.BIN (a row each 40 pixels).
 "title.start" = [815, 346]       # -> GAMESTART
 "title.load" = [815, 386]        # SAVE.BIN
@@ -35,6 +36,9 @@ point = "adv.next"        # where `advance` clicks: the middle of the canvas
 "slot.0" = [375, 107]            # 00 (SAVE00.DAT)
 "slot.1" = [375, 197]            # 01
 "confirm.yes" = [510, 287]       # はい
+
+# The last line of a choice with two (BUNKI.BIN): the box grows upwards.
+"choice.last" = [512, 501]
 
 # Settings written into a sandbox profile's SYS4REG.INI before every sandboxed launch (as for the other games).
 [sandbox]

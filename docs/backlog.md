@@ -938,8 +938,17 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 9 is done (2026-12-28).** `soukaiv-data-tables.md` holds the seven tables, the story with its choices, and the
     information pages, `globals-soukaiv.toml` 165 names and six record tables. It has no entity declarations: the game has
     no records for the site's database, only scenes and names.
-  - **Next: step 10**, the script toolchain (M1) and the base mod (M3).
-  - **Open: P4**, the play to the endings on both targets.
+  - **Step 10 is done, and it stands at M3 (2026-12-28).** `mods/soukaiv-base/` has the toolchain, five events at five patch
+    points, two helpers and the kind `soukaiv.tables`; the guide is `modding/games/soukaiv.md`. All 86 scripts rebuild from
+    Open Maid Script. Its examples: the prologue line and the new scene played on both targets, and the event log and the
+    data file in the port.
+  - **Open: the startup scripts' role, once SYS3 is merged**, as for 蒼海の皇女たち below: this game's scripts never run op `0x143`
+    either. Done when `soukaiv.boot.data_layered` has the role, and `example.soukaiv-new-scene` and the guide drop the
+    fragment.
+  - **Open: P4**, the play to the endings on both targets. Compared so far: some seventy pages of `SC0000`, the opening movie,
+    the screens and a save. Not yet: a choice, a scene after the first script, the information pages with much seen.
+
+  Done when it stands at P3 and M3, as the other games do.
 - **Onboard 蒼海の皇女たち (soukai, AGE 4.14A, catalog `S4IC413`, scripts `SYS4413`).** The user, 2026-12-28, set its install
   up as the next game: a SYS4 game of the Anastasia brand, the oldest SYS4 build taken in. The id is `soukai`, the
   install `games/soukai/` (`PROJECT-STRUCTURE.md`). It was merged into `develop` on 2026-12-28.

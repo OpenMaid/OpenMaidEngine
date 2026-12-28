@@ -63,7 +63,7 @@ public sealed class BaseModTests : IDisposable
         // The base mods, and ome-records, the library they apply record tables with (data patches spec §6.4).
         Assert.Equal(["amayui-base", "arterial-base", "bg0-base", "fuukan-base", "himegari-base", "kamidori-base",
             "koukaku-base", "labyrinth-base", "ladea-base", "ome-records", "rhapsody-base", "sankai-base", "soukai-base",
-            "tenmei-base", "verita-base"],
+            "soukaiv-base", "tenmei-base", "verita-base"],
             ShippedPackages.Ids);
         foreach (string id in ShippedPackages.Ids.Where(id => id.EndsWith("-base", StringComparison.Ordinal)))
         {
@@ -110,7 +110,8 @@ public sealed class BaseModTests : IDisposable
             // place, an encounter group, an enemy formation and a studio shop, at floor.loaded, encounter.loaded,
             // party.loaded and shop.loaded. 天冥のコンキスタ's are a map and a class's look, at map.loaded and
             // class_look.loaded. 天結いラビリンスマイスター's are a stage, a town and a shop, at stage.loaded, town.loaded
-            // and shop.loaded. 蒼海の皇女たち's boot builds every table.
+            // and shop.loaded. The boots of 蒼海の皇女たち and
+            // 蒼海のヴァルキュリア build every table.
             ModKind kind = Assert.Single(shipped.Manifest.Accepts);
             Assert.Equal($"{game}.tables", kind.Kind);
             (string, string)[] at = game switch
@@ -133,6 +134,7 @@ public sealed class BaseModTests : IDisposable
                              ("fuukan.encounter.loaded", "tables.lua:apply_encounter"),
                              ("fuukan.party.loaded", "tables.lua:apply_party"), ("fuukan.shop.loaded", "tables.lua:apply_shop")],
                 "soukai" => [("soukai.data.layered", "tables.lua:apply_boot")],
+                "soukaiv" => [("soukaiv.data.layered", "tables.lua:apply_boot")],
                 "tenmei" => [("tenmei.data.layered", "tables.lua:apply_boot"), ("tenmei.map.loaded", "tables.lua:apply_map"),
                              ("tenmei.class_look.loaded", "tables.lua:apply_class_look")],
                 "labyrinth" => [("labyrinth.data.layered", "tables.lua:apply_boot"),

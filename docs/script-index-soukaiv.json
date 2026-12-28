@@ -92,6 +92,9 @@
         "window_colour": [3, 0, 0],
         "window_shown": [2, 0, 0]
       },
+      "patch_points": {
+        "soukaiv.choice.answered": "0x10cb"
+      },
       "waits": {
         "sleep": 1
       }
@@ -555,6 +558,9 @@
       ],
       "globals": {
         "story_search_kind": [0, 1, 0]
+      },
+      "patch_points": {
+        "soukaiv.game.started": "0x8"
       }
     },
     "HIDEWIN.BIN": {
@@ -899,6 +905,9 @@
       ],
       "globals": {
         "layer_objects": [0, 13, 0]
+      },
+      "patch_points": {
+        "soukaiv.boot.data_layered": "0x56"
       }
     },
     "INITCONFIG.BIN": {
@@ -3042,6 +3051,9 @@
         "story_flags": [46, 0, 0],
         "story_search_kind": [2, 0, 0],
         "system_mode": [0, 46, 0]
+      },
+      "patch_points": {
+        "soukaiv.story.searched": "0x1106"
       }
     },
     "SETTXT.BIN": {
@@ -5835,6 +5847,9 @@
         "window_colour": [1, 0, 0],
         "window_picture": [1, 1, 0],
         "window_shown": [1, 1, 0]
+      },
+      "patch_points": {
+        "soukaiv.scene.entered": "0x2a7"
       }
     },
     "TITLE.BIN": {

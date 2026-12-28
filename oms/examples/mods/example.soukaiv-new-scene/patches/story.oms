@@ -1,0 +1,16 @@
+oms 1
+// SCJUMP looks for the story's next scene, and its order is in its code. At its exit a mod can put another scene in the place of
+// the one found: here scene 700 in the place of the first, 0, until scene 700 was shown. When it ends, SYSTEM4 has SCJUMP look
+// again, and 0 follows.
+patch "SCJUMP.BIN" fingerprint "sha256:bc3aa363b4d78b62cad47035053b46897eced5b4a2eed39035bae8527376f040"
+use soukaiv.globals
+
+before site soukaiv.story.searched {
+    if scene_id == 0x0 && scene_script_id != 0x0 && story_flags[0x2bc] != 0x1 {
+        scene_id = 0x2bc
+        scene_script_id = scene[0x2bc].script
+        scene_place = set_string(scene[0x2bc].place)
+        scene_date = set_string(scene[0x2bc].date)
+        scene_time = set_string(scene[0x2bc].time)
+    }
+}
