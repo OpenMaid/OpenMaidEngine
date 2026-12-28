@@ -5,6 +5,16 @@ Stable site names for OMS fragments (`before site <name> { … }`; mod loader sp
 `docs/superpowers/specs/2026-11-03-mod-loader-design.md`). Each point lists its site per script revision;
 a fragment compiles only against a revision its point lists.
 
+## `tayuuta.animation.filled`
+
+Script: `BTANINIT.BIN`
+
+BTANINIT's exit: clip holds what the animation shown is made of, a clip for each of its five layers, by animation[…].clips, or nothing in a layer that has none. motion_animation is the animation x 6 + the rank. BTANIME plays the clips next. It runs BTANINIT for each animation of an attack or an item, and not with the animations of that side turned off.
+
+| Revision | Site |
+|---|---|
+| `sha256:76b1e844cc6a86fbd8ad2ea28a3452b2ffd7bc06d9300a95113c859d0002e9d5` | `0x2881c` |
+
 ## `tayuuta.battle.began`
 
 Script: `BTL.BIN`
@@ -71,31 +81,21 @@ FORWARDDAY's exit: a new day begins, at 6:00 (current_minute): the lodging is pa
 |---|---|
 | `sha256:7471ff14e078cc2080914c7790b7abddb8d2e0f085def82dfe36d3ae878d26cc` | `0x246` |
 
-## `tayuuta.encounter.drawn`
+## `tayuuta.encounters.filled`
 
-Script: `ENCOUNT.BIN`
+Script: `ENINIT.BIN`
 
-ENCOUNT's exit: the party has entered a screen, and whether enemies wait there is settled. screen_x and screen_y are the screen, screens_since_encounter the screens since the last enemies, 0 when some were made now, and screen_combatants says who stands where. FIELD runs ENCOUNT whenever the party comes to another screen, but not after a load.
-
-| Revision | Site |
-|---|---|
-| `sha256:171e585c638a0fb3d5f87d4646d6a6b0c02e95be1825705db619d26e10b6ae57` | `0xb44` |
-
-## `tayuuta.enemy.after_build`
-
-Script: `SETENP.BIN`
-
-SETENP's exit: an enemy is made: made_combatant is its number, and combatant[made_combatant] holds its unit, level, HP, MP and SP, attacks, skills, weapon, armour and other items, worked out from unit[made_unit], the level and the difficulty. FLOOR makes a fixed floor's enemies with it, ENCOUNT a group met on the way, and BTL an enemy that joins in a battle.
+ENINIT's exit: encounter_group holds the groups of enemies the floor draws from, the list floor_encounter_tables[current_floor] says, or none at 0. The floor's own map is not there yet. FLOOR runs it each time a floor is entered, and once more when a save made in the dungeon is loaded, for the list is not saved. ENCOUNT draws one of the groups.
 
 | Revision | Site |
 |---|---|
-| `sha256:3234f011dbc9b3692999d4585b60f14010215be6f567ec38f88a22b281b731e3` | `0x97c` |
+| `sha256:df88ac76caf6b3309b11b08dfeff53ac6d91c79bc1cd821aa55a43dbf6a52c59` | `0x5689` |
 
 ## `tayuuta.enemy.decided`
 
 Script: `BTRTN.BIN`
 
-BTRTN's exit: an enemy has gone through its routine and decided: acting_combatant is the enemy, current_routine its routine (routine), and routine_result what it will do, as bits: 1 to move, 2 to attack, 3 to use an item. routine_cell is the cell or the item. What a mod writes there is what the enemy does; 0 in routine_result leaves it standing.
+BTRTN's exit: an enemy has gone through its routine and decided: acting_combatant is the enemy, current_routine its routine (routine), and routine_result what it will do, by its bits 2 (4) to attack the cell in routine_cell (column << 16 | row on the screen) with the skill in used_skill_slot or its weapon, and 3 (8) to use the item at routine_cell; bit 0 (1) says that it decided. What a mod writes there is what the enemy does. With 0 it walks next (MVRTN).
 
 | Revision | Site |
 |---|---|
@@ -112,15 +112,15 @@ An enemy falls: target_combatant is the enemy, and what it is worth is in member
 | `sha256:6f5a1f9dcc20483cd9512393b8d433e7e0ab24b5c1d08e449ee9d14d6f9b0774` | `0x2ffa` |
 | `sha256:ccb245ec535323928648b8506b0983628df1992fed0215daa733a2ed02c1ed40` | `0x2ffa` |
 
-## `tayuuta.floor.after_loader`
+## `tayuuta.enemy.made`
 
-Script: `FLOOR.BIN`
+Script: `SETENP.BIN`
 
-FLOOR has run ENINIT and TRINIT: encounter_table[…] holds the groups of enemies of this floor (encounter_group), and the loot lists what its chests and enemies may give (loot). The floor's own map is not there yet. current_floor is the floor. Control reaches here each time a floor is entered, and once more when a save made in the dungeon is loaded, for the lists are not saved.
+SETENP's exit: an enemy is made: made_combatant is its number, and combatant[made_combatant] holds its unit, level, HP, MP and SP, attacks, skills, weapon, armour and other items, worked out from unit[made_unit], the level and the difficulty. FLOOR makes a fixed floor's enemies with it, ENCOUNT a group met on the way, and BTL an enemy that joins in a battle.
 
 | Revision | Site |
 |---|---|
-| `sha256:a6db931a390fbb5e9fac4cb268c62884443a93178e6f38571bab8fac651916f6` | `0x278` |
+| `sha256:3234f011dbc9b3692999d4585b60f14010215be6f567ec38f88a22b281b731e3` | `0x97c` |
 
 ## `tayuuta.floor.entered`
 
@@ -152,16 +152,36 @@ ADDITEM's exit: an item went into the bag or out of it: handled_item is the item
 |---|---|
 | `sha256:22a73c492ea385313ac071d058bd6a87d838f21cfdb039e7995245171db21ec5` | `0x24a` |
 
+## `tayuuta.loot.filled`
+
+Script: `TRINIT.BIN`
+
+TRINIT's exit: loot holds what found things are drawn from, the list loot_table says. FLOOR runs it with the floor's own (floor_loot_tables) each time a floor is entered, and once more when a save made in the dungeon is loaded, for the list is not saved. The scenes SC1900, SC1910 and SC1920 fill the list 2 or 3, draw from it, and fill the floor's again.
+
+| Revision | Site |
+|---|---|
+| `sha256:99b6eef693d4e71f4105f7170d55b1257625337f905ed32e0b8f44a3b56f9882` | `0x48b7` |
+
 ## `tayuuta.scene.chosen`
 
 Script: `SCJUMP.BIN`
 
-SCJUMP's exit: the scene that comes next is chosen, by the story flags, the time, the chapter and more. scene_section is the section of the story, 0 for none, and system_mode is 1 when the scene starts now. scene_moment says who asked: 1 the start of a play, 2 the town when the party comes to it, 3 the dungeon, at every screen without enemies. At 0 the town only asks what waits at each of its places: control comes here twelve times in a row, once for each town_place, and place_events[town_place] holds the characters to show there. What a mod writes to scene_section is what waits there; at the other moments system_mode has to be 1 too.
+SCJUMP's exit: the scene that comes next is chosen, by the story flags, the time, the chapter and more. scene_section is the section of the story, 0 for none, and system_mode is 1 when the scene starts now. scene_moment says who asked: 1 the start of a play, 2 the town when the party comes to it, 3 the dungeon, on a screen without enemies, after an event and after a lost battle. At 0 the town only asks what waits at each of its places: control comes here twelve times in a row, once for each town_place, and place_events[town_place] holds the characters to show there. What a mod writes to scene_section is what waits there; at the other moments system_mode and page_left have to be 1 too.
 
 | Revision | Site |
 |---|---|
 | `sha256:7e21e4c8923bbe99a92226f238e86e7a40baf7300075f0693f39df71032f0383` | `0x250c3` |
 | `sha256:c63f7f61f3d50ee27762a12fa08db649300f9b5e83b587bbf6723817851864a1` | `0x2506f` |
+
+## `tayuuta.screen.entered`
+
+Script: `ENCOUNT.BIN`
+
+ENCOUNT's exit: the party has entered a screen, and whether enemies wait there is settled. screen_x and screen_y are the screen, screens_since_encounter the screens since the last enemies, 0 when some were made now, and screen_combatants says who stands where. FIELD runs ENCOUNT whenever the party comes to another screen, but not after a load.
+
+| Revision | Site |
+|---|---|
+| `sha256:171e585c638a0fb3d5f87d4646d6a6b0c02e95be1825705db619d26e10b6ae57` | `0xb44` |
 
 ## `tayuuta.shop.stocked`
 

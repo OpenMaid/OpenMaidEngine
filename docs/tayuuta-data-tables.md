@@ -265,9 +265,9 @@ When a new screen has enemies (`screen_enemy_count`), they get all their HP back
 2. One of twelve groups is drawn, which `ENINIT` filled by the floor's `floor_encounter_tables` when `FLOOR` entered it or a
    save in the dungeon was loaded. A group's weight is `encounter_weights`, and
    after eight hours in the dungeon its second value is added every ten minutes.
-3. `SETENP` makes the group at combatants 420 to 499, and `encounter_formations` says where it may stand: anywhere, not
-   next to the party, or at least four steps away, and whether close together. Five groups are kept, so that a screen
-   the party comes back to still has its enemies.
+3. `SETENP` makes the group at combatants 420 to 499, and `encounter_formations` says where it may stand: 0 anywhere, 1 not
+   next to the party, 2 at least four steps away, 3 and 4 the same two with each within two steps of the one before. Five
+   groups are kept, so that a screen the party comes back to still has its enemies.
 
 **A made enemy** has the level of `floor_levels`, more or less by up to `floor_level_spreads`, within the unit's own
 bounds. The difficulty then moves it: by -20, -10, 0, 15, 30 or 50 levels. A value is (base + growth × (level - 1)) / 10
@@ -317,7 +317,9 @@ that of its things and skills.
 
 An enemy's routine (`unit_routines`, by difficulty) has twenty steps. Each has an action, a chance, three values and two
 flags. `BTRTN` goes through the actions from 51 on and `MVRTN` through the ones before, both in a battle (`MVRTN` stays when
-nothing decides). Each action is a small script; the first that decides something ends the search (`routine_result`).
+nothing decides). Each action is a small script; the first that decides something ends the search. It says what in
+`routine_result`: 3 it moves, 5 it attacks and 9 it uses an item, with the cell of the screen (column × 65536 + row) or the
+place among its things in `routine_cell`.
 
 | Action | Script | What it does |
 |---|---|---|
@@ -359,7 +361,7 @@ script:
 
 | Script | Work |
 |---|---|
-| `SHOP01` | buy; `SHINIT` fills `shop_goods` by the shop and the story flags |
+| `SHOP01` | buy; `SHINIT` fills `shop_goods` by the story flags and `shop_entered`: 1 weapons, 2 armor and 3 accessories, all in the workshop, 4 the church's things |
 | `SHOP02`, `SHOP06` | sell, from the bag and from the store |
 | `SHOP03`, `SHOP07` | 合成, 100 ブロール: a material (items 81 to 111, `item_crafting_kinds` 2), the weapon, armor or other item it goes into (`synthesis_results`) and, if one likes, a third (`synthesis_extra_results`) |
 | `SHOP04`, `SHOP08` | repair |

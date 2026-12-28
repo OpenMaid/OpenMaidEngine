@@ -572,8 +572,8 @@ public sealed class GameProfileSelectionTests
     }
 
     /// <summary>峰深き瀬にたゆたう唄, the sixth SYS3 game (docs/adding-a-game.md): it plays, saves and loads (P3), its
-    /// scripts rebuild from Open Maid Script, and its base mod carries their toolchain (M1). Its catalog is of
-    /// 冥色の隷姫's revision, so the title tells the two apart.</summary>
+    /// scripts rebuild from Open Maid Script, and its base mod carries their toolchain, events, helpers and data kind
+    /// (M3). Its catalog is of 冥色の隷姫's revision, so the title tells the two apart.</summary>
     [Fact]
     public void MinefukakiSeNiTayutauUtaIsAddedBesideMeishokuNoReiki()
     {
@@ -585,7 +585,7 @@ public sealed class GameProfileSelectionTests
         Assert.True(tayuuta.Matches(new GameCatalogIdentity("S3IC324", "峰深き瀬にたゆたう唄")));
         Assert.False(tayuuta.Matches(new GameCatalogIdentity("S3IC324", "冥色の隷姫")));
         Assert.False(GameProfileRegistry.BuiltIn.Find("reiki")!.Matches(new GameCatalogIdentity("S3IC324", "峰深き瀬にたゆたう唄")));
-        Assert.Equal(("P3", "M1"), (tayuuta.Support.PlayId, tayuuta.Support.ModdingId));
+        Assert.Equal(("P3", "M3"), (tayuuta.Support.PlayId, tayuuta.Support.ModdingId));
         Assert.Equal("https://www.eukleia.co.jp/eushully/itm/eudv008.png", tayuuta.Launcher!.Cover!.Url.ToString());
         Assert.Equal("https://www.eukleia.co.jp/eushully/eu08/banner_eu08a.jpg", tayuuta.Launcher.Banner!.Url.ToString());
         Assert.True(tayuuta.Support.IsPlayable);

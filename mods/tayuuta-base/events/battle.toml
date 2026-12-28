@@ -1,0 +1,166 @@
+# A battle (Lua scripting spec §9.2). Hand-written: each event names its point and gives each field's cell, by the names
+# layout/globals.json exports.
+
+[[event]]
+name = "tayuuta.battle.began"
+point = "tayuuta.battle.began"
+description = """
+A battle begins on the screen the party is on. member fights, as combatant 1, and enemies is how many stand against it; \
+screen_combatants says where, and combatant holds their values. The first round comes next."""
+
+[[event.field]]
+name = "floor"
+at = "current_floor"
+type = "int"
+
+[[event.field]]
+name = "member"
+at = "active_member"            # 1 to 5
+type = "int"
+
+[[event.field]]
+name = "enemies"
+at = "screen_enemy_count"
+type = "int"
+
+[[event]]
+name = "tayuuta.battle.round_done"
+point = "tayuuta.battle.round_done"
+description = """
+A round of a battle is over: the party and every enemy have acted, and their ailments have taken or given their HP. The \
+round that ends the battle does not raise this."""
+
+[[event.field]]
+name = "member"
+at = "active_member"
+type = "int"
+
+[[event.field]]
+name = "countdown"
+at = "battle_countdown"         # the rounds left of a battle that ends by itself, this one still counted; 0 in the others
+type = "int"
+
+[[event]]
+name = "tayuuta.enemy.decided"
+point = "tayuuta.enemy.decided"
+description = """
+An enemy has gone through its routine for the round. action is 5 when it attacks the cell in value, with the skill in \
+skill_slot or its weapon, 9 when it uses the item at the place value of what it carries, and 0 when it does neither. \
+Writing them changes what it does, and the range of an attack is not asked again. One that does neither walks next, by the \
+walking steps of its routine."""
+
+[[event.field]]
+name = "combatant"
+at = "acting_combatant"
+type = "int"
+
+[[event.field]]
+name = "routine"
+at = "current_routine"
+type = "int"
+
+[[event.field]]
+name = "action"
+at = "routine_result"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "value"
+at = "routine_cell"             # a cell of the screen: its column << 16 | its row
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "skill_slot"
+at = "used_skill_slot"          # 1 to 5; 0 its weapon
+type = "int"
+access = "rw"
+
+[[event]]
+name = "tayuuta.damage.calculated"
+point = "tayuuta.damage.calculated"
+description = """
+One attack on one combatant is reckoned, and its HP are taken later. damage is 1 to 999, or below 0 for HP given back. \
+result says what it came to: 1 a miss, 2 a hit or HP given back, 3 a critical hit, -1 a miss and -2 a success of one that \
+does no damage. Writing either changes the attack. attacker is 0 for a trap, a chest or an item, and combatant 1 is the \
+member who fights."""
+
+[[event.field]]
+name = "attacker"
+at = "acting_combatant"
+type = "int"
+
+[[event.field]]
+name = "target"
+at = "target_combatant"
+type = "int"
+
+[[event.field]]
+name = "skill_slot"
+at = "used_skill_slot"          # which of the attacker's skills, 1 to 5; 0 its weapon
+type = "int"
+
+[[event.field]]
+name = "damage"
+at = "attack_damage"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "result"
+at = "attack_result"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "tayuuta.enemy.defeated"
+point = "tayuuta.enemy.defeated"
+description = """
+An enemy falls. What it is worth is in member_earned_experience already, and what it leaves behind is drawn after this. The \
+fall of the member who fights does not raise this."""
+
+[[event.field]]
+name = "combatant"
+at = "target_combatant"
+type = "int"
+
+[[event.field]]
+name = "unit"
+at = "combatant_units[target_combatant]"
+type = "int"
+
+[[event.field]]
+name = "level"
+at = "combatant_levels[target_combatant]"
+type = "int"
+
+[[event]]
+name = "tayuuta.battle.done"
+point = "tayuuta.battle.done"
+description = """
+A battle is over. member_earned_experience is what each member gets, and what a handler writes there is given. The page \
+with the experience and the levels comes next."""
+
+[[event.field]]
+name = "result"
+at = "battle_state"             # 1 won, 2 fled, 3 lost or flown home, 4 its rounds ran out
+type = "int"
+
+[[event.field]]
+name = "floor"
+at = "current_floor"
+type = "int"
+
+[[event]]
+name = "tayuuta.animation.filled"
+point = "tayuuta.animation.filled"
+description = """
+The clips of the animation that comes next are there (clip), one for each of its five layers. animation is the animation's \
+id x 6 + the rank. A handler that writes a clip changes what is shown. The data files of tayuuta.tables write their \
+animation_shown here. Not raised for a side whose animations are turned off in the options."""
+
+[[event.field]]
+name = "animation"
+at = "motion_animation"
+type = "int"

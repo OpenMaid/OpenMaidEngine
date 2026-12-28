@@ -1840,6 +1840,8 @@ public sealed class ModLuaLinkTests : IDisposable
         new("kuutei", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3321"), EngineBuilds.Age321F, "SYS3INI.BIN");
     private static readonly InstalledGame Reiki =
         new("reiki", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3324"), EngineBuilds.Age330D, "SYS3INI.BIN");
+    private static readonly InstalledGame Tayuuta =
+        new("tayuuta", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3324"), EngineBuilds.Age332I, "SYS3INI.BIN");
     private static readonly InstalledGame MaidInBunny =
         new("maidinbunny", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3087"), EngineBuilds.Age087D, "SYS3INI.BIN");
 
@@ -2861,6 +2863,184 @@ public sealed class ModLuaLinkTests : IDisposable
         int template = LayoutAddress(Reiki, "template_units") + 450 * 4;
         Assert.Equal([17, 124, 124], Enumerable.Range(template, 3).Select(cell => session.Globals[cell]));
         Assert.Equal((30000, 3), (session.Globals[LayoutAddress(Reiki, "start_money") + 1], session.Globals[LayoutAddress(Reiki, "map_levels") + 2]));
+    }
+
+    // ------------------------------------------------------------------------------------------- 峰深き瀬にたゆたう唄
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "tayuuta")]
+    public void MinefukakiSeNiTayutauUtasBaseModRaisesEachOfItsEventsAtTheInstalledScripts()
+    {
+        // The M3 gate (docs/adding-a-game.md): each event binds on the install the guide lists, the disc's version.
+        var (linkBase, _) = InstallBase(Tayuuta);
+        string[] events = ["data.layered", "start.written", "game.started", "scene.chosen", "encounters.filled", "loot.filled",
+                           "floor.entered", "enemy.made", "screen.entered", "battle.began", "battle.round_done", "enemy.decided",
+                           "damage.calculated", "enemy.defeated", "battle.done", "animation.filled", "item.added", "time.passed",
+                           "day.passed", "shop.stocked"];
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Tayuuta, events, "maid.log.info(e.event)"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        Assert.DoesNotContain(linked.Report.Lines, line => line.Message.Contains("not raised in this install", StringComparison.Ordinal));
+        Assert.Equal([0x163], Offsets(linked, "SYSTEM3"));
+        Assert.Equal([0x27], Offsets(linked, "INIT"));
+        Assert.Equal([0xf4b], Offsets(linked, "GAMESTART"));
+        Assert.Equal([0x250c3], Offsets(linked, "SCJUMP"));
+        Assert.Equal([0x5689], Offsets(linked, "ENINIT"));
+        Assert.Equal([0x48b7], Offsets(linked, "TRINIT"));
+        Assert.Equal([0x2881c], Offsets(linked, "BTANINIT"));
+        Assert.Equal([0xed3], Offsets(linked, "FLOOR"));
+        Assert.Equal([0x97c], Offsets(linked, "SETENP"));
+        Assert.Equal([0xb44], Offsets(linked, "ENCOUNT"));
+        Assert.Equal([0x8bc, 0x2ffa, 0x3f5d, 0x630e], Offsets(linked, "BTL").Order());
+        Assert.Equal([0x19c], Offsets(linked, "BTRTN"));
+        Assert.Equal([0x1649], Offsets(linked, "CALCDMG"));
+        Assert.Equal([0x24a], Offsets(linked, "ADDITEM"));
+        Assert.Equal([0x11a], Offsets(linked, "FORWARDTIME"));
+        Assert.Equal([0x246], Offsets(linked, "FORWARDDAY"));
+        Assert.Equal([0x1dcb], Offsets(linked, "SHINIT"));
+
+        string[] Fields(string name) => [.. linked.Lua.Stack.Event($"tayuuta.{name}")!.Fields.Select(field => field.Name)];
+        string[] Writable(string name) => [.. linked.Lua.Stack.Event($"tayuuta.{name}")!.Fields.Where(field => field.Writable)
+                                                    .Select(field => field.Name)];
+        Assert.Equal(["moment", "place", "section", "mode", "leaves"], Fields("scene.chosen"));
+        Assert.Equal(["section", "mode", "leaves"], Writable("scene.chosen"));
+        Assert.Equal(["floor", "screen_x", "screen_y", "since"], Fields("screen.entered"));
+        Assert.Equal(["action", "value", "skill_slot"], Writable("enemy.decided"));
+        Assert.Equal(["damage", "result"], Writable("damage.calculated"));
+        Assert.Equal(["money"], Writable("day.passed"));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "tayuuta")]
+    public void MinefukakiSeNiTayutauUtasTablesAreWrittenWhenTheGameFillsThem()
+    {
+        // SYSTEM3 runs INIT2 with its table scripts, and INIT with the values of a new game, and stops in the title at the
+        // step budget. A load restarts SYSTEM3, so what the boot writes comes back the same way. ENINIT fills the list of
+        // the floor, TRINIT that of loot_table and BTANINIT the clips of motion_animation, each when the game asks for it: a
+        // file's part for another list, or another animation, stays out.
+        var (linkBase, scripts) = InstallBase(Tayuuta);
+        ModPackage file = DataFile(Tayuuta, """
+            [unit.121]
+            name = "[MOD] mouse"
+            experience = 77
+            [item.1]
+            price.1 = 9
+            [member.1]
+            attacks.0 = 1230
+            [encounter_table.1.group.11]
+            weights.0 = 30
+            units.0 = 121
+            [encounter_table.2.group.11]
+            weights.0 = 40
+            [loot_list.1.entry.5]
+            weights.0 = 10
+            value = 40
+            [animation_shown.901.clip.0]
+            length = 99
+            """);
+        ModLinkResult linked = ModLinker.Link(linkBase, [file, .. Subscriber(Tayuuta,
+            ["data.layered", "start.written", "encounters.filled", "loot.filled", "animation.filled"], """
+            local t = game.table
+            maid.log.info(table.concat({ e.event, t("unit_names")[121], t("unit_experience")[121], t("item_prices")[1][1],
+                          t("member_attacks")[1][0] == 1230 and "mod" or "game", t("encounter_weights")[11][0], t("encounter_units")[11][0],
+                          t("loot_weights")[5][0], t("loot_values")[5], t("clip_lengths")[0] == 99 and "mod" or "game" }, " "))
+            """)], []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+
+        var session = new GameSession();
+        string[] Events(string[] log) => [.. log.Where(text => text.StartsWith("tayuuta.", StringComparison.Ordinal))];
+        Assert.Equal(["tayuuta.data.layered [MOD] mouse 77 9 game 0 0 0 0 game", "tayuuta.start.written [MOD] mouse 77 9 mod 0 0 0 0 game"],
+                     Events(RunInstalled(Tayuuta, session, linked, scripts, "SYSTEM3.BIN")));
+        session.Globals[LayoutAddress(Tayuuta, "current_floor")] = 1;                   // whose lists are 1 and 1
+        session.Globals[LayoutAddress(Tayuuta, "loot_table")] = 1;
+        session.Globals[LayoutAddress(Tayuuta, "motion_animation")] = 901;
+        Assert.Equal(["tayuuta.encounters.filled [MOD] mouse 77 9 mod 30 121 0 0 game"],
+                     Events(RunInstalled(Tayuuta, session, linked, scripts, "ENINIT.BIN")));
+        Assert.Equal(["tayuuta.loot.filled [MOD] mouse 77 9 mod 30 121 10 40 game"],
+                     Events(RunInstalled(Tayuuta, session, linked, scripts, "TRINIT.BIN")));
+        Assert.Equal(["tayuuta.animation.filled [MOD] mouse 77 9 mod 30 121 10 40 mod"],
+                     Events(RunInstalled(Tayuuta, session, linked, scripts, "BTANINIT.BIN")));
+        session.Globals[LayoutAddress(Tayuuta, "loot_table")] = 2;
+        string list = Assert.Single(Events(RunInstalled(Tayuuta, session, linked, scripts, "TRINIT.BIN")));
+        Assert.DoesNotContain(" 10 40 ", list, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "tayuuta")]
+    public void MinefukakiSeNiTayutauUtasHelpersGiveItemsValuesAndSkillsAsTheGameDoes()
+    {
+        // ENCOUNT ends at once with encounters_off, and its end is an event, so a handler there can call the helpers once
+        // the tables stand. フィーノ alone carries 30 units of weight, and a 鉄くず (item 81) weighs 3: nine go beside the one
+        // thing in the bag. What a member wears stays there. The members' values are kept in tenths.
+        var (linkBase, scripts) = InstallBase(Tayuuta);
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Tayuuta, ["screen.entered"], """
+            local t = game.table
+            local bag, ranks = t("bag_items"), t("bag_ranks")
+            maid.log.info("bag " .. game.give_item(1, 2, 3) .. " " .. bag[1] .. "/" .. ranks[3] .. "/" .. t("bag_uses")[3] .. " " .. game.g.bag_count ..
+                          " " .. t("items_met")[1][2] .. " " .. game.give_item(1, 1, -1) .. " " .. game.give_item(1, 2, -1) .. " " .. game.g.bag_count)
+            t("member_weapon_slots")[1] = 2
+            maid.log.info("worn " .. game.give_item(1, 2, -5) .. " " .. bag[2] .. " " .. bag[3])
+            maid.log.info("full " .. game.g.party_carry_limit .. " " .. game.give_item(81, 1, 100) .. " " .. game.g.bag_weight .. " " .. game.give_item(999))
+            maid.log.info("store " .. game.store_item(1, 1, 3) .. " " .. t("store_items")[2] .. " " .. game.store_item(1, 1, -5) .. " " ..
+                          game.store_item(47, nil, 500) .. " " .. game.store_item(1))
+            game.g.argument_1, game.g.argument_2 = 77, 78
+            local hp, attack = t("member_max_hp")[1], t("member_attacks")[1][0]
+            game.raise_value(1, 1, 50) game.raise_value(1, 6, 3)
+            maid.log.info("values " .. (t("member_max_hp")[1] - hp) .. " " .. (t("member_attacks")[1][0] - attack) .. " " .. game.g.argument_1 ..
+                          " " .. game.g.argument_2)
+            game.learn_skill(6)
+            maid.log.info("skill " .. t("member_skills")[2][1] .. " " .. t("skill_learned")[6])
+            game.g.shop_goods_count = 0
+            maid.log.info("shop " .. tostring(game.sell_item(1, 2)) .. " " .. tostring(game.sell_item(1, 2)) .. " " .. t("shop_goods")[0] .. " " ..
+                          game.g.shop_goods_count)
+            maid.log.info("refused " .. tostring(pcall(game.give_item, 1, 6)) .. " " .. tostring(pcall(game.store_item, 0)) .. " " ..
+                          tostring(pcall(game.raise_value, 6, 1, 1)) .. " " .. tostring(pcall(game.learn_skill, 29)) .. " " .. tostring(pcall(game.sell_item, 1000)))
+            """, "argument_1", "argument_2", "member_weapon_slots", "shop_goods_count"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        var session = new GameSession();
+        RunInstalled(Tayuuta, session, linked, scripts, "SYSTEM3.BIN");                 // the tables and the members
+        session.Globals[LayoutAddress(Tayuuta, "member_flags") + 1] = 3;
+        session.Globals[LayoutAddress(Tayuuta, "encounters_off")] = 1;
+        string[] log = RunInstalled(Tayuuta, session, linked, scripts, "ENCOUNT.BIN");
+        Assert.Contains("bag 3 1/2/1 3 1 0 1 2", log);
+        Assert.Contains("worn 1 1 0", log);
+        Assert.Contains("full 30 9 28 0", log);
+        Assert.Contains("store 3 1 3 500 0", log);
+        Assert.Contains("values 500 30 77 78", log);
+        Assert.Contains("skill 6 1", log);
+        Assert.Contains("shop true false 12 1", log);
+        Assert.Contains(log, text => text.StartsWith("refused false", StringComparison.Ordinal) && !text.Contains("true", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "tayuuta")]
+    public void MinefukakiSeNiTayutauUtasExamplesLinkTogetherAndChangeTheirRecords()
+    {
+        // The three base mod examples on the install, the fragments of TITLE and GAMESTART included: the new enemy and its
+        // medicine have their records at the boot, and the first floor's lists their lines. The rest is played by
+        // tools/drive/scenarios/port/tayuuta-base-events.steps.
+        var (linkBase, scripts) = InstallBase(Tayuuta);
+        string examples = Path.Combine(Paths.Repo, "oms", "examples", "mods");
+        ModPackage[] mods = [.. new[] { "example.tayuuta-test-start", "example.tayuuta-new-enemy", "example.tayuuta-event-log" }
+                                .Select(id => ModPackage.Open(Path.Combine(examples, id)))];
+        _opened.AddRange(mods);
+        IReadOnlyList<ModPackage> shipped = ShippedPackages.Required(mods, new ModLinkReport());
+        _opened.AddRange(shipped);
+        ModLinkResult linked = ModLinker.Link(linkBase, [.. mods, .. shipped], []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+
+        var session = new GameSession();
+        string[] boot = RunInstalled(Tayuuta, session, linked, scripts, "SYSTEM3.BIN");
+        Assert.Equal(["tayuuta.data.layered", "tayuuta.start.written"], boot.Where(text => text.StartsWith("tayuuta.", StringComparison.Ordinal)));
+        Assert.Equal("苔むした鉱泉ねずみ", session.GlobalStrings[LayoutAddress(Tayuuta, "unit_names") + 137]);
+        Assert.Equal("苔の薬水", session.GlobalStrings[LayoutAddress(Tayuuta, "item_names") + 40 * 6 + 5]);
+        session.Globals[LayoutAddress(Tayuuta, "current_floor")] = 1;
+        RunInstalled(Tayuuta, session, linked, scripts, "ENINIT.BIN");
+        Assert.Equal((30, 137), (session.Globals[LayoutAddress(Tayuuta, "encounter_weights") + 11 * 2],
+                                 session.Globals[LayoutAddress(Tayuuta, "encounter_units") + 11 * 8]));
     }
 
     // ------------------------------------------------------------------------------------------------ めいどいんばに～

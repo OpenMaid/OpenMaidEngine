@@ -1,0 +1,42 @@
+oms 1
+// A new play asks SCJUMP for its first scene, the prologue. A test start leaves that out and stands フィーノ on the first floor,
+// with everybody in the party. UNITECH has a member join, with what the member wears, and ADDITEM puts things into the bag.
+patch "GAMESTART.BIN" fingerprint "sha256:5972819e194a2ff0b10af4102c7f8cfff68bf08cbe3d4c2fe11c9ca19d32e35d"
+use tayuuta.globals
+use tayuuta.scripts
+
+replace site 0xf39 through 0xf48 {      // system_mode = 1, scene_section = 0, the page is over, run SCJUMP
+    L[0x2] = 0x1                        // the page of settings is over
+    if system_mode == 0x3 {
+        L[0x0] = 0x1
+        while L[0x0] <= 0x5 {
+            argument_1 = L[0x0]         // 1 フィーノ, 2 セフィリア, 3 ミュリ, 4 クロエ, 5 フォーチェラ
+            run UNITECH
+            L[0x0] += 0x1
+        }
+        money = 0x2710                  // 10000 ブロール
+        handled_item_state = 0x0
+        handled_item = 0x1              // 治癒の水
+        handled_item_rank = 0x1
+        handled_item_count = 0x3
+        run ADDITEM
+        handled_item = 0x2              // エリュアの息吹
+        handled_item_count = 0x2
+        run ADDITEM
+        active_member = 0x1
+        party_fullness = 0x63           // 満腹度 99
+        party_vigor = 0x63
+        current_floor = 0x1             // 1, on the screen it is entered by
+        screen_x = 0x3
+        screen_y = 0x6
+        leader_x = 0x5
+        leader_y = 0x7
+        leader_direction_kept = 0x4
+        in_dungeon = 0x1
+        dungeon_start_minute = current_minute + 0x5
+    } else {
+        system_mode = 0x1
+        scene_section = 0x0
+        run SCJUMP
+    }
+}

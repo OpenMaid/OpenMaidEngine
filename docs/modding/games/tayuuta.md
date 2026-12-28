@@ -3,8 +3,8 @@
 峰深き瀬にたゆたう唄-specific facts for the generic guides. The identity block (game id, engine ABI) is generated on
 [the games page](README.md#minefukaki-se-ni-tayutau-uta).
 
-Script mods, new scripts and scenes, and text packages work for this game (modding level M1), and a fragment can change its
-data tables. Its base mod, `tayuuta-base`, carries the script toolchain. The generated page says which level it is at.
+Script mods, new scripts and scenes, text packages, data files and Lua mods work for this game (modding level M3). Its base
+mod, `tayuuta-base`, carries the script toolchain, twenty game events, five helpers and the data kind `tayuuta.tables`.
 
 The engine has every instruction the game's scripts use, and saves and loads. Its comparison with the original covers the
 opening, two floors, two battles, the town's shops and a save in the dungeon. The story has not been played on both to the end.
@@ -38,7 +38,7 @@ record before it reads the record from the archive, and so does the port. The ga
 - eight scripts of the floors 117 and 159 to 161.
 
 A fragment names one revision by its fingerprint, so one written for the update's `BTL` does not fit the first version's, and
-the link stops and says so. The named [patch points](#patch-points) have their place in both. The first mod below
+the link stops and says so. The named [patch points](#patch-points-and-events) have their place in both. The first mod below
 patches `SC0000`, which is the same in both.
 
 ## First mod values
@@ -169,18 +169,177 @@ and a long line breaks between words, which the original's window cannot do. Not
 
 ## Data edits
 
-A fragment can read and write the game's tables (`use tayuuta.globals`, `unit[31].experience = 100`). Data files
-([data files](../data-files.md)) are not there yet for this game. The tables and their fields are in
-[the global reference](../../global-reference-tayuuta.md), and what they hold is in
-[峰深き瀬にたゆたう唄's data tables](../../tayuuta-data-tables.md).
+A data file ([data files](../data-files.md)) changes the game's record tables with no Lua and no script. `tayuuta-base` accepts
+the kind `tayuuta.tables`. This one changes an enemy, an item, a member's start and what the first floor holds; the comments
+give the game's own values:
 
-## Patch points
+```toml
+# data/change.toml; the manifest names it with [[data]] kind = "tayuuta.tables", file = "change.toml"
+[unit.121]                              # 鉱泉ねずみ・１匹
+experience = 5                          # 2
 
-[The point reference](../../patch-point-reference-tayuuta.md) names 18 places for a fragment, and says what holds at each: the
-tables written, a new game's values, a play begun, the next scene chosen; a floor loaded and entered, an enemy made, a group
-of enemies drawn; a battle begun, a round done, an enemy's move decided, an attack reckoned, an enemy defeated, a battle over; an
-item added, time passed, a day passed, and a shop's goods drawn. A point in a script that update 1.01 changed has its place in
-both revisions.
+[item.1]                                # 治癒の水: a value for each rank
+price.1 = 10                            # 15
+
+[member.1]                              # フィーノ, as a new game starts
+max_hp = 760                            # 380: 38 HP, since it counts in tenths
+
+[encounter_table.1.group.10]            # a group the first floor's list leaves empty
+weights.0 = 30
+units.0 = 121
+counts.0 = 3
+```
+
+A fragment can read and write the same tables (`use tayuuta.globals`, `unit[121].experience = 5`).
+
+**What a file can edit.** The fields are in [the global reference](../../global-reference-tayuuta.md), "Tables", and what they
+hold is in [峰深き瀬にたゆたう唄's data tables](../../tayuuta-data-tables.md).
+
+| In the file | Records | Written at |
+|---|---|---|
+| `item`, `skill`, `ailment` | the items, with a value for each rank, the skills and the ailments | `tayuuta.data.layered` |
+| `unit`, `routine` | the members' and the enemies' units, and the steps an enemy goes by | `tayuuta.data.layered` |
+| `floor`, `terrain_type`, `object_type`, `animation` | the floors, what they are made of, and the battle animations | `tayuuta.data.layered` |
+| `character_book`, `treasure`, `term`, `gallery`, `option` | the books, the gallery and the help lines of the options | `tayuuta.data.layered` |
+| `member` | the five members as a new game starts with them | `tayuuta.start.written` |
+| `encounter_table.<list>.group` | the twelve groups of enemies in a floor's list | `tayuuta.encounters.filled` |
+| `loot_list.<list>.entry` | the twelve lines of a list of found things | `tayuuta.loot.filled` |
+| `animation_shown.<animation>.clip` | the five layers of an animation, by its id × 6 + the rank | `tayuuta.animation.filled` |
+
+- **Which list a floor uses** is in its record: `floor.1` has `encounter_table` 1 and `loot_table` 1. A list with all its lines
+  in use takes a new one only in the place of another.
+- **Values in tenths.** A member's and a unit's values, and what they grow by, are ten times what the pages show.
+- **Not in a file:** the enemies of a floor (`combatant`), which are made as it is entered. Change them from Lua, at
+  `tayuuta.enemy.made`.
+- **What an old save keeps.** What is written at `tayuuta.data.layered` and the lists are in no save, so an edit reaches old saves
+  too. `member` is the start of a new play only. A floor saved in the middle keeps the enemies it had.
+- **What a skill, an ailment or a class does** beyond its numbers is in the game's scripts (`CALCDMG`, `CALCILL`, `BTL`,
+  `CCINIT`). So a new skill or ailment does nothing until a fragment or a Lua mod says what.
+
+## A new enemy
+
+[example.tayuuta-new-enemy](../../../oms/examples/mods/example.tayuuta-new-enemy/) adds 苔むした鉱泉ねずみ to the first floor with a
+data file.
+
+1. **Take a free id.** 113 to 120 and 137 to 140 have no record.
+2. **Write its record**, `[unit.137]`. Start from the values of a unit like it. `picture` and `sprite_form` are its figure,
+   `animations.0` the animation of its attack and `items.0` what it attacks with, an item too. A value is `…_base`, and
+   `…_growth` more for each level. The floor sets the level (`floor[…].level`), within `lowest_level` and `highest_level`.
+3. **Say how it acts:** `routines.0` to `routines.5`, a routine for each difficulty from VeryEasy to Expert. Name routines of the game,
+   or write your own as `[routine.<id>]`. `skills.<place>` are the skills those routines may use.
+4. **Say what it leaves:** `items.3` to `items.7` with `item_chances`, the chance in percent that it carries the thing. What it
+   carries it always leaves. The floor draws the rank (`floor[…].item_rank_weights`).
+5. **Put it on a floor:** a group of the floor's list, `[encounter_table.1.group.11]`. `weights.0` is how often the group is
+   drawn against the others, `units` and `counts` who is in it, sixteen at most in all. `formation` is where they stand: 0
+   anywhere, 1 not next to the party, 2 at least four steps away, 3 and 4 the same two, but close together.
+
+`book_order` gives it a place in the book of enemies, which shows it once the party has met it.
+
+## A new item
+
+The same example adds 苔の薬水, which the new enemy leaves.
+
+1. **Take a free id:** 24, 25, 40 and 112 to 199 have no record.
+2. **Write a value for each rank from 1 to 5** (`price = { 1 = 40, 2 = 80, … }`). A rank without an `icon` does not exist: the
+   helpers give none of it. `texts` has three lines for each rank, at rank × 3, + 1 and + 2.
+3. **Bring it into the game**, as you like: something an enemy carries, as above; a line of a floor's found things
+   (`[loot_list.1.entry.5]` with `kind = 1` and the item as `value`); a shop, from Lua, since the game works out its goods in a
+   script each time the page opens:
+
+   ```lua
+   local game = require("tayuuta-base")
+   function on_shop(event)                      -- a hook on tayuuta.shop.stocked
+     if event.shop == 4 then game.sell_item(40, 1) end
+   end
+   ```
+
+The shops are 1 weapons, 2 armor and 3 accessories, all in the workshop, and 4 アークパリス教会堂. A save names items and enemies
+by number. Without the mod those numbers have an empty record: no name and no effect.
+
+## Patch points and events
+
+`tayuuta-base` declares twenty game events ([the Lua guide](../lua.md), "Game events"). Each has a patch point at the same place
+for a fragment, in both revisions of the scripts that update 1.01 changed. [The point
+reference](../../patch-point-reference-tayuuta.md) says what holds at each. All have the point's name but the first, whose point is
+`tayuuta.boot.data_layered`.
+
+| Event | Fields | When |
+|---|---|---|
+| `tayuuta.data.layered` | none | the tables are written, at each start of the game and each load |
+| `tayuuta.start.written` | none | the members' values for a new game are written, before each title |
+| `tayuuta.game.started` | `difficulty`, `section` | a play begins, before its first scene |
+| `tayuuta.scene.chosen` | `moment`, `place`, `section` (rw), `mode` (rw), `leaves` (rw) | the game has looked for the scene that comes next |
+| `tayuuta.encounters.filled` | `floor`, `table` | a floor's list of enemy groups is there |
+| `tayuuta.loot.filled` | `list` | a list of found things is there |
+| `tayuuta.floor.entered` | `floor`, `screen_x`, `screen_y` | a floor is there, with its map, objects and enemies |
+| `tayuuta.enemy.made` | `combatant`, `unit`, `level` | an enemy is made of its unit |
+| `tayuuta.screen.entered` | `floor`, `screen_x`, `screen_y`, `since` | the party has come to another screen, and whether enemies wait there is settled |
+| `tayuuta.battle.began` | `floor`, `member`, `enemies` | a battle begins |
+| `tayuuta.battle.round_done` | `member`, `countdown` | a round of a battle is over, and the battle goes on |
+| `tayuuta.enemy.decided` | `combatant`, `routine`, `action` (rw), `value` (rw), `skill_slot` (rw) | an enemy has chosen what to do in the round |
+| `tayuuta.damage.calculated` | `attacker`, `target`, `skill_slot`, `damage` (rw), `result` (rw) | one attack on one target is reckoned |
+| `tayuuta.enemy.defeated` | `combatant`, `unit`, `level` | an enemy falls |
+| `tayuuta.battle.done` | `result`, `floor` | a battle is over, and the page with the experience comes next |
+| `tayuuta.animation.filled` | `animation` | an animation is about to play |
+| `tayuuta.item.added` | `item`, `rank`, `count`, `place` | items went into the bag or out of it |
+| `tayuuta.time.passed` | `minute`, `in_dungeon` | time has passed |
+| `tayuuta.day.passed` | `money` (rw) | a new day begins, and the lodging is paid |
+| `tayuuta.shop.stocked` | `shop`, `count` | a shop's goods are settled, and its page opens |
+
+**What the numbers mean:** a `member` is 1 フィーノ to 5 フォーチェラ. A `combatant` is 1 for the member who fights, 2 to 99 for a
+fixed floor's enemies, 100 to 419 for one that joins a battle and 420 to 499 for a group met on the way; `attacker` 0 is a trap,
+a chest or an item. A `skill_slot` is 1 to 5, or 0 for the weapon. `result` of a battle is 1 won, 2 fled, 3 lost or flown home,
+and 4 when its rounds ran out.
+
+- **A load** raises `tayuuta.data.layered`. A save made in the dungeon raises `encounters.filled`, `loot.filled` and
+  `floor.entered` at its load too, with the enemies as they were saved, so a change that adds to a value would add again there.
+  `enemy.made` comes once for each enemy, so change them in that one.
+- **Some come very often:** `scene.chosen` on each screen without enemies, and twelve times in a row with `moment` 0 when the town
+  asks what waits at each of its places; `enemy.made` for every enemy of a fixed floor as it is entered; `enemy.decided`,
+  `damage.calculated` and `animation.filled` many times in a battle; `time.passed` with each new screen. So look at the fields
+  first.
+- **To start a scene** where the game has none, write `section`, `mode` 1 and `leaves` 1 in `tayuuta.scene.chosen`.
+- **To change what an enemy does,** write `action` in `tayuuta.enemy.decided`: 5 attacks the cell in `value`, 9 uses the thing at
+  the place `value` of what it carries, and 0 does neither, so that it only walks. A cell is the screen's, column × 65536 + row, and
+  nobody asks again whether it is in reach.
+- **What you give at the start** belongs into the store: at `tayuuta.game.started` nobody has joined yet, so the party can carry
+  nothing.
+
+**The helpers** change the game as it does itself:
+
+```lua
+local game = require("tayuuta-base")
+game.give_item(1, 1, 3)         -- three 治癒の水 of rank 1 into the bag; returns how many went in. Takes them away with a number below 0
+game.store_item(47, 1, 1)       -- one of item 47 into the store at home; returns how many went in
+game.sell_item(40, 1)           -- in a handler of tayuuta.shop.stocked: the shop has item 40 at rank 1, too
+game.raise_value(1, 1, 50)      -- フィーノ's HP go up by 50 for good; 2 MP, 3 SP, 4 to 19 the values of the attacks
+game.learn_skill(3)             -- the member it belongs to learns skill 3
+```
+
+- `give_item` puts in only what fits: the bag has 100 places, and the party carries a certain weight. The game asks the player what
+  to leave behind instead. It takes away nothing that a member wears, and it does not raise `tayuuta.item.added`.
+- The store has 500 places and no weight.
+- `raise_value` runs `ADDPARA` and `learn_skill` `OPENSKILL`, as the story does.
+
+All twenty were raised in a run of the port (the
+[tayuuta-base-events](../../../tools/drive/scenarios/port/tayuuta-base-events.steps) scenario, 2026-12-27), with a data file, a
+battle, a save in the dungeon and its load, a purchase and a night. `ModLuaLinkTests` checks that each has its place in the
+installed scripts and in the archives' own.
+
+## A test start
+
+[example.tayuuta-test-start](../../../oms/examples/mods/example.tayuuta-test-start/) turns the title's Quit into a start on the first
+floor, without the prologue. The page of settings comes up as ever, with the difficulty. The party has all five members, 10,000
+ブロール and some medicine. It works in the original too: exported, it opens the same floor there (the
+[tayuuta-test-start](../../../tools/drive/scenarios/tayuuta-test-start.steps) scenario, 2026-12-27).
+
+The driver's console can send the game on from there, with a mod in the stack that requires `tayuuta-base`. This one takes the
+party home, to the town's map:
+
+```lua
+local g = maid.names.g
+g.system_mode, g.in_dungeon, g.page_left = 2, 0, 1
+```
 
 ## Saves and settings
 
@@ -215,3 +374,8 @@ locator and the driver. An exported script that update 1.01 changed takes the pl
   prologue's first.
 - [example.tayuuta-new-scene](../../../oms/examples/mods/example.tayuuta-new-scene/): a scene of its own and a startup script
   that renames an item. The scene's second page shows the new name.
+- [example.tayuuta-new-enemy](../../../oms/examples/mods/example.tayuuta-new-enemy/): a new enemy on the first floor and the
+  medicine it leaves, by a data file, and from Lua the medicine in a shop.
+- [example.tayuuta-event-log](../../../oms/examples/mods/example.tayuuta-event-log/): a Lua mod that logs the events of
+  `tayuuta-base` with their fields, and puts four things into the store when a play begins.
+- [example.tayuuta-test-start](../../../oms/examples/mods/example.tayuuta-test-start/): the test start above.

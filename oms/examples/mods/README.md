@@ -415,6 +415,14 @@ Each folder is an unpacked Open Maid Pack; `Ome.Cli omp build DIR` packs one int
   prologue runs before its first page, the second with a speaker's name and the item's new one. It targets `native`.
   `NaturalBootIntegrationTests.MinefukakiSeNiTayutauUtaNewSceneModPlaysItsSceneBeforeTheProloguesFirstPage` boots into it, and
   `tools/drive/scenarios/tayuuta-new-scene.steps` plays it on both targets, with a save made in the scene and its load.
+- `example.tayuuta-event-log` logs the events `tayuuta-base` raises, with their fields, puts three of item 1 and one of item 47
+  into the store at `tayuuta.game.started` through the base mod's `store_item`, and keeps the list for the driver's `lua` step.
+  `example.tayuuta-new-enemy` is 峰深き瀬にたゆたう唄's data file example (M3): unit 137 and item 40 with their records, a group of
+  the first floor's list of enemies and a line of its found things, and from Lua what the file cannot say, that a shop sells the
+  item. `example.tayuuta-test-start` turns the title's Quit into a start on the first floor (`docs/modding/games/tayuuta.md`, "A
+  test start"). It targets `native`: `tools/drive/scenarios/tayuuta-test-start.steps` plays it on both targets, native AGE on the
+  exported `TITLE.BIN` and `GAMESTART.BIN`. `tools/drive/scenarios/port/tayuuta-base-events.steps` runs the three through a battle
+  with the new enemy, a save on the floor and its load, a purchase and a night.
 
 - `example.maidinbunny-prologue-line` is めいどいんばに～'s first mod (`docs/modding/games/maidinbunny.md`): a page before the first
   one of its prologue (S_001, site 0xf59, the instruction that resets the text box), through `maidinbunny.adv`, whose lines

@@ -1,0 +1,76 @@
+# What the party gets, the time and the shops (Lua scripting spec §9.2). Hand-written: each event names its point and gives
+# each field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "tayuuta.item.added"
+point = "tayuuta.item.added"
+description = """
+Items went into the bag or out of it: a find, a purchase, a scene's gift or loss. place is the first one's place in the \
+bag, 0 when there was no room for them. What goes into the store, and what the base mod's helpers move, does not raise \
+this."""
+
+[[event.field]]
+name = "item"
+at = "handled_item"
+type = "int"
+
+[[event.field]]
+name = "rank"
+at = "handled_item_rank"
+type = "int"
+
+[[event.field]]
+name = "count"
+at = "handled_item_count"       # below 0 for a loss
+type = "int"
+
+[[event.field]]
+name = "place"
+at = "script_result"
+type = "int"
+
+[[event]]
+name = "tayuuta.time.passed"
+point = "tayuuta.time.passed"
+description = """
+Time has passed: every new screen of the dungeon, every battle, a wait in the town and many a scene take some. In the \
+dungeon it has changed the party's HP, party_vigor and party_fullness already."""
+
+[[event.field]]
+name = "minute"
+at = "current_minute"           # of the day, 0 to 1439
+type = "int"
+
+[[event.field]]
+name = "in_dungeon"
+at = "in_dungeon"
+type = "int"
+
+[[event]]
+name = "tayuuta.day.passed"
+point = "tayuuta.day.passed"
+description = """
+A new day begins, at 6:00: the lodging is paid, and the members are rested. The game does not count the days."""
+
+[[event.field]]
+name = "money"
+at = "money"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "tayuuta.shop.stocked"
+point = "tayuuta.shop.stocked"
+description = """
+What a shop sells is settled (shop_goods, each as the item x 10 + the rank), and its page for buying opens. The base mod's \
+sell_item adds to it. The game works the goods out anew each time, so a handler adds its own each time."""
+
+[[event.field]]
+name = "shop"
+at = "shop_entered"             # 1 to 4
+type = "int"
+
+[[event.field]]
+name = "count"
+at = "shop_goods_count"
+type = "int"

@@ -1,0 +1,24 @@
+omp = 4
+id = "example.tayuuta-new-enemy"
+name = "A new enemy (峰深き瀬にたゆたう唄)"
+version = "1.0.0"
+description = "Adds an enemy, 苔むした鉱泉ねずみ (unit 137), to the first floor and the medicine it carries, 苔の薬水 (item 40), by a data file. The found things of that floor have the medicine too, and by a Lua handler アークパリス教会堂 sells it."
+
+[game]
+profile = "tayuuta"
+target = "extended"
+
+[lua]
+api = 1
+
+[[requires]]
+id = "tayuuta-base"
+version = ">=1.0, <2"
+
+[[data]]
+kind = "tayuuta.tables"
+file = "enemy.toml"
+
+[[hooks]]
+event = "tayuuta.shop.stocked"
+handler = "shop.lua:on_shop"

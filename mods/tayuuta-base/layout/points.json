@@ -40,7 +40,7 @@
     {
       "name": "tayuuta.scene.chosen",
       "script": "SCJUMP.BIN",
-      "description": "SCJUMP's exit: the scene that comes next is chosen, by the story flags, the time, the chapter and more. scene_section is the section of the story, 0 for none, and system_mode is 1 when the scene starts now. scene_moment says who asked: 1 the start of a play, 2 the town when the party comes to it, 3 the dungeon, at every screen without enemies. At 0 the town only asks what waits at each of its places: control comes here twelve times in a row, once for each town_place, and place_events[town_place] holds the characters to show there. What a mod writes to scene_section is what waits there; at the other moments system_mode has to be 1 too.",
+      "description": "SCJUMP's exit: the scene that comes next is chosen, by the story flags, the time, the chapter and more. scene_section is the section of the story, 0 for none, and system_mode is 1 when the scene starts now. scene_moment says who asked: 1 the start of a play, 2 the town when the party comes to it, 3 the dungeon, on a screen without enemies, after an event and after a lost battle. At 0 the town only asks what waits at each of its places: control comes here twelve times in a row, once for each town_place, and place_events[town_place] holds the characters to show there. What a mod writes to scene_section is what waits there; at the other moments system_mode and page_left have to be 1 too.",
       "at": [
         {
           "fingerprint": "sha256:7e21e4c8923bbe99a92226f238e86e7a40baf7300075f0693f39df71032f0383",
@@ -53,13 +53,24 @@
       ]
     },
     {
-      "name": "tayuuta.floor.after_loader",
-      "script": "FLOOR.BIN",
-      "description": "FLOOR has run ENINIT and TRINIT: encounter_table[…] holds the groups of enemies of this floor (encounter_group), and the loot lists what its chests and enemies may give (loot). The floor's own map is not there yet. current_floor is the floor. Control reaches here each time a floor is entered, and once more when a save made in the dungeon is loaded, for the lists are not saved.",
+      "name": "tayuuta.encounters.filled",
+      "script": "ENINIT.BIN",
+      "description": "ENINIT's exit: encounter_group holds the groups of enemies the floor draws from, the list floor_encounter_tables[current_floor] says, or none at 0. The floor's own map is not there yet. FLOOR runs it each time a floor is entered, and once more when a save made in the dungeon is loaded, for the list is not saved. ENCOUNT draws one of the groups.",
       "at": [
         {
-          "fingerprint": "sha256:a6db931a390fbb5e9fac4cb268c62884443a93178e6f38571bab8fac651916f6",
-          "site": 632
+          "fingerprint": "sha256:df88ac76caf6b3309b11b08dfeff53ac6d91c79bc1cd821aa55a43dbf6a52c59",
+          "site": 22153
+        }
+      ]
+    },
+    {
+      "name": "tayuuta.loot.filled",
+      "script": "TRINIT.BIN",
+      "description": "TRINIT's exit: loot holds what found things are drawn from, the list loot_table says. FLOOR runs it with the floor's own (floor_loot_tables) each time a floor is entered, and once more when a save made in the dungeon is loaded, for the list is not saved. The scenes SC1900, SC1910 and SC1920 fill the list 2 or 3, draw from it, and fill the floor's again.",
+      "at": [
+        {
+          "fingerprint": "sha256:99b6eef693d4e71f4105f7170d55b1257625337f905ed32e0b8f44a3b56f9882",
+          "site": 18615
         }
       ]
     },
@@ -75,7 +86,7 @@
       ]
     },
     {
-      "name": "tayuuta.enemy.after_build",
+      "name": "tayuuta.enemy.made",
       "script": "SETENP.BIN",
       "description": "SETENP's exit: an enemy is made: made_combatant is its number, and combatant[made_combatant] holds its unit, level, HP, MP and SP, attacks, skills, weapon, armour and other items, worked out from unit[made_unit], the level and the difficulty. FLOOR makes a fixed floor's enemies with it, ENCOUNT a group met on the way, and BTL an enemy that joins in a battle.",
       "at": [
@@ -86,7 +97,7 @@
       ]
     },
     {
-      "name": "tayuuta.encounter.drawn",
+      "name": "tayuuta.screen.entered",
       "script": "ENCOUNT.BIN",
       "description": "ENCOUNT's exit: the party has entered a screen, and whether enemies wait there is settled. screen_x and screen_y are the screen, screens_since_encounter the screens since the last enemies, 0 when some were made now, and screen_combatants says who stands where. FIELD runs ENCOUNT whenever the party comes to another screen, but not after a load.",
       "at": [
@@ -129,7 +140,7 @@
     {
       "name": "tayuuta.enemy.decided",
       "script": "BTRTN.BIN",
-      "description": "BTRTN's exit: an enemy has gone through its routine and decided: acting_combatant is the enemy, current_routine its routine (routine), and routine_result what it will do, as bits: 1 to move, 2 to attack, 3 to use an item. routine_cell is the cell or the item. What a mod writes there is what the enemy does; 0 in routine_result leaves it standing.",
+      "description": "BTRTN's exit: an enemy has gone through its routine and decided: acting_combatant is the enemy, current_routine its routine (routine), and routine_result what it will do, by its bits 2 (4) to attack the cell in routine_cell (column << 16 | row on the screen) with the skill in used_skill_slot or its weapon, and 3 (8) to use the item at routine_cell; bit 0 (1) says that it decided. What a mod writes there is what the enemy does. With 0 it walks next (MVRTN).",
       "at": [
         {
           "fingerprint": "sha256:56c8715cd2e06722fa95e1ed72be679aece8d4fd2085ef0bacd2a86ca5f1420e",
@@ -223,6 +234,17 @@
         {
           "fingerprint": "sha256:9b964e77a23a0bbada5705c9fc915ca656d1f28417cac00b887be46556883e52",
           "site": 7627
+        }
+      ]
+    },
+    {
+      "name": "tayuuta.animation.filled",
+      "script": "BTANINIT.BIN",
+      "description": "BTANINIT's exit: clip holds what the animation shown is made of, a clip for each of its five layers, by animation[…].clips, or nothing in a layer that has none. motion_animation is the animation x 6 + the rank. BTANIME plays the clips next. It runs BTANINIT for each animation of an attack or an item, and not with the animations of that side turned off.",
+      "at": [
+        {
+          "fingerprint": "sha256:76b1e844cc6a86fbd8ad2ea28a3452b2ffd7bc06d9300a95113c859d0002e9d5",
+          "site": 165916
         }
       ]
     }

@@ -1,0 +1,85 @@
+# A new enemy on a free id (113 to 120 and 137 to 140 have no record), with the figure and most of the values of 鉱泉ねずみ・１匹
+# (unit 121). A value that has a place for each kind of attack counts 0 物理, 1 魔法, 2 肉体, 3 精神.
+[unit.137]
+name = "苔むした鉱泉ねずみ"
+class_name = "主根の生物"
+texts.0 = "鉱泉の苔を背中いっぱいに生やしたねずみ。"        # the book of enemies
+texts.1 = "苔には傷を癒やす力があり、なかなか倒れない。"
+texts.2 = "薬の材料として、町でも重宝されている。"
+book_order = 15                         # after 鉱泉ねずみ・１匹 (10) and before ・数匹 (20)
+picture = 0x4107
+sprite_form = 0
+animations.0 = 141
+element = 1
+movement = 2
+move_range = 1
+weapon_kind = 2
+lowest_level = 1
+highest_level = 25
+hp_base = 140
+hp_growth = 6
+hit_bases = { 0 = 320, 2 = 200, 3 = 50 }
+evasion_bases = { 0 = 0, 2 = 20 }
+attack_bases = { 0 = 25, 2 = 10 }
+attack_growths = { 0 = 3, 2 = 1 }
+defense_bases = { 0 = 20, 1 = 10 }
+defense_growths = { 0 = 2, 1 = 1, 2 = 1, 3 = 1 }
+side_defense = 60
+back_defense = 30
+experience = 4
+money = 2
+money_chance = 25
+routines = { 0 = 163, 1 = 164, 2 = 165, 3 = 166, 4 = 167, 5 = 168 }     # a routine for each difficulty
+skills = { 1 = 42, 2 = 45 }
+items.0 = 301                           # what it bites with
+items.3 = 40                            # it carries the medicine
+item_chances.3 = 100                    # always, and leaves it behind
+theft = 9
+
+# A new item on a free id (24, 25, 40 and 112 to 199 have no record). An item has a value for each of its ranks, 1 to 5, and
+# three lines of text for each. The floor draws the rank of what an enemy carries (floor_item_rank_weights).
+[item.40]
+name = { 1 = "苔の薬水", 2 = "苔の薬水", 3 = "苔の薬水", 4 = "苔の薬水", 5 = "苔の薬水" }
+kind = { 1 = 1, 2 = 1, 3 = 1, 4 = 1, 5 = 1 }
+order = { 1 = 1, 2 = 1, 3 = 1, 4 = 1, 5 = 1 }          # its place in the lists: 治癒の水's
+icon = { 1 = 81, 2 = 81, 3 = 81, 4 = 81, 5 = 81 }
+hp_amount = { 1 = 120, 2 = 300, 3 = 700, 4 = 2500, 5 = 9999 }
+weight = { 1 = 1, 2 = 1, 3 = 1, 4 = 1, 5 = 1 }
+uses = { 1 = 2, 2 = 2, 3 = 2, 4 = 2, 5 = 2 }
+price = { 1 = 40, 2 = 80, 3 = 200, 4 = 400, 5 = 1500 }
+sale_price = { 1 = 8, 2 = 16, 3 = 40, 4 = 80, 5 = 300 }
+animation = { 1 = 300, 2 = 300, 3 = 306, 4 = 306, 5 = 311 }
+crafting_kind = { 1 = 1, 2 = 1, 3 = 1, 4 = 1, 5 = 1 }
+synthesis_share = { 1 = 1, 2 = 1, 3 = 1, 4 = 1, 5 = 2 }
+
+[item.40.texts]                         # rank x 3 + line
+3 = "【回復】HP+120"
+4 = "鉱泉の苔を煮出した薬"
+5 = "２回分ある"
+6 = "【回復】HP+300"
+7 = "鉱泉の苔を煮出した薬"
+8 = "２回分ある"
+9 = "【回復】HP+700"
+10 = "鉱泉の苔を煮出した薬"
+11 = "２回分ある"
+12 = "【回復】HP+2500"
+13 = "鉱泉の苔を煮出した薬"
+14 = "２回分ある"
+15 = "【回復】HP+9999"
+16 = "鉱泉の苔を煮出した薬"
+17 = "２回分ある"
+
+# The first floor draws its enemies from the list 1, in which the game leaves the groups 10 and 11 empty: two of the new
+# enemy, not next to the party, as often as the group it draws most. The game writes the list when the party enters a floor, and
+# this comes after it.
+[encounter_table.1.group.11]
+weights.0 = 30
+formation = 1
+units.0 = 137
+counts.0 = 2
+
+# The things found on that floor come from the list 1, whose line 5 is free: the medicine in one of about eleven places.
+[loot_list.1.entry.5]
+weights.0 = 10
+kind = 1                                # an item: value says which
+value = 40

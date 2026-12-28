@@ -1,0 +1,96 @@
+omp = 3
+id = "example.tayuuta-event-log"
+name = "Event log (峰深き瀬にたゆたう唄)"
+version = "1.0.0"
+description = "Logs every event 峰深き瀬にたゆたう唄's base mod raises, with its fields, to diagnostics/lua.log and to a list the console reads, and puts three 治癒の水 (item 1) and one パティア実の香水 (item 47) into the store at the start of a play through the base mod's helpers."
+
+[game]
+profile = "tayuuta"
+target = "extended"
+
+[lua]
+api = 1
+
+[[requires]]
+id = "tayuuta-base"
+version = ">=1.0, <2"
+
+[[hooks]]
+event = "tayuuta.data.layered"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tayuuta.start.written"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tayuuta.game.started"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tayuuta.scene.chosen"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tayuuta.encounters.filled"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tayuuta.loot.filled"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tayuuta.floor.entered"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tayuuta.enemy.made"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tayuuta.screen.entered"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tayuuta.battle.began"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tayuuta.battle.round_done"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tayuuta.enemy.decided"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tayuuta.damage.calculated"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tayuuta.enemy.defeated"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tayuuta.battle.done"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tayuuta.animation.filled"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tayuuta.item.added"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tayuuta.time.passed"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tayuuta.day.passed"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "tayuuta.shop.stocked"
+handler = "event_log.lua:on_event"

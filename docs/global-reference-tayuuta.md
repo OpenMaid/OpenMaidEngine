@@ -100,6 +100,7 @@ EBINIT's units keyed by id: 1 to 5 the members, the others enemies. Bases and gr
 | field | global | address | type | refers to |
 |---|---|---|---|---|
 | name | unit_names | `GS 0x78d9` | `string[1000]` | |
+| book_order | unit_book_orders | `0x136215` | `int[1000]` | |
 | class_name | unit_class_names | `GS 0x7cc1` | `string[1000]` | |
 | texts | unit_texts | `GS 0x80a9` | `string[1000][3]` | |
 | picture | unit_pictures | `0x135e2d` | `int[1000]` | |
@@ -300,6 +301,8 @@ CGINIT's pictures of the gallery.
 
 Built by: `new_game`.
 
+A save holds its cells, and what builds it writes them whole at each run, so a data file may set them (`saved = "as_built"`).
+
 CHINIT: the members when a play begins, 1 to 5. The play changes these cells, and a save keeps them.
 
 | field | global | address | type | refers to |
@@ -377,7 +380,7 @@ The combatants there are: 1 the active member, the others enemies. SETENP and th
 
 Built by: `encounter`.
 
-The groups of enemies the floor draws from, which ENINIT fills by floor_encounter_tables, 1 to 60.
+The groups of enemies the floor draws from, which ENINIT fills by floor_encounter_tables, 1 to 60. The first weight is the chance to be drawn, beside the other groups; the second is added to it every ten minutes after eight hours in the dungeon.
 
 | field | global | address | type | refers to |
 |---|---|---|---|---|

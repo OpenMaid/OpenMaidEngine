@@ -1,0 +1,107 @@
+# The dungeon's floors, their lists and their enemies (Lua scripting spec §9.2). Hand-written: each event names its point and
+# gives each field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "tayuuta.encounters.filled"
+point = "tayuuta.encounters.filled"
+description = """
+The groups of enemies that a floor's screens draw from are there (encounter_group), the list its floor record names \
+(floor[…].encounter_table), or none when table is 0. Raised each time a floor is entered, and once more when a save made in \
+the dungeon is loaded, since the list is not saved. The data files of tayuuta.tables write their encounter_table here."""
+
+[[event.field]]
+name = "floor"
+at = "current_floor"
+type = "int"
+
+[[event.field]]
+name = "table"
+at = "floor_encounter_tables[current_floor]"# 1 to 60, or 0
+type = "int"
+
+[[event]]
+name = "tayuuta.loot.filled"
+point = "tayuuta.loot.filled"
+description = """
+What found things are drawn from is there (loot), the list list. Raised with the floor's own list (floor[…].loot_table) each \
+time a floor is entered, and once more when a save made in the dungeon is loaded. The special scenes of a floor made at \
+random fill the list 2 or 3 for a while and then the floor's again. The data files of tayuuta.tables write their loot_list \
+here."""
+
+[[event.field]]
+name = "list"
+at = "loot_table"               # 1 to 67
+type = "int"
+
+[[event]]
+name = "tayuuta.floor.entered"
+point = "tayuuta.floor.entered"
+description = """
+A floor is there: its map, its objects, its enemies (combatant), the doors and the stairs. Nothing is drawn yet. A handler \
+that changes a combatant changes the enemy the player meets. A save made in the dungeon raises this at its load too, with \
+the combatants as they were saved, so a change that adds to a value would add again."""
+
+[[event.field]]
+name = "floor"
+at = "current_floor"
+type = "int"
+
+[[event.field]]
+name = "screen_x"
+at = "screen_x"                 # the party's screen, 0 to 6
+type = "int"
+
+[[event.field]]
+name = "screen_y"
+at = "screen_y"
+type = "int"
+
+[[event]]
+name = "tayuuta.enemy.made"
+point = "tayuuta.enemy.made"
+description = """
+An enemy is made of its unit: combatant[combatant] has its level, HP, MP, SP, attacks, skills and what it wears and \
+carries, worked out from unit[unit], the level and the difficulty. Raised for each enemy of a fixed floor as it is \
+entered, for each of a group met on the way, and for one that joins a battle. Its place comes after this."""
+
+[[event.field]]
+name = "combatant"
+at = "made_combatant"           # 2 to 99 a fixed floor's, 100 to 419 one that joins a battle, 420 to 499 a met group's
+type = "int"
+
+[[event.field]]
+name = "unit"
+at = "made_unit"
+type = "int"
+
+[[event.field]]
+name = "level"
+at = "combatant_levels[made_combatant]"
+type = "int"
+
+[[event]]
+name = "tayuuta.screen.entered"
+point = "tayuuta.screen.entered"
+description = """
+The party has come to a screen of the floor, and whether enemies wait there is settled: since is 0 when a group was made \
+now, else the screens since the last one. screen_combatants says who stands where. A load does not raise this."""
+
+[[event.field]]
+name = "floor"
+at = "current_floor"
+type = "int"
+
+[[event.field]]
+name = "screen_x"
+at = "screen_x"
+type = "int"
+
+[[event.field]]
+name = "screen_y"
+at = "screen_y"
+type = "int"
+
+[[event.field]]
+name = "since"
+at = "screens_since_encounter"
+type = "int"

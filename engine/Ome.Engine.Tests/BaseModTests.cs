@@ -118,7 +118,8 @@ public sealed class BaseModTests : IDisposable
             // class_look.loaded. 天結いラビリンスマイスター's are a stage, a town and a shop, at stage.loaded, town.loaded
             // and shop.loaded. 戦女神2's are a map, a shop and a crystal of the fusion, at map.loaded, shop.loaded and
             // fusion.loaded, and 幻燐の姫将軍2's the same three, with a material for the crystal. 空帝戦騎's are a
-            // map's, and 冥色の隷姫's what a new game starts with, at start.written.
+            // map's, and 冥色の隷姫's what a new game starts with, at start.written. 峰深き瀬にたゆたう唄's are that, a
+            // list of enemies, a list of found things and the clips of an animation.
             ModKind kind = Assert.Single(shipped.Manifest.Accepts);
             Assert.Equal($"{game}.tables", kind.Kind);
             (string, string)[] at = game switch
@@ -132,6 +133,9 @@ public sealed class BaseModTests : IDisposable
                           ("pg2.shop.loaded", "tables.lua:apply_shop"), ("pg2.fusion.loaded", "tables.lua:apply_fusion")],
                 "kuutei" => [("kuutei.data.layered", "tables.lua:apply_boot"), ("kuutei.map.loaded", "tables.lua:apply_field")],
                 "reiki" => [("reiki.data.layered", "tables.lua:apply_boot"), ("reiki.start.written", "tables.lua:apply_start")],
+                "tayuuta" => [("tayuuta.data.layered", "tables.lua:apply_boot"), ("tayuuta.start.written", "tables.lua:apply_start"),
+                              ("tayuuta.encounters.filled", "tables.lua:apply_encounters"),
+                              ("tayuuta.loot.filled", "tables.lua:apply_loot"), ("tayuuta.animation.filled", "tables.lua:apply_animation")],
                 "arterial" => [("arterial.data.layered", "tables.lua:apply_boot"), ("arterial.area.loaded", "tables.lua:apply_area")],
                 "verita" => [("verita.data.layered", "tables.lua:apply_boot"), ("verita.map.loaded", "tables.lua:apply_dungeon"),
                              ("verita.data.ready", "tables.lua:apply_loaded_dungeon")],

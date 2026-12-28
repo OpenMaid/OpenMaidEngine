@@ -1,0 +1,2674 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "DO NOT EDIT -- generated from vm-map/globals-tayuuta.toml and engine/Ome.Engine/Profiles/tayuuta.json by tools/base_mod_build.py --build. The shape of tayuuta.tables, the kind tayuuta-base accepts (data patches spec §7): a file's record tables by name, each record by its id in decimal, each field by name, and each scope's tables by its id and their short names. A field the save holds, a scoped table's own name, a table the format does not edit and a named column's number take no value, and say why. The base mod still checks, at a file's first delivery, what a shape cannot say: text the save's code page cannot encode, one cell named twice through an old name, and a part at an event this install does not raise.",
+  "type": "object",
+  "properties": {
+    "ailment": {
+      "$ref": "#/definitions/records.ailment"
+    },
+    "animation": {
+      "$ref": "#/definitions/records.animation"
+    },
+    "animation_shown": {
+      "$ref": "#/definitions/scope.animation_shown"
+    },
+    "character_book": {
+      "$ref": "#/definitions/records.character_book"
+    },
+    "clip": {
+      "description": "clip is reached through its scope: write animation_shown.<id>.clip",
+      "type": "null"
+    },
+    "combatant": {
+      "description": "combatant is built by play, which tayuuta.tables does not edit",
+      "type": "null"
+    },
+    "encounter_group": {
+      "description": "encounter_group is reached through its scope: write encounter_table.<id>.group",
+      "type": "null"
+    },
+    "encounter_table": {
+      "$ref": "#/definitions/scope.encounter_table"
+    },
+    "floor": {
+      "$ref": "#/definitions/records.floor"
+    },
+    "gallery": {
+      "$ref": "#/definitions/records.gallery"
+    },
+    "item": {
+      "$ref": "#/definitions/records.item"
+    },
+    "loot": {
+      "description": "loot is reached through its scope: write loot_list.<id>.entry",
+      "type": "null"
+    },
+    "loot_list": {
+      "$ref": "#/definitions/scope.loot_list"
+    },
+    "member": {
+      "$ref": "#/definitions/records.member"
+    },
+    "object_type": {
+      "$ref": "#/definitions/records.object_type"
+    },
+    "option": {
+      "$ref": "#/definitions/records.option"
+    },
+    "routine": {
+      "$ref": "#/definitions/records.routine"
+    },
+    "skill": {
+      "$ref": "#/definitions/records.skill"
+    },
+    "term": {
+      "$ref": "#/definitions/records.term"
+    },
+    "terrain_type": {
+      "$ref": "#/definitions/records.terrain_type"
+    },
+    "treasure": {
+      "$ref": "#/definitions/records.treasure"
+    },
+    "unit": {
+      "$ref": "#/definitions/records.unit"
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "record.ailment": {
+      "description": "ailment: one record's fields, by name; write ailment.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "attack_kind": {
+          "description": "ailment.attack_kind: ailment_attack_kinds, a row of 6 columns by number, 0 to 5; write attack_kind.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "ailment.attack_kind.<column>: a column of ailment_attack_kinds, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "attack_rates": {
+          "description": "ailment.attack_rates: ailment_attack_rates, a row of 24 columns by number, 0 to 23; write attack_rates.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 23
+          },
+          "additionalProperties": {
+            "description": "ailment.attack_rates.<column>: a column of ailment_attack_rates, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "critical": {
+          "description": "ailment.critical: ailment_criticals, a row of 6 columns by number, 0 to 5; write critical.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "ailment.critical.<column>: a column of ailment_criticals, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "defense_rates": {
+          "description": "ailment.defense_rates: ailment_defense_rates, a row of 24 columns by number, 0 to 23; write defense_rates.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 23
+          },
+          "additionalProperties": {
+            "description": "ailment.defense_rates.<column>: a column of ailment_defense_rates, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "ending": {
+          "description": "ailment.ending: ailment_endings, a row of 6 columns by number, 0 to 5; write ending.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "ailment.ending.<column>: a column of ailment_endings, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "evasions": {
+          "description": "ailment.evasions: ailment_evasions, a row of 24 columns by number, 0 to 23; write evasions.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 23
+          },
+          "additionalProperties": {
+            "description": "ailment.evasions.<column>: a column of ailment_evasions, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "hits": {
+          "description": "ailment.hits: ailment_hits, a row of 24 columns by number, 0 to 23; write hits.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 23
+          },
+          "additionalProperties": {
+            "description": "ailment.hits.<column>: a column of ailment_hits, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "name": {
+          "description": "ailment.name: ailment_names, a row of 6 columns by number, 0 to 5; write name.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "ailment.name.<column>: a column of ailment_names, text the save's code page (932) can encode",
+            "type": "string"
+          }
+        },
+        "texts": {
+          "description": "ailment.texts: ailment_texts, a row of 24 columns by number, 0 to 23; write texts.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 23
+          },
+          "additionalProperties": {
+            "description": "ailment.texts.<column>: a column of ailment_texts, text the save's code page (932) can encode",
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.animation": {
+      "description": "animation: one record's fields, by name; write animation.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "clips": {
+          "description": "animation.clips: animation_clips, a row of 30 columns by number, 0 to 29; write clips.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 29
+          },
+          "additionalProperties": {
+            "description": "animation.clips.<column>: a column of animation_clips, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "starts": {
+          "description": "animation.starts: animation_starts, a row of 30 columns by number, 0 to 29; write starts.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 29
+          },
+          "additionalProperties": {
+            "description": "animation.starts.<column>: a column of animation_starts, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "x_offsets": {
+          "description": "animation.x_offsets: animation_x_offsets, a row of 12 columns by number, 0 to 11; write x_offsets.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 11
+          },
+          "additionalProperties": {
+            "description": "animation.x_offsets.<column>: a column of animation_x_offsets, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "y_offsets": {
+          "description": "animation.y_offsets: animation_y_offsets, a row of 12 columns by number, 0 to 11; write y_offsets.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 11
+          },
+          "additionalProperties": {
+            "description": "animation.y_offsets.<column>: a column of animation_y_offsets, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.character_book": {
+      "description": "character_book: one record's fields, by name; write character_book.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "character": {
+          "description": "character_book.character: character_book_order, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "name": {
+          "description": "character_book.name: character_book_names, text the save's code page (932) can encode",
+          "type": "string"
+        },
+        "pictures": {
+          "description": "character_book.pictures: character_book_pictures, a row of 100 columns by number, 0 to 99; write pictures.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 99
+          },
+          "additionalProperties": {
+            "description": "character_book.pictures.<column>: a column of character_book_pictures, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "texts": {
+          "description": "character_book.texts: character_book_texts, a row of 4 columns by number, 0 to 3; write texts.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "character_book.texts.<column>: a column of character_book_texts, text the save's code page (932) can encode",
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.clip": {
+      "description": "clip: one record's fields, by name; write animation_shown.<id>.clip.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "columns": {
+          "description": "clip.columns: clip_columns, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "frames": {
+          "description": "clip.frames: clip_frames, a row of 100 columns by number, 0 to 99; write frames.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 99
+          },
+          "additionalProperties": {
+            "description": "clip.frames.<column>: a column of clip_frames, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "kind": {
+          "description": "clip.kind: clip_kinds, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "length": {
+          "description": "clip.length: clip_lengths, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "opacities": {
+          "description": "clip.opacities: clip_opacities, a row of 100 columns by number, 0 to 99; write opacities.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 99
+          },
+          "additionalProperties": {
+            "description": "clip.opacities.<column>: a column of clip_opacities, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "picture": {
+          "description": "clip.picture: clip_pictures, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "row": {
+          "description": "clip.row: clip_animations, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "rows": {
+          "description": "clip.rows: clip_rows, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "shakes": {
+          "description": "clip.shakes: clip_shakes, a row of 3 columns by number, 0 to 2; write shakes.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 2
+          },
+          "additionalProperties": {
+            "description": "clip.shakes.<column>: a column of clip_shakes, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "sound_frames": {
+          "description": "clip.sound_frames: clip_sound_frames, a row of 2 columns by number, 0 to 1; write sound_frames.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "additionalProperties": {
+            "description": "clip.sound_frames.<column>: a column of clip_sound_frames, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "sounds": {
+          "description": "clip.sounds: clip_sounds, a row of 2 columns by number, 0 to 1; write sounds.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "additionalProperties": {
+            "description": "clip.sounds.<column>: a column of clip_sounds, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "x": {
+          "description": "clip.x: clip_x, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "y": {
+          "description": "clip.y: clip_y, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.encounter_group": {
+      "description": "encounter_group: one record's fields, by name; write encounter_table.<id>.group.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "counts": {
+          "description": "encounter_group.counts: encounter_counts, a row of 8 columns by number, 0 to 7; write counts.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 7
+          },
+          "additionalProperties": {
+            "description": "encounter_group.counts.<column>: a column of encounter_counts, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "formation": {
+          "description": "encounter_group.formation: encounter_formations, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "units": {
+          "description": "encounter_group.units: encounter_units, a row of 8 columns by number, 0 to 7; write units.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 7
+          },
+          "additionalProperties": {
+            "description": "encounter_group.units.<column>: a column of encounter_units, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "weights": {
+          "description": "encounter_group.weights: encounter_weights, a row of 2 columns by number, 0 to 1; write weights.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "additionalProperties": {
+            "description": "encounter_group.weights.<column>: a column of encounter_weights, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.floor": {
+      "description": "floor: one record's fields, by name; write floor.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "branching": {
+          "description": "floor.branching: floor_branchings, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "encounter_chances": {
+          "description": "floor.encounter_chances: floor_encounter_chances, a row of 5 columns by number, 0 to 4; write encounter_chances.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 4
+          },
+          "additionalProperties": {
+            "description": "floor.encounter_chances.<column>: a column of floor_encounter_chances, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "encounter_table": {
+          "description": "floor.encounter_table: floor_encounter_tables, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "item_rank_weights": {
+          "description": "floor.item_rank_weights: floor_item_rank_weights, a row of 6 columns by number, 0 to 5; write item_rank_weights.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "floor.item_rank_weights.<column>: a column of floor_item_rank_weights, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "kind": {
+          "description": "floor.kind: floor_kinds, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "level": {
+          "description": "floor.level: floor_levels, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "level_spread": {
+          "description": "floor.level_spread: floor_level_spreads, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "loot_count": {
+          "description": "floor.loot_count: floor_loot_counts, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "loot_table": {
+          "description": "floor.loot_table: floor_loot_tables, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "music": {
+          "description": "floor.music: floor_music, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "name": {
+          "description": "floor.name: floor_names, text the save's code page (932) can encode",
+          "type": "string"
+        },
+        "note_flags": {
+          "description": "floor.note_flags: floor_note_flags, a row of 3 columns by number, 0 to 2; write note_flags.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 2
+          },
+          "additionalProperties": {
+            "description": "floor.note_flags.<column>: a column of floor_note_flags, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "notes": {
+          "description": "floor.notes: floor_notes, a row of 3 columns by number, 0 to 2; write notes.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 2
+          },
+          "additionalProperties": {
+            "description": "floor.notes.<column>: a column of floor_notes, text the save's code page (932) can encode",
+            "type": "string"
+          }
+        },
+        "number": {
+          "description": "floor.number: floor_numbers, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "object_counts": {
+          "description": "floor.object_counts: floor_object_counts, a row of 4 columns by number, 0 to 3; write object_counts.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "floor.object_counts.<column>: a column of floor_object_counts, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "pictures": {
+          "description": "floor.pictures: floor_pictures, a row of 4 columns by number, 0 to 3; write pictures.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "floor.pictures.<column>: a column of floor_pictures, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "script": {
+          "description": "floor.script: floor_scripts, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "size": {
+          "description": "floor.size: floor_sizes, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "stair_columns": {
+          "description": "floor.stair_columns: floor_stair_columns, a row of 2 columns by number, 0 to 1; write stair_columns.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "additionalProperties": {
+            "description": "floor.stair_columns.<column>: a column of floor_stair_columns, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "stair_rows": {
+          "description": "floor.stair_rows: floor_stair_rows, a row of 2 columns by number, 0 to 1; write stair_rows.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "additionalProperties": {
+            "description": "floor.stair_rows.<column>: a column of floor_stair_rows, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "stairs": {
+          "description": "floor.stairs: floor_stairs, a row of 2 columns by number, 0 to 1; write stairs.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "additionalProperties": {
+            "description": "floor.stairs.<column>: a column of floor_stairs, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "wall_weights": {
+          "description": "floor.wall_weights: floor_wall_weights, a row of 7 columns by number, 0 to 6; write wall_weights.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 6
+          },
+          "additionalProperties": {
+            "description": "floor.wall_weights.<column>: a column of floor_wall_weights, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "way_columns": {
+          "description": "floor.way_columns: floor_way_columns, a row of 7 columns by number, 0 to 6; write way_columns.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 6
+          },
+          "additionalProperties": {
+            "description": "floor.way_columns.<column>: a column of floor_way_columns, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "way_rows": {
+          "description": "floor.way_rows: floor_way_rows, a row of 5 columns by number, 0 to 4; write way_rows.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 4
+          },
+          "additionalProperties": {
+            "description": "floor.way_rows.<column>: a column of floor_way_rows, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.gallery": {
+      "description": "gallery: one record's fields, by name; write gallery.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "pictures": {
+          "description": "gallery.pictures: gallery_pictures, a row of 2 columns by number, 0 to 1; write pictures.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "additionalProperties": {
+            "description": "gallery.pictures.<column>: a column of gallery_pictures, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "small_column": {
+          "description": "gallery.small_column: gallery_small_columns, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "small_picture": {
+          "description": "gallery.small_picture: gallery_small_pictures, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "small_row": {
+          "description": "gallery.small_row: gallery_small_rows, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.item": {
+      "description": "item: one record's fields, by name; write item.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "ailment_changes": {
+          "description": "item.ailment_changes: item_ailment_changes, a row of 180 columns by number, 0 to 179; write ailment_changes.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 179
+          },
+          "additionalProperties": {
+            "description": "item.ailment_changes.<column>: a column of item_ailment_changes, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "ailments_carried": {
+          "description": "item.ailments_carried: item_ailments_carried, a row of 180 columns by number, 0 to 179; write ailments_carried.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 179
+          },
+          "additionalProperties": {
+            "description": "item.ailments_carried.<column>: a column of item_ailments_carried, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "animation": {
+          "description": "item.animation: item_animations, a row of 6 columns by number, 0 to 5; write animation.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.animation.<column>: a column of item_animations, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "area_shape": {
+          "description": "item.area_shape: item_area_shapes, a row of 6 columns by number, 0 to 5; write area_shape.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.area_shape.<column>: a column of item_area_shapes, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "area_size": {
+          "description": "item.area_size: item_area_sizes, a row of 6 columns by number, 0 to 5; write area_size.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.area_size.<column>: a column of item_area_sizes, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "armor_wear": {
+          "description": "item.armor_wear: item_armor_wears, a row of 6 columns by number, 0 to 5; write armor_wear.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.armor_wear.<column>: a column of item_armor_wears, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "attack_element": {
+          "description": "item.attack_element: item_attack_elements, a row of 6 columns by number, 0 to 5; write attack_element.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.attack_element.<column>: a column of item_attack_elements, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "attack_kind": {
+          "description": "item.attack_kind: item_attack_kinds, a row of 6 columns by number, 0 to 5; write attack_kind.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.attack_kind.<column>: a column of item_attack_kinds, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "attacks": {
+          "description": "item.attacks: item_attacks, a row of 24 columns by number, 0 to 23; write attacks.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 23
+          },
+          "additionalProperties": {
+            "description": "item.attacks.<column>: a column of item_attacks, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "crafting_kind": {
+          "description": "item.crafting_kind: item_crafting_kinds, a row of 6 columns by number, 0 to 5; write crafting_kind.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.crafting_kind.<column>: a column of item_crafting_kinds, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "critical": {
+          "description": "item.critical: item_criticals, a row of 6 columns by number, 0 to 5; write critical.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.critical.<column>: a column of item_criticals, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "cursed": {
+          "description": "item.cursed: item_cursed, a row of 6 columns by number, 0 to 5; write cursed.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.cursed.<column>: a column of item_cursed, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "defense_element": {
+          "description": "item.defense_element: item_defense_elements, a row of 6 columns by number, 0 to 5; write defense_element.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.defense_element.<column>: a column of item_defense_elements, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "defenses": {
+          "description": "item.defenses: item_defenses, a row of 24 columns by number, 0 to 23; write defenses.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 23
+          },
+          "additionalProperties": {
+            "description": "item.defenses.<column>: a column of item_defenses, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "evasions": {
+          "description": "item.evasions: item_evasions, a row of 24 columns by number, 0 to 23; write evasions.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 23
+          },
+          "additionalProperties": {
+            "description": "item.evasions.<column>: a column of item_evasions, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "far_range": {
+          "description": "item.far_range: item_far_ranges, a row of 6 columns by number, 0 to 5; write far_range.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.far_range.<column>: a column of item_far_ranges, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "fullness_amount": {
+          "description": "item.fullness_amount: item_fullness_amounts, a row of 6 columns by number, 0 to 5; write fullness_amount.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.fullness_amount.<column>: a column of item_fullness_amounts, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "hits": {
+          "description": "item.hits: item_hits, a row of 24 columns by number, 0 to 23; write hits.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 23
+          },
+          "additionalProperties": {
+            "description": "item.hits.<column>: a column of item_hits, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "hp_amount": {
+          "description": "item.hp_amount: item_hp_amounts, a row of 6 columns by number, 0 to 5; write hp_amount.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.hp_amount.<column>: a column of item_hp_amounts, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "icon": {
+          "description": "item.icon: item_icons, a row of 6 columns by number, 0 to 5; write icon.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.icon.<column>: a column of item_icons, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "kind": {
+          "description": "item.kind: item_kinds, a row of 6 columns by number, 0 to 5; write kind.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.kind.<column>: a column of item_kinds, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "max_hp": {
+          "description": "item.max_hp: item_max_hp, a row of 6 columns by number, 0 to 5; write max_hp.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.max_hp.<column>: a column of item_max_hp, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "max_mp": {
+          "description": "item.max_mp: item_max_mp, a row of 6 columns by number, 0 to 5; write max_mp.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.max_mp.<column>: a column of item_max_mp, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "max_sp": {
+          "description": "item.max_sp: item_max_sp, a row of 6 columns by number, 0 to 5; write max_sp.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.max_sp.<column>: a column of item_max_sp, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "mp_amount": {
+          "description": "item.mp_amount: item_mp_amounts, a row of 6 columns by number, 0 to 5; write mp_amount.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.mp_amount.<column>: a column of item_mp_amounts, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "name": {
+          "description": "item.name: item_names, a row of 6 columns by number, 0 to 5; write name.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.name.<column>: a column of item_names, text the save's code page (932) can encode",
+            "type": "string"
+          }
+        },
+        "near_range": {
+          "description": "item.near_range: item_near_ranges, a row of 6 columns by number, 0 to 5; write near_range.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.near_range.<column>: a column of item_near_ranges, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "order": {
+          "description": "item.order: item_orders, a row of 6 columns by number, 0 to 5; write order.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.order.<column>: a column of item_orders, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "price": {
+          "description": "item.price: item_prices, a row of 6 columns by number, 0 to 5; write price.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.price.<column>: a column of item_prices, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "rarity": {
+          "description": "item.rarity: item_rarities, a row of 6 columns by number, 0 to 5; write rarity.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.rarity.<column>: a column of item_rarities, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "reach_mode": {
+          "description": "item.reach_mode: item_reach_modes, a row of 6 columns by number, 0 to 5; write reach_mode.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.reach_mode.<column>: a column of item_reach_modes, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "remodel_results": {
+          "description": "item.remodel_results: item_remodel_results, a row of 24 columns by number, 0 to 23; write remodel_results.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 23
+          },
+          "additionalProperties": {
+            "description": "item.remodel_results.<column>: a column of item_remodel_results, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "sale_price": {
+          "description": "item.sale_price: item_sale_prices, a row of 6 columns by number, 0 to 5; write sale_price.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.sale_price.<column>: a column of item_sale_prices, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "sp_amount": {
+          "description": "item.sp_amount: item_sp_amounts, a row of 6 columns by number, 0 to 5; write sp_amount.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.sp_amount.<column>: a column of item_sp_amounts, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "synthesis_share": {
+          "description": "item.synthesis_share: item_synthesis_shares, a row of 6 columns by number, 0 to 5; write synthesis_share.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.synthesis_share.<column>: a column of item_synthesis_shares, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "texts": {
+          "description": "item.texts: item_texts, a row of 18 columns by number, 0 to 17; write texts.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 17
+          },
+          "additionalProperties": {
+            "description": "item.texts.<column>: a column of item_texts, text the save's code page (932) can encode",
+            "type": "string"
+          }
+        },
+        "use_scope": {
+          "description": "item.use_scope: item_use_scopes, a row of 6 columns by number, 0 to 5; write use_scope.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.use_scope.<column>: a column of item_use_scopes, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "uses": {
+          "description": "item.uses: item_uses, a row of 6 columns by number, 0 to 5; write uses.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.uses.<column>: a column of item_uses, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "vigor_amount": {
+          "description": "item.vigor_amount: item_vigor_amounts, a row of 6 columns by number, 0 to 5; write vigor_amount.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.vigor_amount.<column>: a column of item_vigor_amounts, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "weight": {
+          "description": "item.weight: item_weights, a row of 6 columns by number, 0 to 5; write weight.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "item.weight.<column>: a column of item_weights, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.loot": {
+      "description": "loot: one record's fields, by name; write loot_list.<id>.entry.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "description": "loot.kind: loot_kinds, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "value": {
+          "description": "loot.value: loot_values, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "weights": {
+          "description": "loot.weights: loot_weights, a row of 2 columns by number, 0 to 1; write weights.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "additionalProperties": {
+            "description": "loot.weights.<column>: a column of loot_weights, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.member": {
+      "description": "member: one record's fields, by name; write member.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "ailments": {
+          "description": "member.ailments: member_ailments, a row of 30 columns by number, 0 to 29; write ailments.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 29
+          },
+          "additionalProperties": {
+            "description": "member.ailments.<column>: a column of member_ailments, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "animations": {
+          "description": "member.animations: member_animations, a row of 6 columns by number, 0 to 5; write animations.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "member.animations.<column>: a column of member_animations, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "attack_growths": {
+          "description": "member.attack_growths: member_attack_growths, a row of 4 columns by number, 0 to 3; write attack_growths.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "member.attack_growths.<column>: a column of member_attack_growths, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "attacks": {
+          "description": "member.attacks: member_attacks, a row of 4 columns by number, 0 to 3; write attacks.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "member.attacks.<column>: a column of member_attacks, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "back_defense": {
+          "description": "member.back_defense: member_back_defenses, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "carry_limit": {
+          "description": "member.carry_limit: member_carry_limits, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "class": {
+          "description": "member.class: member_classes, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "class_name": {
+          "description": "member.class_name: member_class_names, text the save's code page (932) can encode",
+          "type": "string"
+        },
+        "defense_growths": {
+          "description": "member.defense_growths: member_defense_growths, a row of 4 columns by number, 0 to 3; write defense_growths.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "member.defense_growths.<column>: a column of member_defense_growths, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "defenses": {
+          "description": "member.defenses: member_defenses, a row of 4 columns by number, 0 to 3; write defenses.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "member.defenses.<column>: a column of member_defenses, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "evasion_growths": {
+          "description": "member.evasion_growths: member_evasion_growths, a row of 4 columns by number, 0 to 3; write evasion_growths.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "member.evasion_growths.<column>: a column of member_evasion_growths, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "evasions": {
+          "description": "member.evasions: member_evasions, a row of 4 columns by number, 0 to 3; write evasions.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "member.evasions.<column>: a column of member_evasions, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "experience": {
+          "description": "member.experience: member_experience, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "flags": {
+          "description": "member.flags: member_flags, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "hit_growths": {
+          "description": "member.hit_growths: member_hit_growths, a row of 4 columns by number, 0 to 3; write hit_growths.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "member.hit_growths.<column>: a column of member_hit_growths, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "hits": {
+          "description": "member.hits: member_hits, a row of 4 columns by number, 0 to 3; write hits.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "member.hits.<column>: a column of member_hits, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "hp_growth": {
+          "description": "member.hp_growth: member_hp_growths, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "level": {
+          "description": "member.level: member_levels, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "max_hp": {
+          "description": "member.max_hp: member_max_hp, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "max_mp": {
+          "description": "member.max_mp: member_max_mp, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "max_sp": {
+          "description": "member.max_sp: member_max_sp, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "mp": {
+          "description": "member.mp: member_mp, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "mp_growth": {
+          "description": "member.mp_growth: member_mp_growths, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "side_defense": {
+          "description": "member.side_defense: member_side_defenses, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "skills": {
+          "description": "member.skills: member_skills, a row of 6 columns by number, 0 to 5; write skills.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "member.skills.<column>: a column of member_skills, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "sp": {
+          "description": "member.sp: member_sp, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "sp_growth": {
+          "description": "member.sp_growth: member_sp_growths, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.object_type": {
+      "description": "object_type: one record's fields, by name; write object_type.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "faintness": {
+          "description": "object_type.faintness: object_type_faintness, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "frames": {
+          "description": "object_type.frames: object_type_frames, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "from_cells": {
+          "description": "object_type.from_cells: object_type_from_cells, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "height": {
+          "description": "object_type.height: object_type_heights, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "in_front": {
+          "description": "object_type.in_front: object_type_in_front, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "name": {
+          "description": "object_type.name: object_type_names, text the save's code page (932) can encode",
+          "type": "string"
+        },
+        "picture_x": {
+          "description": "object_type.picture_x: object_type_picture_x, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "picture_y": {
+          "description": "object_type.picture_y: object_type_picture_y, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "shot_through": {
+          "description": "object_type.shot_through: object_type_shot_through, a row of 3 columns by number, 0 to 2; write shot_through.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 2
+          },
+          "additionalProperties": {
+            "description": "object_type.shot_through.<column>: a column of object_type_shot_through, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "stops_party": {
+          "description": "object_type.stops_party: object_type_stops_party, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "surface": {
+          "description": "object_type.surface: object_type_surfaces, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "walkable": {
+          "description": "object_type.walkable: object_type_walkable, a row of 3 columns by number, 0 to 2; write walkable.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 2
+          },
+          "additionalProperties": {
+            "description": "object_type.walkable.<column>: a column of object_type_walkable, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "width": {
+          "description": "object_type.width: object_type_widths, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.option": {
+      "description": "option: one record's fields, by name; write option.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "texts": {
+          "description": "option.texts: option_texts, a row of 4 columns by number, 0 to 3; write texts.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "option.texts.<column>: a column of option_texts, text the save's code page (932) can encode",
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.routine": {
+      "description": "routine: one record's fields, by name; write routine.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "actions": {
+          "description": "routine.actions: routine_actions, a row of 20 columns by number, 0 to 19; write actions.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 19
+          },
+          "additionalProperties": {
+            "description": "routine.actions.<column>: a column of routine_actions, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "chances": {
+          "description": "routine.chances: routine_chances, a row of 20 columns by number, 0 to 19; write chances.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 19
+          },
+          "additionalProperties": {
+            "description": "routine.chances.<column>: a column of routine_chances, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "flags_excluded": {
+          "description": "routine.flags_excluded: routine_flags_excluded, a row of 20 columns by number, 0 to 19; write flags_excluded.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 19
+          },
+          "additionalProperties": {
+            "description": "routine.flags_excluded.<column>: a column of routine_flags_excluded, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "flags_needed": {
+          "description": "routine.flags_needed: routine_flags_needed, a row of 20 columns by number, 0 to 19; write flags_needed.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 19
+          },
+          "additionalProperties": {
+            "description": "routine.flags_needed.<column>: a column of routine_flags_needed, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "values_a": {
+          "description": "routine.values_a: routine_values_a, a row of 20 columns by number, 0 to 19; write values_a.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 19
+          },
+          "additionalProperties": {
+            "description": "routine.values_a.<column>: a column of routine_values_a, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "values_b": {
+          "description": "routine.values_b: routine_values_b, a row of 20 columns by number, 0 to 19; write values_b.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 19
+          },
+          "additionalProperties": {
+            "description": "routine.values_b.<column>: a column of routine_values_b, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "values_c": {
+          "description": "routine.values_c: routine_values_c, a row of 20 columns by number, 0 to 19; write values_c.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 19
+          },
+          "additionalProperties": {
+            "description": "routine.values_c.<column>: a column of routine_values_c, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.skill": {
+      "description": "skill: one record's fields, by name; write skill.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "chance": {
+          "description": "skill.chance: skill_chances, a row of 6 columns by number, 0 to 5; write chance.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "skill.chance.<column>: a column of skill_chances, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "growth_row": {
+          "description": "skill.growth_row: skill_growth_rows, a row of 6 columns by number, 0 to 5; write growth_row.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "skill.growth_row.<column>: a column of skill_growth_rows, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "icon": {
+          "description": "skill.icon: skill_icons, a row of 6 columns by number, 0 to 5; write icon.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "skill.icon.<column>: a column of skill_icons, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "item": {
+          "description": "skill.item: skill_items, a row of 6 columns by number, 0 to 5; write item.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "skill.item.<column>: a column of skill_items, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "name": {
+          "description": "skill.name: skill_names, a row of 6 columns by number, 0 to 5; write name.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "skill.name.<column>: a column of skill_names, text the save's code page (932) can encode",
+            "type": "string"
+          }
+        },
+        "text": {
+          "description": "skill.text: skill_texts, a row of 6 columns by number, 0 to 5; write text.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "skill.text.<column>: a column of skill_texts, text the save's code page (932) can encode",
+            "type": "string"
+          }
+        },
+        "use": {
+          "description": "skill.use: skill_uses, a row of 6 columns by number, 0 to 5; write use.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "skill.use.<column>: a column of skill_uses, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "with_weapon": {
+          "description": "skill.with_weapon: skill_with_weapon, a row of 6 columns by number, 0 to 5; write with_weapon.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "skill.with_weapon.<column>: a column of skill_with_weapon, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.term": {
+      "description": "term: one record's fields, by name; write term.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "term.name: term_names, text the save's code page (932) can encode",
+          "type": "string"
+        },
+        "texts": {
+          "description": "term.texts: term_texts, a row of 3 columns by number, 0 to 2; write texts.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 2
+          },
+          "additionalProperties": {
+            "description": "term.texts.<column>: a column of term_texts, text the save's code page (932) can encode",
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.terrain_type": {
+      "description": "terrain_type: one record's fields, by name; write terrain_type.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "height": {
+          "description": "terrain_type.height: terrain_type_heights, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "in_front": {
+          "description": "terrain_type.in_front: terrain_type_in_front, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "name": {
+          "description": "terrain_type.name: terrain_type_names, text the save's code page (932) can encode",
+          "type": "string"
+        },
+        "picture_x": {
+          "description": "terrain_type.picture_x: terrain_type_picture_x, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "picture_y": {
+          "description": "terrain_type.picture_y: terrain_type_picture_y, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "shot_through": {
+          "description": "terrain_type.shot_through: terrain_type_shot_through, a row of 3 columns by number, 0 to 2; write shot_through.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 2
+          },
+          "additionalProperties": {
+            "description": "terrain_type.shot_through.<column>: a column of terrain_type_shot_through, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "walkable": {
+          "description": "terrain_type.walkable: terrain_type_walkable, a row of 3 columns by number, 0 to 2; write walkable.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 2
+          },
+          "additionalProperties": {
+            "description": "terrain_type.walkable.<column>: a column of terrain_type_walkable, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.treasure": {
+      "description": "treasure: one record's fields, by name; write treasure.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "treasure.name: treasure_names, text the save's code page (932) can encode",
+          "type": "string"
+        },
+        "texts": {
+          "description": "treasure.texts: treasure_texts, a row of 3 columns by number, 0 to 2; write texts.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 2
+          },
+          "additionalProperties": {
+            "description": "treasure.texts.<column>: a column of treasure_texts, text the save's code page (932) can encode",
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.unit": {
+      "description": "unit: one record's fields, by name; write unit.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "animations": {
+          "description": "unit.animations: unit_animations, a row of 6 columns by number, 0 to 5; write animations.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "unit.animations.<column>: a column of unit_animations, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "armor_kind": {
+          "description": "unit.armor_kind: unit_armor_kinds, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "attack_bases": {
+          "description": "unit.attack_bases: unit_attack_bases, a row of 4 columns by number, 0 to 3; write attack_bases.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "unit.attack_bases.<column>: a column of unit_attack_bases, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "attack_growths": {
+          "description": "unit.attack_growths: unit_attack_growths, a row of 4 columns by number, 0 to 3; write attack_growths.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "unit.attack_growths.<column>: a column of unit_attack_growths, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "back_defense": {
+          "description": "unit.back_defense: unit_back_defenses, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "book_order": {
+          "description": "unit.book_order: unit_book_orders, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "class_name": {
+          "description": "unit.class_name: unit_class_names, text the save's code page (932) can encode",
+          "type": "string"
+        },
+        "defense_bases": {
+          "description": "unit.defense_bases: unit_defense_bases, a row of 4 columns by number, 0 to 3; write defense_bases.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "unit.defense_bases.<column>: a column of unit_defense_bases, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "defense_growths": {
+          "description": "unit.defense_growths: unit_defense_growths, a row of 4 columns by number, 0 to 3; write defense_growths.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "unit.defense_growths.<column>: a column of unit_defense_growths, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "element": {
+          "description": "unit.element: unit_elements, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "evasion_bases": {
+          "description": "unit.evasion_bases: unit_evasion_bases, a row of 4 columns by number, 0 to 3; write evasion_bases.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "unit.evasion_bases.<column>: a column of unit_evasion_bases, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "evasion_growths": {
+          "description": "unit.evasion_growths: unit_evasion_growths, a row of 4 columns by number, 0 to 3; write evasion_growths.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "unit.evasion_growths.<column>: a column of unit_evasion_growths, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "experience": {
+          "description": "unit.experience: unit_experience, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "highest_level": {
+          "description": "unit.highest_level: unit_highest_levels, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "hit_bases": {
+          "description": "unit.hit_bases: unit_hit_bases, a row of 4 columns by number, 0 to 3; write hit_bases.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "unit.hit_bases.<column>: a column of unit_hit_bases, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "hit_growths": {
+          "description": "unit.hit_growths: unit_hit_growths, a row of 4 columns by number, 0 to 3; write hit_growths.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 3
+          },
+          "additionalProperties": {
+            "description": "unit.hit_growths.<column>: a column of unit_hit_growths, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "hp_base": {
+          "description": "unit.hp_base: unit_hp_bases, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "hp_growth": {
+          "description": "unit.hp_growth: unit_hp_growths, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "item_chances": {
+          "description": "unit.item_chances: unit_item_chances, a row of 8 columns by number, 0 to 7; write item_chances.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 7
+          },
+          "additionalProperties": {
+            "description": "unit.item_chances.<column>: a column of unit_item_chances, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "items": {
+          "description": "unit.items: unit_items, a row of 8 columns by number, 0 to 7; write items.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 7
+          },
+          "additionalProperties": {
+            "description": "unit.items.<column>: a column of unit_items, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "lowest_level": {
+          "description": "unit.lowest_level: unit_lowest_levels, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "money": {
+          "description": "unit.money: unit_money, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "money_chance": {
+          "description": "unit.money_chance: unit_money_chances, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "move_range": {
+          "description": "unit.move_range: unit_move_ranges, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "movement": {
+          "description": "unit.movement: unit_movements, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "mp_base": {
+          "description": "unit.mp_base: unit_mp_bases, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "mp_growth": {
+          "description": "unit.mp_growth: unit_mp_growths, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "music_rank": {
+          "description": "unit.music_rank: unit_music_ranks, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "name": {
+          "description": "unit.name: unit_names, text the save's code page (932) can encode",
+          "type": "string"
+        },
+        "picture": {
+          "description": "unit.picture: unit_pictures, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "routines": {
+          "description": "unit.routines: unit_routines, a row of 6 columns by number, 0 to 5; write routines.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "unit.routines.<column>: a column of unit_routines, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "side_defense": {
+          "description": "unit.side_defense: unit_side_defenses, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "skills": {
+          "description": "unit.skills: unit_skills, a row of 6 columns by number, 0 to 5; write skills.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 5
+          },
+          "additionalProperties": {
+            "description": "unit.skills.<column>: a column of unit_skills, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "sp_base": {
+          "description": "unit.sp_base: unit_sp_bases, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "sp_growth": {
+          "description": "unit.sp_growth: unit_sp_growths, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "sprite_form": {
+          "description": "unit.sprite_form: unit_sprite_forms, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "texts": {
+          "description": "unit.texts: unit_texts, a row of 3 columns by number, 0 to 2; write texts.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 2
+          },
+          "additionalProperties": {
+            "description": "unit.texts.<column>: a column of unit_texts, text the save's code page (932) can encode",
+            "type": "string"
+          }
+        },
+        "theft": {
+          "description": "unit.theft: unit_thefts, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "weapon_kind": {
+          "description": "unit.weapon_kind: unit_weapon_kinds, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        }
+      },
+      "additionalProperties": false
+    },
+    "records.ailment": {
+      "description": "ailment: records by id, 0 to 29; write ailment.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 29
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.ailment"
+      }
+    },
+    "records.animation": {
+      "description": "animation: records by id, 0 to 999; write animation.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 999
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.animation"
+      }
+    },
+    "records.character_book": {
+      "description": "character_book: records by id, 0 to 49; write character_book.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 49
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.character_book"
+      }
+    },
+    "records.clip": {
+      "description": "clip: records by id, 0 to 4; write animation_shown.<id>.clip.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 4
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.clip"
+      }
+    },
+    "records.encounter_group": {
+      "description": "encounter_group: records by id, 0 to 11; write encounter_table.<id>.group.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 11
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.encounter_group"
+      }
+    },
+    "records.floor": {
+      "description": "floor: records by id, 0 to 499; write floor.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 499
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.floor"
+      }
+    },
+    "records.gallery": {
+      "description": "gallery: records by id, 0 to 999; write gallery.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 999
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.gallery"
+      }
+    },
+    "records.item": {
+      "description": "item: records by id, 0 to 999; write item.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 999
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.item"
+      }
+    },
+    "records.loot": {
+      "description": "loot: records by id, 0 to 11; write loot_list.<id>.entry.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 11
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.loot"
+      }
+    },
+    "records.member": {
+      "description": "member: records by id, 0 to 5; write member.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 5
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.member"
+      }
+    },
+    "records.object_type": {
+      "description": "object_type: records by id, 0 to 199; write object_type.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 199
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.object_type"
+      }
+    },
+    "records.option": {
+      "description": "option: records by id, 0 to 99; write option.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 99
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.option"
+      }
+    },
+    "records.routine": {
+      "description": "routine: records by id, 0 to 999; write routine.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 999
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.routine"
+      }
+    },
+    "records.skill": {
+      "description": "skill: records by id, 0 to 99; write skill.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 99
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.skill"
+      }
+    },
+    "records.term": {
+      "description": "term: records by id, 0 to 99; write term.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 99
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.term"
+      }
+    },
+    "records.terrain_type": {
+      "description": "terrain_type: records by id, 0 to 199; write terrain_type.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 199
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.terrain_type"
+      }
+    },
+    "records.treasure": {
+      "description": "treasure: records by id, 0 to 49; write treasure.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 49
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.treasure"
+      }
+    },
+    "records.unit": {
+      "description": "unit: records by id, 0 to 999; write unit.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 999
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.unit"
+      }
+    },
+    "scope.animation_shown": {
+      "description": "animation_shown: each animation_shown's tables by its id, 1 to 5999; write animation_shown.<id>.clip.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 1,
+        "maximum": 5999
+      },
+      "additionalProperties": {
+        "description": "one animation_shown's tables, by short name; write animation_shown.<id>.clip.<id>.<field> = ...",
+        "type": "object",
+        "properties": {
+          "clip": {
+            "$ref": "#/definitions/records.clip"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "scope.encounter_table": {
+      "description": "encounter_table: each encounter_table's tables by its id, 1 to 60; write encounter_table.<id>.group.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 1,
+        "maximum": 60
+      },
+      "additionalProperties": {
+        "description": "one encounter_table's tables, by short name; write encounter_table.<id>.group.<id>.<field> = ...",
+        "type": "object",
+        "properties": {
+          "group": {
+            "$ref": "#/definitions/records.encounter_group"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "scope.loot_list": {
+      "description": "loot_list: each loot_list's tables by its id, 1 to 67; write loot_list.<id>.entry.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 1,
+        "maximum": 67
+      },
+      "additionalProperties": {
+        "description": "one loot_list's tables, by short name; write loot_list.<id>.entry.<id>.<field> = ...",
+        "type": "object",
+        "properties": {
+          "entry": {
+            "$ref": "#/definitions/records.loot"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

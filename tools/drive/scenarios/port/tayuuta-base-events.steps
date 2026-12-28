@@ -1,0 +1,237 @@
+# Port only (scenarios/port/): 峰深き瀬にたゆたう唄's base mod in play (docs/adding-a-game.md, M3), every one of its events, its
+# helpers for the store and a shop, and its data kind. Three example mods: example.tayuuta-event-log lists every event of
+# tayuuta-base, and puts three of item 1 and one of item 47 into the store at tayuuta.game.started; example.tayuuta-new-enemy
+# adds unit 137 and item 40 by a data file, and sells the item in the church; example.tayuuta-test-start turns the title's Quit
+# into a play that begins on the first floor. Two of the new enemy are met and beaten, and what one leaves is picked up; the
+# floor is saved at its crystal and loaded from the title; and in the town the item is bought and a night slept. The console
+# makes sure of the enemies, and opens the town and the places there, which the story has not reached.
+# Run on a fresh sandbox:
+#   py -3.11 -X utf8 tools/drive.py --game tayuuta port start --mod oms/examples/mods/example.tayuuta-test-start --mod oms/examples/mods/example.tayuuta-event-log --mod oms/examples/mods/example.tayuuta-new-enemy
+#   py -3.11 -X utf8 tools/drive.py --game tayuuta port run tools/drive/scenarios/port/tayuuta-base-events.steps
+#   py -3.11 -X utf8 tools/drive.py --game tayuuta port stop
+
+rand-seed 13
+wait-state script=OP timeout=90
+wait 1
+click adv.next                             # ends the movie
+wait-state script=TITLE timeout=60
+wait 4                                     # its entries come in
+lua mod=example.tayuuta-event-log local log = table.concat(seen, "; ", 1) assert(log == "tayuuta.data.layered; tayuuta.start.written", log) return log
+lua local t = maid.names.table local s = t("unit_names")[137] .. " " .. t("item_names")[40][1] .. " " .. t("item_prices")[40][3] assert(s == "苔むした鉱泉ねずみ 苔の薬水 200", s) return s
+
+# ---- the test start, and what the story says on the first floor
+move title.quit
+wait 0.5
+click title.quit hold=200
+wait-state script=GAMESTART timeout=60
+wait 3
+move start.game
+wait 0.5
+click start.game hold=200
+wait-state top=SC2000 timeout=60
+wait-state top=FIELD waiting=menu timeout=60 click=adv.next every=2
+wait 1
+lua mod=example.tayuuta-event-log local log = table.concat(seen, "; ", 3) assert(log == "tayuuta.item.added item=1 rank=1 count=3 place=11; tayuuta.game.started difficulty=2 section=0 stored=4; tayuuta.encounters.filled floor=1 table=1; tayuuta.loot.filled list=1; tayuuta.enemy.made combatant=2 unit=181 level=2; tayuuta.floor.entered floor=1 screen_x=3 screen_y=6; tayuuta.time.passed minute=660 in_dungeon=1; tayuuta.scene.chosen moment=3 place=0 section=0 mode=4 leaves=0", log) return log
+# The lists of the floor with the mod's lines in them, what the helper put into the store, and the bag's first thing and count
+lua local t, g = maid.names.table, maid.names.g local s = table.concat({ t("encounter_weights")[11][0], t("encounter_units")[11][0], t("encounter_counts")[11][0], t("encounter_formations")[11], t("loot_weights")[5][0], t("loot_kinds")[5], t("loot_values")[5], t("store_items")[0], t("store_items")[2], t("store_items")[3], t("bag_items")[1], g.bag_count, g.money }, " ") assert(s == "30 137 2 1 10 1 40 1 1 47 501 15 10000", s) return s
+shot tayuuta-events-floor
+
+# ---- the next screen, with the new enemy for sure: the console leaves its group alone in the list
+lua local w = maid.names.table("encounter_weights") for i = 0, 10 do w[i][0], w[i][1] = 0, 0 end maid.names.table("floor_encounter_chances")[1][0] = 100 return w[11][0]
+key up hold=180
+wait 0.6
+key up hold=180
+wait 0.6
+key up hold=180
+wait 0.6
+key right hold=180
+wait 0.6
+key right hold=180
+wait 0.6
+key right hold=180
+wait 0.6
+key right hold=180
+wait 0.6
+key right hold=180
+wait 0.6
+wait-state top=BTL@0x92a waiting=menu timeout=30
+wait 1
+shot tayuuta-events-battle
+lua local t, o = maid.names.table, {} for i = 420, 421 do o[#o+1] = t("combatant_units")[i] .. ":" .. t("combatant_items")[i][0] end local s = table.concat(o, " ") assert(s == "137:40 137:40", s) return s
+move 700 20
+wait 0.3
+move 256 404
+wait 0.3
+click 256 404 hold=120                     # a step towards them
+wait-state top=BTL@0x92a waiting=menu timeout=30
+wait 0.6
+move 700 20
+wait 0.3
+move 352 404
+wait 0.3
+click 352 404 hold=120                     # a step, and they come beside フィーノ
+wait-state top=BTL@0x92a waiting=menu timeout=30
+wait 0.6
+move 700 20
+wait 0.3
+move 352 356
+wait 0.3
+click 352 356 hold=120                     # an attack
+wait-state top=BTL@0x92a waiting=menu timeout=30
+wait 0.6
+move 700 20
+wait 0.3
+move 352 356
+wait 0.3
+click 352 356 hold=120                     # an attack
+wait-state top=BTL@0x92a waiting=menu timeout=30
+wait 0.6
+move 700 20
+wait 0.3
+move 352 356
+wait 0.3
+click 352 356 hold=120                     # an attack
+wait-state top=BTL@0x92a waiting=menu timeout=30
+wait 0.6
+move 700 20
+wait 0.3
+move 352 356
+wait 0.3
+click 352 356 hold=120                     # an attack
+wait-state script=SETTLE waiting=menu timeout=30
+wait 1
+shot tayuuta-events-battle-won
+lua mod=example.tayuuta-event-log local log = table.concat(seen, "; ", 12) assert(log == "tayuuta.battle.began floor=1 member=1 enemies=2; tayuuta.enemy.decided combatant=421 routine=165 action=0 value=0 skill_slot=0; tayuuta.battle.round_done member=1 countdown=0; tayuuta.damage.calculated attacker=1 target=421 skill_slot=0 damage=9 result=2; tayuuta.animation.filled animation=4801; tayuuta.enemy.defeated combatant=421 unit=137 level=1; tayuuta.enemy.defeated combatant=420 unit=137 level=2; tayuuta.battle.done result=1 floor=1", log) return log
+move 400 20
+wait 0.3
+click 400 20 hold=150
+wait-state top=FIELD waiting=menu timeout=30
+wait 1
+key right hold=180
+wait 0.6
+key up hold=180
+wait 0.6
+wait-state script=MES waiting=menu timeout=20   # one of them left the medicine
+shot tayuuta-events-drop
+click 400 20 hold=150
+wait-state top=FIELD waiting=menu timeout=20
+wait 1
+lua local g, t, o = maid.names.g, maid.names.table, {} for i = 1, 100 do if t("bag_items")[i] == 40 then o[#o+1] = t("bag_ranks")[i] .. "/" .. t("bag_uses")[i] end end local s = table.concat(o, " ") .. " " .. g.bag_count assert(s == "2/2 16", s) return s
+lua mod=example.tayuuta-event-log assert(counts["tayuuta.item.added"] == 3, counts["tayuuta.item.added"]) return counts["tayuuta.item.added"]
+
+# ---- the screen after it has a crystal: a save, and its load from the title. The boot's tables and the lists of the floor are
+# written again with the mod's changes in them, and the rest comes from the save
+key right hold=180
+wait 0.6
+key right hold=180
+wait 0.6
+key right hold=180
+wait 0.6
+key right hold=180
+wait 0.6
+key right hold=180
+wait 0.6
+key right hold=180
+wait 0.6
+wait 1.5                                   # the next screen comes in
+key right hold=180
+wait 0.6
+key right hold=180
+wait 0.6
+wait-state script=SC2000 timeout=20
+wait-state script=SAVE timeout=60 click=adv.next every=1.5
+settle timeout=6
+move slot.0
+wait 0.5
+click slot.0 hold=200
+wait-state script=SBUNKI timeout=20
+settle timeout=6
+move save.yes
+wait 0.5
+click save.yes hold=200
+wait-state top=SAVE timeout=30
+wait 1
+settle timeout=10
+rclick 400 20 hold=200
+wait-state top=FIELD waiting=menu timeout=20
+wait 1
+close-request
+wait 1
+answer タイトルに戻る(&T)
+answer OK
+wait-state script=TITLE timeout=90
+wait 4
+move title.load
+wait 0.5
+click title.load hold=200
+wait-state script=SAVE timeout=30
+settle timeout=10
+move slot.0
+wait 0.5
+click slot.0 hold=200
+wait-state script=SBUNKI timeout=20
+settle timeout=10
+move save.yes                              # ロードする
+wait 0.5
+click save.yes hold=200
+wait-state top=FIELD waiting=menu timeout=60
+wait 2
+lua mod=example.tayuuta-event-log local log = table.concat(seen, "; ", 1) assert(log == "tayuuta.data.layered; tayuuta.encounters.filled floor=1 table=1; tayuuta.loot.filled list=1; tayuuta.floor.entered floor=1 screen_x=5 screen_y=6; tayuuta.scene.chosen moment=3 place=0 section=0 mode=4 leaves=0", log) return log
+lua local g, t = maid.names.g, maid.names.table local s = table.concat({ g.screen_x, g.screen_y, g.money, g.bag_count, t("item_names")[40][2], t("unit_names")[137], t("encounter_weights")[0][0], t("encounter_weights")[11][0], t("encounter_units")[11][0], t("loot_values")[5] }, " ") assert(s == "5 6 10000 16 苔の薬水 苔むした鉱泉ねずみ 30 30 137 40", s) return s
+
+# ---- the town: the console takes the party home, and opens the church and the new house by the story flags their scenes ask
+# for; a minute passed on the map has it ask for them
+lua local g, f = maid.names.g, maid.names.table("story_flags") g.system_mode, g.in_dungeon, g.page_left, f[750], f[22], f[908] = 2, 0, 1, 1, 1, 1 return "home"
+wait-state top=ALLMAP waiting=menu timeout=30
+wait 1.5
+shot tayuuta-events-town
+move 357 325
+wait 0.7
+click 357 325 hold=200                     # アークパリス教会堂
+wait-state script=SHOPMAIN waiting=menu timeout=60 click=adv.next every=1.5
+wait 2
+move 95 131
+wait 0.5
+click 95 131 hold=200                      # アイテムを買う
+wait-state top=SHOP01 waiting=menu timeout=20
+wait 2
+lua mod=example.tayuuta-event-log assert(seen[#seen] == "tayuuta.shop.stocked shop=4 count=0", seen[#seen]) return seen[#seen]
+lua local s = table.concat({ maid.names.g.shop_goods_count, maid.names.table("shop_goods")[0], maid.names.table("shop_goods")[2] }, " ") assert(s == "3 401 403", s) return s
+move 225 135
+wait 0.7
+shot tayuuta-events-shop
+click 225 135 hold=200
+wait-state script=BUNKI waiting=menu timeout=20
+wait 0.7
+move 673 293
+wait 0.5
+click 673 293 hold=200                     # 購入
+wait-state top=SHOP01 waiting=menu timeout=20
+wait 1
+lua local s = maid.names.g.money .. " " .. maid.names.g.bag_count assert(s == "9960 17", s) return s
+move 95 383
+wait 0.5
+click 95 383 hold=200                      # 建物を出る
+wait-state top=ALLMAP waiting=menu timeout=60 click=adv.next every=1.5
+wait 1.5
+
+# ---- a night in the new house. Before noon another scene waits there, so an hour passes first
+move 759 104
+wait 0.5
+click 759 104 hold=200                     # 時間送り, 60 minutes
+wait 2
+lua local m = maid.names.g.current_minute assert(m >= 720, m) return m
+move 541 208
+wait 0.7
+click 541 208 hold=200
+wait-state script=SC1270 timeout=20
+wait-state script=SHOPMAIN waiting=menu timeout=60 click=adv.next every=1.5
+wait 2
+move 95 226
+wait 0.5
+click 95 226 hold=200                      # 就寝
+wait-state script=SC1260 timeout=60 click=adv.next every=1.5
+wait-state top=ALLMAP waiting=menu timeout=60 click=adv.next every=1.5
+wait 1.5
+lua mod=example.tayuuta-event-log assert(seen[#seen] == "tayuuta.day.passed money=9960", seen[#seen]) return seen[#seen]
+shot tayuuta-events-next-day

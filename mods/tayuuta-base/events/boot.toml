@@ -1,0 +1,79 @@
+# The boot's data, a play's start and what the story does next (Lua scripting spec §9.2). Hand-written: each event names its
+# point and gives each field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "tayuuta.data.layered"
+point = "tayuuta.boot.data_layered"
+description = """
+At boot, once INIT2 and the 16 table scripts have written the game's tables (items, skills, ailments, units, routines, \
+floors, terrain and object types, the battle animations, the books) and every mod's startup script has run after them. \
+Nothing has used the tables yet. A handler that edits a table changes it until the tables are built again. The tables are \
+not saved: a load builds them again and raises this again while it restores (maid.session.restoring is true), so the \
+handler makes its edit again. The save's own cells are back by then, so a handler that writes one, the money for example, \
+takes the save's value away. The data files of tayuuta.tables write their boot tables here, among this event's handlers in \
+the mods' load order."""
+
+[[event]]
+name = "tayuuta.start.written"
+point = "tayuuta.start.written"
+description = """
+The values a new game starts with are written: the five members (member) with their levels, values, growths and skills, and \
+the time of the first day. Raised before each title, at a boot and each time the title comes back. A load does not raise \
+it: it brings the save's values. The data files of tayuuta.tables write the members here. A member's first things are its \
+unit's items (unit[…].items), which it gets as it joins."""
+
+[[event]]
+name = "tayuuta.game.started"
+point = "tayuuta.game.started"
+description = """
+A play begins, with the difficulty the player chose, and its first scene waits. A load does not raise this. Nobody has \
+joined yet: a member joins in a scene, フィーノ in the first, so the party can carry nothing and the base mod's give_item puts \
+nothing into the bag. What a mod gives at the start goes into the store (store_item), or into the bag at a later event."""
+
+[[event.field]]
+name = "difficulty"
+at = "difficulty"               # 0 VeryEasy to 5 Expert
+type = "int"
+
+[[event.field]]
+name = "section"
+at = "scene_section"            # the first scene's section
+type = "int"
+
+[[event]]
+name = "tayuuta.scene.chosen"
+point = "tayuuta.scene.chosen"
+description = """
+The game has chosen the scene that comes next. section is the section of the story, 0 for none, and mode is 1 when the scene \
+starts now. moment says who asked: 1 the start of a play, 2 the town when the party comes to it, 3 the dungeon, on a screen \
+without enemies, after an event and after a lost battle, so often. At 0 the town asks what waits at each of its places and \
+raises this twelve times in a row, once for each place; nothing starts then. Writing section changes the scene. To start \
+one where the game has none, write section, mode 1 and leaves 1."""
+
+[[event.field]]
+name = "moment"
+at = "scene_moment"
+type = "int"
+
+[[event.field]]
+name = "place"
+at = "town_place"               # 1 to 12; the last one looked at when moment is not 0
+type = "int"
+
+[[event.field]]
+name = "section"
+at = "scene_section"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "mode"
+at = "system_mode"              # 1 the scene, 2 the town, 3 a floor is entered, 4 its field, 5 a battle
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "leaves"
+at = "page_left"                # 1 when the town or the field ends for it
+type = "int"
+access = "rw"

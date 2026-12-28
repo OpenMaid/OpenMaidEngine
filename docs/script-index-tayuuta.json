@@ -790,6 +790,9 @@
         "clip_x": [0, 0, 655],
         "clip_y": [0, 0, 655],
         "motion_animation": [2, 0, 0]
+      },
+      "patch_points": {
+        "tayuuta.animation.filled": "0x2881c"
       }
     },
     "BTANINIT2.BIN": {
@@ -2702,7 +2705,7 @@
         "unit_movements": [0, 0, 1]
       },
       "patch_points": {
-        "tayuuta.encounter.drawn": "0xb44"
+        "tayuuta.screen.entered": "0xb44"
       }
     },
     "ENINIT.BIN": {
@@ -2719,6 +2722,9 @@
         "encounter_units": [0, 1370, 1],
         "encounter_weights": [0, 909, 1],
         "floor_encounter_tables": [0, 0, 60]
+      },
+      "patch_points": {
+        "tayuuta.encounters.filled": "0x5689"
       }
     },
     "FIELD.BIN": {
@@ -3080,7 +3086,6 @@
       },
       "unnamed": [2, 1, 1],
       "patch_points": {
-        "tayuuta.floor.after_loader": "0x278",
         "tayuuta.floor.entered": "0xed3"
       },
       "waits": {
@@ -42472,7 +42477,7 @@
         "unit_thefts": [0, 0, 1]
       },
       "patch_points": {
-        "tayuuta.enemy.after_build": "0x97c"
+        "tayuuta.enemy.made": "0x97c"
       }
     },
     "SETEXTRA.BIN": {
@@ -47705,7 +47710,10 @@
         "loot_values": [0, 783, 1],
         "loot_weights": [0, 1079, 1]
       },
-      "unnamed": [0, 769, 2]
+      "unnamed": [0, 769, 2],
+      "patch_points": {
+        "tayuuta.loot.filled": "0x48b7"
+      }
     },
     "UNITECH.BIN": {
       "id": 37,

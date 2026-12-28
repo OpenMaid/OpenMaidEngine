@@ -834,6 +834,7 @@ field unit.armor_kind
 field unit.attack_bases
 field unit.attack_growths
 field unit.back_defense
+field unit.book_order
 field unit.class_name
 field unit.defense_bases
 field unit.defense_growths

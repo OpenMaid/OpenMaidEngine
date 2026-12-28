@@ -1,0 +1,13 @@
+oms 1
+// 峰深き瀬にたゆたう唄's title ends with Quit (TITLE@0x2e0). Here Quit opens the page of settings instead, as Start does, and
+// says so in system_mode: 3 is what a floor is entered with, and 0 stands in it at the title. A right click on that page goes
+// back to the title, which clears every cell, so Start is as ever after it.
+patch "TITLE.BIN" fingerprint "sha256:67dddf49baf2c79d7299112ec5d182e9eeb92e7aa687417cd8498e9e95640127"
+use tayuuta.globals
+use tayuuta.scripts
+
+replace site 0x2ef through 0x2f2 {      // a second's pause and the exit request
+    system_mode = 0x3
+    run GAMESTART
+    L[0x20] = 0x3                       // the title is over
+}

@@ -1,0 +1,37 @@
+# 峰深き瀬にたゆたう唄's first floor, by oms/examples/mods/example.tayuuta-test-start: the title's Quit opens the page of
+# settings, and a play started from it begins on the first floor, without the prologue, with the whole party. Native AGE takes
+# the exported files in a scratch copy of its own:
+#   Ome.Cli omp export --game tayuuta --output-dir build/games/tayuuta/export-test-start --mod oms/examples/mods/example.tayuuta-test-start
+#   py -3.11 -X utf8 tools/native_scratch.py --game tayuuta --name teststart --replace (--overlay FILE for each file exported)
+#   py -3.11 -X utf8 tools/drive.py --game tayuuta native start --exe build/games/tayuuta/native-scratch-teststart/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game tayuuta port start --mod oms/examples/mods/example.tayuuta-test-start
+#   py -3.11 -X utf8 tools/drive.py --game tayuuta <target> run tools/drive/scenarios/tayuuta-test-start.steps
+# Both targets pass, and the shots are the same to the pixel but for the first: the page of settings has a background that
+# moves all the time (2026-12-27).
+
+rand-seed 13
+wait-state script=OP timeout=90
+wait 1
+click adv.next                             # ends the movie
+wait-state script=TITLE timeout=60
+wait 4                                     # its entries come in
+move title.quit
+wait 0.5
+click title.quit hold=200
+wait-state script=GAMESTART timeout=60
+wait 3
+shot tayuuta-test-start-settings
+move start.game
+wait 0.5
+click start.game hold=200
+wait-state top=SC2000 timeout=60           # what the story says on the first floor
+move 400 20
+wait 3
+shot tayuuta-test-start-event
+wait-state top=FIELD timeout=60 click=adv.next every=2
+move 400 20
+wait 2
+shot tayuuta-test-start-floor
+key up hold=180                            # a step away from the door
+wait 1.5
+shot tayuuta-test-start-step

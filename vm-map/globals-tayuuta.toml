@@ -5589,6 +5589,7 @@ usage = "EBINIT's units keyed by id: 1 to 5 the members, the others enemies. Bas
 
 [table.fields]
 name = "unit_names"
+book_order = "unit_book_orders"
 class_name = "unit_class_names"
 texts = "unit_texts"
 picture = "unit_pictures"
@@ -5789,6 +5790,7 @@ small_row = "gallery_small_rows"
 name = "member"
 records = 6
 built_by = "new_game"
+saved = "as_built"
 usage = "CHINIT: the members when a play begins, 1 to 5. The play changes these cells, and a save keeps them."
 
 [table.fields]
@@ -5878,7 +5880,7 @@ theft = { table = "item", zero = true }
 name = "encounter_group"
 records = 12
 built_by = "encounter"
-usage = "The groups of enemies the floor draws from, which ENINIT fills by floor_encounter_tables, 1 to 60."
+usage = "The groups of enemies the floor draws from, which ENINIT fills by floor_encounter_tables, 1 to 60. The first weight is the chance to be drawn, beside the other groups; the second is added to it every ten minutes after eight hours in the dungeon."
 
 [table.fields]
 weights = "encounter_weights"

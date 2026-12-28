@@ -1739,6 +1739,8 @@ Each says at its top how the exported mod gets into a native scratch copy. Both 
 but for the mark that turns at the window's lower right (2026-12-26 and 27).
 `reiki-test-start.steps` plays `example.reiki-test-start` the same way: the page of settings, 冥色の隷姫's first map and its 軍事
 page, the first two the same to the pixel on both targets and the third but for two arrows that pulse (2026-12-27).
+`tayuuta-test-start.steps` plays `example.tayuuta-test-start`: 峰深き瀬にたゆたう唄's page of settings, its first floor and a step
+on it, the same to the pixel on both targets but for the settings page's background, which moves (2026-12-27).
 `maidinbunny-prologue-line.steps` does the same for めいどいんばに～'s prologue, S_001, with
 `oms/examples/mods/example.maidinbunny-prologue-line`, and both pages are the same on both targets in every pixel.
 `maidinbunny-signpost.steps` loads a save made in the first room, walks up to the post of `example.maidinbunny-signpost` and reads
@@ -1980,6 +1982,9 @@ the example's new card and the world map (about four and a half minutes); `kuute
 that map and what a Lua mod gives its ships (both 2026-12-27). `reiki-base-events.steps` does it for 冥色の隷姫's four and every
 event of `reiki-base`: a test start on the map, more of the example's new unit raised, a battle that takes a country's last
 base, the shop, a save and its load, and the end of the week (about two and a half minutes, 2026-12-27).
+`tayuuta-base-events.steps` does it for 峰深き瀬にたゆたう唄's three and every event of `tayuuta-base`: a test start on the first
+floor, a battle with the example's new enemy, a save at a crystal and its load, and in the town a purchase and a night (about
+three minutes, 2026-12-27).
 `maidinbunny-base-events.steps` checks every event of
 `maidinbunny-base` the same way, from a new game (its opening at eight times the speed, about two minutes) to the load of the
 save it makes in the first room (2026-12-26). `fuukan-base-events-play.steps`,

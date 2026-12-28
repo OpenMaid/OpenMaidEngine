@@ -959,11 +959,12 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 8 is done (2026-12-27):** a fixed floor and one made at random, two battles, the pages of the field, the shops, the
     status page and a save in the dungeon run on both as the original has them (`engine-re.md`, "The dungeon, battles and the
     shops against the original"). No fault of the port came up.
-  - **Step 10 is at M1 (2026-12-27):** every script rebuilds from Open Maid Script at the three levels, `tayuuta-base` carries
-    the toolchain (`oms/adv.oms`) and 18 patch points in both revisions of the scripts update 1.01 changed, and two examples
-    play on both targets. The guide is `modding/games/tayuuta.md`. A language package showed a fault of the port, which is
-    fixed: a narrowed glyph on a text surface left a black column beside it.
-  - **Next:** M3, the base mod's events, helpers and data files.
+  - **Step 10 is done (2026-12-27), M3:** every script rebuilds from Open Maid Script at the three levels, and `tayuuta-base`
+    carries the toolchain, twenty events with their patch points in both revisions of the scripts update 1.01 changed, five
+    helpers and the data kind `tayuuta.tables`. Five examples play in the port, three of them on both targets. The guide is
+    `modding/games/tayuuta.md`. A language package showed a fault of the port, which is fixed: a narrowed glyph on a text
+    surface left a black column beside it.
+  - **Next:** step 11, the closeout, and then the play to the ending (P4), which is the user's.
 - **Onboard 冥色の隷姫 (reiki, AGE 3.30D, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "Let's take on reiki
   next". The fifth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until the user says
   so. It stands at **P3** and **M3** since 2026-12-27.
