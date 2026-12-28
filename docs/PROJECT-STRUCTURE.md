@@ -98,8 +98,9 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                         めいどいんばに～").
 │   │                                         `Sys3ini.bin`, `DA.ALF`, five loose .BIN scripts, its engine as `MAIN.EXE`
 │   │                                         (not packed), and an image of its CD (`M_BUNNY.ccd`, `.img`, `.sub`).
-│   ├── bg1/                                  戦女神 (1999), which is not an AGE game, so OME does not take it on (looked at
-│   │                                         2026-12-27). The game is `main.exe`, a Delphi program with its own
+│   ├── bg1/                                  戦女神 (1999), which is not an AGE game, so OME cannot run it (looked at
+│   │                                         2026-12-27; a port of it and pg1 is a backlog idea, "Games written
+│   │                                         in Open Maid Script"). The game is `main.exe`, a Delphi program with its own
 │   │                                         files (`.bmx`, `.adx`, `.map`, `.dic`, `.dxg`). Only its opening runs on
 │   │                                         ARC Software Laboratory's System2, the engine before System3 (SYS3):
 │   │                                         `Opening.exe` with `SYS2INI.BIN` (13 names of music files, no catalog) and

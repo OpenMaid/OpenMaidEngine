@@ -927,6 +927,43 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     pairs (the window procedure, the main tick, import call sites) would reach them.
 
   Done when each is fixed or dropped with a reason, and `adding-a-game.md` describes no workaround.
+- **Games written in Open Maid Script: a sample game, then 戦女神 (bg1) and 幻燐の姫将軍 (pg1) (the user, 2026-12-27; after
+  1.0).** bg1 and pg1 are no AGE games (`PROJECT-STRUCTURE.md`), so OME can only have them as ports: their systems
+  rewritten in OMS, and their scenes, text, pictures and sound converted from the player's own copy on the player's machine.
+  - **Why.** They round out Eushully's catalog on OME. The PG1 remake stays out, since it is a Unity game. And bg1 would show
+    that a whole game can be written in OMS, and how readable and usable OMS is where the code is ours and not decompiled.
+    That OMS can express a game's scripts is shown already: every script of the supported games rebuilds from it.
+  - **Why it waits.** It could sidetrack from the current goals, the rest of the AGE catalog first. If that is done early, the
+    user may start these on a branch of their own.
+  - **First, a sample game** of our own: one room, one conversation, one fight. It is the pilot, to see what hurts at once and
+    queue those changes before bg1. It holds nobody else's content, so it can ship as OMS's sample project and run in CI, which
+    has no game to run today. Expected to hurt:
+    - a script's own globals need a cell picked by hand ("Mod-owned globals", under Mod loader and modding);
+    - no call returns a value, `&&` and `||` evaluate both sides, and record tables are declared in the registry's TOML;
+    - a mod joins an installed AGE game, so a game with none under it needs a catalog and a profile of its own.
+  - **Then bg1.** The program is Delphi: 132,884 bytes of the game's own code, with the names of its 218 published routines, and
+    138 `.adx` scene files with a small command set. Write its systems from notes on how the game behaves, not from its machine
+    code line by line, and in OMS without Lua, or it shows little. The scene files' coding is not worked out, and `games/bg1`
+    has no image of its disc, which holds the music. The first piece is one map with one scene.
+  - **Then pg1.** Nearly all of it is scripts of another engine: 2,560 sections, 9.4 MB, of which 7.0 MB are battle animations.
+    So it wants a translator of those scripts to OMS that runs on the player's machine. Its size is unknown until the
+    instruction set is decoded.
+  - **The conversion** is close to "Asset recipes in a release" (under Mod loader and modding), with a source that is no AGE
+    game. The readers of these games' formats belong to the ports' tool, not to the engine.
+  - **To decide: which generation and build a port is written for.** No script of theirs was ever AGE's, so none is given. The
+    leaning, not a decision, is SYS4 and 4.24J or 4.33G:
+    - these two are the best understood builds, with the driver, the guides and the most examples;
+    - being closest in time gives SYS3 no advantage. Only 0.87D plays the tracks of a disc, and it takes no append catalog; for
+      every other build the conversion makes files of the tracks;
+    - bg1 asks for little: its full pictures are 640x480 in 256 colours, and 640x480 is AGE's default screen;
+    - SYS5 is not looked at yet.
+
+    A second choice goes with it: keep to what that AGE can run (`native`), so that an original `AGE.EXE` can check the port, or
+    use what only OME has (`extended`, whose compile mode is not built). The sample game can settle both. If it keeps the calls
+    that depend on a build in one module, changing the build later costs little.
+
+  Done when the sample game ships and runs in CI, and bg1 and pg1 are each playable from the player's own copy or dropped with a
+  reason. The first step is a design spec for games without an AGE install.
 - **Onboard 峰深き瀬にたゆたう唄 (tayuuta, AGE 3.32I, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "let's get
   started on tayuuta". The sixth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until
   the user says so. It stands at **P3** and **M3** since 2026-12-27.
