@@ -1,0 +1,10 @@
+oms 1
+// 蒼海の皇女たち's title builds a debug menu (デバッグメニュー) right after its Quit ends the game (throw-exit-request at 0x300), so no
+// run reaches it. Deleting that instruction makes Quit open the menu instead.
+// Its entries: 見回り／艦内 and 見回り／官舎 begin a patrol on board and in the quarters; 戦闘 begins battle 110; ＡＤＶデバッグ and
+// ＡＤＶデバッグ（ＰＧ用） play the developers' two test scenes; ベンチマーク measures the drawing speed; キャンセル goes back.
+// ＡＤＶパート and ＡＤＶパート（回想登録） ask for a scene by its file with a window that only the developers' own build has.
+patch "TITLE.BIN" fingerprint "sha256:8bd0bc8e12832c8338883aeefef82694a70c12e0ef08cc2704225f0b18190875"
+
+replace site 0x300 {
+}

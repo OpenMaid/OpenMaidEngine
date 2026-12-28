@@ -1,0 +1,21 @@
+# 蒼海の皇女たち's first pages with oms/examples/mods/example.soukai-prologue-line: the title, Game Start and SC0100's first page,
+# which is the mod's. Native AGE takes the exported patch in a scratch copy of its own:
+#   Ome.Cli omp export --game soukai --output-dir build/games/soukai/export-prologue-line --mod oms/examples/mods/example.soukai-prologue-line
+#   py -3.11 -X utf8 tools/native_scratch.py --game soukai --name prologue-line --replace --overlay build/games/soukai/export-prologue-line/SC0100.BIN
+#   py -3.11 -X utf8 tools/drive.py --game soukai native start --exe build/games/soukai/native-scratch-prologue-line/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game soukai port start --mod oms/examples/mods/example.soukai-prologue-line
+#   py -3.11 -X utf8 tools/drive.py --game soukai <target> run tools/drive/scenarios/soukai-prologue-line.steps
+# Both targets show the mod's page and then the game's first, and their shots are the same to the pixel but for the wait mark that
+# turns at the window's right (2026-12-28).
+
+rand-seed 13
+wait-state script=TITLE timeout=40
+settle timeout=10
+click title.start
+wait-state top=SC0100@0xd6d timeout=30   # the mod's page
+settle timeout=15
+shot soukai-prologue-line-page1
+advance
+wait-state top=SC0100@0xe07 timeout=10   # the game's first page (0xde4 unpatched)
+settle timeout=15
+shot soukai-prologue-line-page2

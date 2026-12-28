@@ -29,6 +29,13 @@ point = "adv.next"        # where `advance` clicks: the middle of the canvas
 "slot.1" = [270, 90]             # No.01 (SAVE01.DAT)
 "slot.2" = [270, 185]            # No.02
 "confirm.yes" = [380, 299]       # はい
+# The developers' menu, which example.soukai-debug-menu opens from the title's Quit (BUNKI.BIN).
+"debug.patrol" = [330, 398]      # 見回り／艦内
+"debug.battle" = [330, 474]      # 戦闘
+# The commands of a battle (BBUNKI.BIN), a button every 85 pixels, and two places of the map on board (MAP.BIN).
+"command.surface" = [105, 505]   # 浮上
+"command.dive" = [190, 505]      # 潜航
+"map.leave" = [715, 390]         # 見回りをしない, which ends the patrol
 
 # Settings written into a sandbox profile's SYS4REG.INI before every sandboxed launch (as for the other games).
 [sandbox]

@@ -1,0 +1,168 @@
+# A battle, from its first step to what each scene of it changes (Lua scripting spec §9.2). Hand-written: each event names its point and gives
+# each field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "soukai.battle.step_begun"
+point = "soukai.battle.step_begun"
+description = """
+A step of a battle begins: the game is about to ask whether the battle is over, what the turn and the enemy do, and what the command \
+does. It comes after the scene that began the battle and after every scene of it. Writing a field changes what the branches see. The \
+other numbers a battle keeps are in battle_situation and battle_flags."""
+
+[[event.field]]
+name = "battle"
+at = "battle"
+type = "int"
+
+[[event.field]]
+name = "turn"
+at = "battle_turn"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "success"
+at = "battle_success"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "alert"
+at = "battle_alert"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "depth"
+at = "ship_depth"               # 50 metres each
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "range"
+at = "enemy_range"              # 500 metres each
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "damage"
+at = "ship_damage"              # 5 is the end
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "command"
+at = "command_chosen"           # from the last battle.command_given
+type = "int"
+access = "rw"
+
+[[event]]
+name = "soukai.battle.branch_chosen"
+point = "soukai.battle.branch_chosen"
+description = """
+The game has judged one step of a battle: 10 whether it is over, 11 the turn, 12 the enemy, 0 to 8 the command. mode is 1 when a \
+branch fitted, and scene is what it shows; mode is still 4 when none did. The branch's effects are in effect_changes and the other \
+effect_ cells, where a handler can change them before they are applied. For another scene call the base mod's play_scene. windows is 1 \
+when the game only asked in which time each command counts (command_windows), which it does ten times before every command: leave \
+the rest alone then."""
+
+[[event.field]]
+name = "battle"
+at = "battle"
+type = "int"
+
+[[event.field]]
+name = "step"
+at = "battle_step"
+type = "int"
+
+[[event.field]]
+name = "mode"
+at = "system_mode"
+type = "int"
+
+[[event.field]]
+name = "scene"
+at = "scene_id"
+type = "int"
+
+[[event.field]]
+name = "windows"
+at = "command_windows_asked"
+type = "int"
+
+[[event]]
+name = "soukai.battle.effects_applied"
+point = "soukai.battle.effects_applied"
+description = """
+What a branch of a battle changes is in place, and its scene comes next. The six numbers are the new ones, and writing one changes it."""
+
+[[event.field]]
+name = "battle"
+at = "battle"
+type = "int"
+
+[[event.field]]
+name = "scene"
+at = "scene_id"
+type = "int"
+
+[[event.field]]
+name = "turn"
+at = "battle_turn"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "success"
+at = "battle_success"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "alert"
+at = "battle_alert"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "depth"
+at = "ship_depth"               # 50 metres each
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "range"
+at = "enemy_range"              # 500 metres each
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "damage"
+at = "ship_damage"              # 5 is the end
+type = "int"
+access = "rw"
+
+[[event]]
+name = "soukai.battle.command_given"
+point = "soukai.battle.command_given"
+description = """
+The player was asked for a command: 1 surface, 2 dive, 3 lie still, 4 move, 5 back, 6 torpedo, 7 gun, 8 radio, 0 none. elapsed is how many \
+milliseconds it took, by which the game picks the branch. Writing either changes what the ship does."""
+
+[[event.field]]
+name = "battle"
+at = "battle"
+type = "int"
+
+[[event.field]]
+name = "command"
+at = "command_chosen"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "elapsed"
+at = "command_elapsed"
+type = "int"
+access = "rw"

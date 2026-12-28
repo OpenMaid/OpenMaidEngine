@@ -1,0 +1,8 @@
+# Applied at soukai.data.layered, at each start and each load. The game does not save the names, so the edit lasts while the mod is
+# enabled, in a new game and in a loaded one. The comments give the game's own values.
+
+[speaker.6]                             # the first page's
+name = "[MOD] サフィーヌ"                # サフィーヌ
+
+[scene.101]
+place = "[MOD] Somewhere"               # 艦長室

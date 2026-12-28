@@ -1,0 +1,67 @@
+oms 1
+// A scene from the mod's own append catalog, in the form of the game's scenes: the header, the place a load goes on from, the
+// pages, and an exit that goes back to SYSTEM4, which clears the screen and looks for the next scene.
+script "SCENE"
+use soukai.globals
+use soukai.adv
+
+    atomic {
+        script_entry()
+        set_surface_persistence_flags(0x4, 0x1)
+        set_surface_persistence_flags(0x5, 0x1)
+        set_surface_persistence_flags(0x6, 0x1)
+        set_surface_persistence_flags(0x7, 0x1)
+        set_surface_persistence_flags(0x8, 0x1)
+        set_surface_persistence_flags(0x9, 0x1)
+        set_surface_persistence_flags(0xa, 0x1)
+        set_surface_persistence_flags(0xb, 0x1)
+        set_surface_persistence_flags(0x2b, 0x1)
+        set_surface_persistence_flags(0x2c, 0x1)
+        set_surface_persistence_flags(0x2d, 0x1)
+        set_surface_persistence_flags(0x2e, 0x1)
+        set_surface_persistence_flags(0x2f, 0x1)
+        set_surface_persistence_flags(0x30, 0x1)
+        set_surface_persistence_flags(0x31, 0x1)
+        set_surface_persistence_flags(0x32, 0x1)
+        set_surface_persistence_flags(0x33, 0x1)
+        set_surface_persistence_flags(0x34, 0x1)
+        set_surface_persistence_flags(0x35, 0x1)
+        set_surface_persistence_flags(0x36, 0x1)
+        set_surface_persistence_flags(0x37, 0x1)
+        set_surface_persistence_flags(0x38, 0x1)
+        set_surface_persistence_flags(0x39, 0x1)
+        set_surface_persistence_flags(0x3a, 0x1)
+        set_surface_persistence_flags(0x3b, 0x1)
+        coroutine_save_yield_handlers(adv_hide_window_handler, adv_show_window_handler)
+        register_adv_hotspots()
+        mark_save_resume_frame()
+        set_adv_text_layout_origin(0x1, 0x0, window_y)
+    }
+    goto start
+start:
+    continue_save_load_stack_restore()
+    pages()
+    exit
+
+sub pages {
+    story_flags[0x384] = 0x1                    // shown: SCJUMP does not find it again (patches/story.oms)
+    chapter_part = set_string("[MOD]")          // a save's title
+    chapter_title = set_string("A scene of its own")
+
+    begin_page_change()
+    change_picture(0x0, 0x561, 0x0, 0x5dc)      // a background of SC0200's
+    present_page()
+    show_window()
+    show_place()
+    "[OMS] This scene is in the mod's own catalog, and the story runs it before its first one."
+    hide_place()
+
+    // A speaker of the mod's own, by its number.
+    "「[OMS] AUTO gave me a name.」" (speaker: 0xc8)
+    hide_window()
+    begin_page_change()
+    cover_screen(0x3e8)
+    present_page()
+    sleep(0x3e8)
+    return
+}

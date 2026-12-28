@@ -936,9 +936,18 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 9 is done (2026-12-28).** `soukai-data-tables.md` holds the four tables, the story, the patrols and the battles,
     `globals-soukai.toml` 180 names and three record tables. It has no entity declarations: the game has no records for
     the site's database, only scenes and names.
-  - **Next: step 10**, the script toolchain (M1) and the base mod (M3).
+  - **Step 10 is done, and it stands at M3 (2026-12-28).** `mods/soukai-base/` has the toolchain, eleven events at twelve
+    patch points, three helpers and the kind `soukai.tables`; the guide is `modding/games/soukai.md`. All 174 scripts rebuild
+    from Open Maid Script. Five examples: the prologue line, the new scene and the debug menu played on both targets, and
+    the event log and the data file in the port.
+  - **Open: the startup scripts' role, once SYS3 is merged.** 4.14A's scripts never run op `0x143`, so a mod's startup script runs
+    only through a fragment of the mod's own at `soukai.boot.data_layered`. `feature/sys3` has a patch point role for this
+    (`role = "startup-scripts"`), with which the link adds the call itself. Done when that point has the role, and
+    `example.soukai-new-scene` and the guide drop the fragment (with both, AUTO would run twice).
   - **Open: P4**, the play to the endings on both targets. Compared so far: some fifty pages of `SC0100`, its screens
-    and a save. Not yet: a battle (`BTL`), the map (`MAP`), `PATROL`, the opening movie, op `0x245`'s seek on native.
+    and a save. And, through
+    the debug menu, the map on board and battle 110 to its first command. Not yet: a battle played through, a patrol's visits,
+    the opening movie, op `0x245`'s seek on native.
 
   Done when it stands at P3 and M3, as the other games do.
 - **Onboard 天結いラビリンスマイスター (labyrinth, AGE 4.85Q, catalog `S4IC485`, scripts `SYS4485`).** The user, 2026-12-01:

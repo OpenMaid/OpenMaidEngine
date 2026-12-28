@@ -161,11 +161,12 @@ public sealed class GameProfileSelectionTests
         Assert.Equal(Ome.Engine.Vm.EngineBuilds.Age424J.Rules.Text, build.Rules.Text);
     }
 
-    /// <summary>蒼海の皇女たち is at P3 (docs/adding-a-game.md): the engine names its install, reads all of it, has a
+    /// <summary>蒼海の皇女たち is at P3 and M3 (docs/adding-a-game.md): the engine names its install, reads all of it, has a
     /// handler for every opcode its scripts use, boots it by its own route to SC0100's first page, and saves as native
-    /// does. Its build is declared from 4.15D. One of its scripts carries the next revision.</summary>
+    /// does. At M3 its scripts rebuild from Open Maid Script, and its base mod raises its events and takes data files. Its
+    /// build is declared from 4.15D. One of its scripts carries the next revision.</summary>
     [Fact]
-    public void SoukaiIsBeingAddedFromZerosBuild()
+    public void SoukaiIsAddedFromZerosBuild()
     {
         GameProfileManifest soukai = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("soukai"));
 
@@ -173,7 +174,7 @@ public sealed class GameProfileSelectionTests
                      (soukai.SysFrontendId, soukai.EngineBuildId, soukai.EngineAbiId, soukai.NaturalBootScript));
         Assert.Equal(["SYS4413", "SYS4414"], soukai.ScriptRevisions);
         Assert.True(soukai.Matches(new GameCatalogIdentity("S4IC413", "蒼海の皇女たち")));
-        Assert.Equal(("P3", "none"), (soukai.Support.PlayId, soukai.Support.ModdingId));
+        Assert.Equal(("P3", "M3"), (soukai.Support.PlayId, soukai.Support.ModdingId));
         Assert.True(soukai.Support.IsPlayable);
         // Each target loads the other's saves (tools/drive/scenarios/soukai-save-load.steps).
         Assert.True(soukai.PersistenceWritesEnabled);
@@ -182,7 +183,8 @@ public sealed class GameProfileSelectionTests
         Assert.Equal([6316, 1, 211, 1, 1, 1], soukai.Persistence.BankDimensions.ToArray());
         Assert.Null(soukai.DirectSceneDiagnostics);
         Assert.Null(soukai.DebugSceneLaunch);
-        Assert.Null(soukai.Launcher);
+        Assert.Equal("https://www.eukleia.co.jp/eushully/itm/andv003.png", soukai.Launcher!.Cover!.Url.ToString());
+        Assert.Null(soukai.Launcher.Banner);
         Ome.Engine.Vm.EngineBuild build = Ome.Engine.Vm.EngineBuilds.ForProfile(soukai);
         Assert.Equal(("4.14A", "SYS4413"), (build.Id, build.AbiId));
         Assert.Same(Ome.Engine.Vm.EngineBuilds.Age414A, build);

@@ -1,0 +1,17 @@
+oms 1
+// The mod's startup script. INIT2 runs it at every start of the game and at every load (patches/boot.oms), since the tables are in
+// no save.
+script "AUTO"
+use soukai.globals
+
+    // Scene 900: the game's own numbers end at 813 before those of the battles.
+    scene[0x384].script = asset "SCENE"
+    scene[0x384].place = set_string("[MOD] A quay")
+    scene[0x384].date = set_string("[MOD] The day before")
+    scene[0x384].time = set_string("22:00")
+
+    // Speaker 200 has no name of the game's. character 1 is the captain's voice group, which no setting mutes.
+    speaker[0xc8].name = set_string("[MOD] Sailor")
+    speaker[0xc8].full_name = set_string("[MOD] Sailor")
+    speaker[0xc8].character = 0x1
+    exit

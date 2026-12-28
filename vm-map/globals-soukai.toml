@@ -1199,10 +1199,10 @@ confidence = "high"
 
 [[global]]
 address = "0x18f2"
-name = "wait_input_asked"
+name = "picture_shift_reset_asked"
 category = "ui-toggle"
 type = "int"
-usage = "A switch of the page's waiting that each scene clears. Set by SC0000@0x1556, SC0100@0x3b7c1, SC0110@0x30ef3, SC0120@0x1b659 and 132 more scripts; read by SC0000@0x154f, SC0100@0x3b7ba, SC0110@0x30eec, SC0120@0x1b652 and 132 more scripts."
+usage = "1 when the next page is to put the whole picture back in its place, after a shake or a shift. Set by SC0000@0x1556, SC0100@0x3b7c1, SC0110@0x30ef3, SC0120@0x1b659 and 132 more scripts; read by SC0000@0x154f, SC0100@0x3b7ba, SC0110@0x30eec, SC0120@0x1b652 and 132 more scripts."
 source = "investigation"
 confidence = "low"
 

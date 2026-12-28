@@ -916,6 +916,84 @@ public class NaturalBootIntegrationTests
         }
     }
 
+    /// <summary>蒼海の皇女たち's example of that name linked, and what native would load written into a new folder: the
+    /// patched scripts and the mod's append catalog.</summary>
+    private static string LinkedSoukaiExample(string name)
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("soukai");
+        string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
+        Assert.True(File.Exists(sys4Ini), $"soukai install not found at {gameRoot}");
+        GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find("soukai")!;
+        OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall("soukai", sys4Ini, catalog,
+            store, table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
+            Ome.Mods.Linking.GameToolchain.Shipped("soukai"));
+        using var mod = Ome.Mods.Packages.ModPackage.Open(Path.Combine(Paths.Repo, "oms", "examples", "mods", name));
+        var link = Ome.Mods.Linking.ModLinker.Link(linkBase, [mod], []);
+        Assert.True(link.Succeeded, link.Report.Render());
+
+        string layer = Path.Combine(Path.GetTempPath(), "ome-soukai-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(layer);
+        foreach (var (script, linked) in link.Scripts) File.WriteAllBytes(Path.Combine(layer, script), linked.Bytes);
+        foreach (Ome.Mods.Linking.LinkedCatalog linked in link.Catalogs)
+        {
+            var (aai, alf) = linked.Write(linkBase.AppendMagic, linkBase.CatalogTitle);
+            File.WriteAllBytes(Path.Combine(layer, linked.CatalogFile), aai);
+            File.WriteAllBytes(Path.Combine(layer, linked.ArchiveFile), alf);
+        }
+        return layer;
+    }
+
+    /// <summary>M1's sample package for 蒼海の皇女たち, as 戦女神ZERO's.</summary>
+    [Fact]
+    [Trait("Profile", "soukai")]
+    public void SoukaiPrologueFragmentIsTheFirstAdvPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("soukai");
+        string layer = LinkedSoukaiExample("example.soukai-prologue-line");
+        try
+        {
+            Assert.Equal(["SC0100.BIN"], Directory.EnumerateFiles(layer).Select(Path.GetFileName));
+            var (reachedAdv, _) = RunNewGameToFirstAdvPage("soukai", gameRoot, [layer, gameRoot], 410, 314,
+                                                          firstScene: "SC0100.BIN", movePointerOnto: true, pollSleep: 3);
+            Assert.Equal("SC0100.BIN", reachedAdv.ScriptName);
+            Assert.Equal("[OMS] A mod put this page before the first one.", reachedAdv.Text);
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
+    /// <summary>A scene of a mod's own in 蒼海の皇女たち (docs/modding/games/soukai.md, "A scene of its own"). The install has no
+    /// append catalogs and runs no op 0x143, so the mod's is the first, and its own fragment in INIT2 runs its startup
+    /// script. SCJUMP's end then has the story begin with the mod's scene.</summary>
+    [Fact]
+    [Trait("Profile", "soukai")]
+    public void SoukaiNewSceneModPlaysItsSceneBeforeTheStorysFirst()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("soukai");
+        string layer = LinkedSoukaiExample("example.soukai-new-scene");
+        try
+        {
+            Assert.Equal(["APPEND01.AAI", "APPEND01.ALF", "INIT2.BIN", "SCJUMP.BIN"],
+                         Directory.EnumerateFiles(layer).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+            var (reachedAdv, entered) = RunNewGameToFirstAdvPage("soukai", gameRoot, [layer, gameRoot], 410, 314,
+                                                                firstScene: "$1$SCENE.BIN", movePointerOnto: true,
+                                                                pollSleep: 3, appendRoot: layer);
+            Assert.Equal("$1$SCENE.BIN", reachedAdv.ScriptName);
+            Assert.Equal("[OMS] This scene is in the mod's own catalog, and the story runs it before its first one.", reachedAdv.Text);
+            Assert.Contains("$1$AUTO.BIN", entered);
+            Assert.DoesNotContain("SC0100.BIN", entered);
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
     /// <summary>M1's sample package (docs/adding-a-game.md, section 1): the example fragment links against
     /// 戦女神VERITA's opening scene through the game's ADV module, and its line is the first ADV page of a natural new
     /// game.</summary>
@@ -1089,14 +1167,15 @@ public class NaturalBootIntegrationTests
         string profileId, string gameRoot, string[] looseRoots, int titlePointerX, int titlePointerY,
         (int X, int Y)? gameStartPointer = null, long maxSteps = 5_000_000, string firstScene = "SC0000.BIN",
         int firstSceneEntry = 1, bool movePointerOnto = false, (int X, int Y)[]? gameStartPointers = null,
-        long pollSleep = 1)
+        long pollSleep = 1, string? appendRoot = null)
     {
         string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
         Assert.True(File.Exists(sys4Ini), $"{profileId} install not found at {gameRoot}");
 
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find(profileId)!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini);
+        // A mod's append catalog, where the caller has written one.
+        Sys4AssetCatalog catalog = appendRoot is null ? Sys4AssetCatalog.Load(sys4Ini) : Sys4AssetCatalog.Load(sys4Ini, [appendRoot]);
         var scripts = new Sys4ScriptProvider(
             table, catalog, new Sys4AssetStore(catalog, gameRoot, looseRoots));
         EngineBuild build = EngineBuilds.ForProfile(profile);

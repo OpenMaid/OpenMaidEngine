@@ -1800,6 +1800,8 @@ public sealed class ModLuaLinkTests : IDisposable
         new("verita", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4424"), EngineBuilds.Age424N);
     private static readonly InstalledGame Zero =
         new("bg0", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4415"), EngineBuilds.Age415D);
+    private static readonly InstalledGame Soukai =
+        new("soukai", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4413"), EngineBuilds.Age414A);
     private static readonly InstalledGame Koukaku =
         new("koukaku", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4443"), EngineBuilds.Age443B);
 
@@ -1822,13 +1824,13 @@ public sealed class ModLuaLinkTests : IDisposable
 
     /// <summary>A mod of the game's that subscribes to <paramref name="events"/> with <paramref name="body"/> as the
     /// handler, which has the base mod as <c>game</c>, and the shipped packages it requires.</summary>
-    private IReadOnlyList<ModPackage> Subscriber(InstalledGame game, string[] events, string body)
+    private IReadOnlyList<ModPackage> Subscriber(InstalledGame game, string[] events, string body, string? writes = null)
     {
         string hooks = $"[[requires]]\nid = \"{game.Id}-base\"\nversion = \">=1.0, <2\"\n"
                        + string.Concat(events.Select(name => $"[[hooks]]\nevent = \"{game.Id}.{name}\"\nhandler = \"hooks.lua:on_event\"\n"));
         ModPackage user = Mod($"{game.Id}-user", hooks,
                               Hooks($"local game = require(\"{game.Id}-base\")\nfunction on_event(e)\n{body}\nend\n"),
-                              lua: "api = 1", profile: game.Id);
+                              lua: writes is null ? "api = 1" : $"api = 1\nwrites = [{writes}]", profile: game.Id);
         IReadOnlyList<ModPackage> shipped = ShippedPackages.Required([user], new ModLinkReport());
         _opened.AddRange(shipped);
         return [user, .. shipped];
@@ -2101,6 +2103,119 @@ public sealed class ModLuaLinkTests : IDisposable
         Assert.Equal(1, session.Globals[0x88a3a + 101]);     // item_obtained_flags: the item is marked obtained
         Assert.Equal(1, session.Globals[0x470 + 1900 + 14]); // item_key_held_flags[14]
         Assert.Equal(0b110, session.Globals[0x8b226]);       // formation_learned_mask: formations 1 and 2
+    }
+
+    // ---------------------------------------------------------------------------------------------------- 蒼海の皇女たち
+
+    /// <summary>Runs one of the game's scripts on the session with the linked mods' hooks, and gives what they logged.</summary>
+    private string[] RunInstalled(InstalledGame game, GameSession session, ModLinkResult linked, Sys4ScriptProvider scripts,
+                                  string name, int maxSteps = 5_000_000)
+    {
+        using var scripting = new Scripting(new ScriptMemory(), new ScriptingSetup
+        {
+            Runtime = _runtime, Stack = linked.Lua.Stack, Plan = linked.Lua.Plan, Errors = LuaErrorPolicy.Halt,
+        });
+        session.RunScene(scripts.RequireByName(name), game.Table, new HeadlessWaits(), new VmOptions(MaxSteps: maxSteps),
+                         provider: scripts, build: game.Build, scripting: scripting);
+        Assert.True(!scripting.RecentLog.Any(line => line.Contains(" error ", StringComparison.Ordinal)),
+                    string.Join("\n", scripting.RecentLog));
+        return scripting.RecentLog.Select(line => line[(line.LastIndexOf(": ", StringComparison.Ordinal) + 2)..]).ToArray();
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "soukai")]
+    public void SoukaisBaseModRaisesEachOfItsEventsAtTheInstalledScripts()
+    {
+        // The M3 gate (docs/adding-a-game.md): each event binds on the install the guide lists.
+        var (linkBase, _) = InstallBase(Soukai);
+        string[] events = ["data.layered", "game.started", "story.searched", "scene.entered", "patrol.begun", "patrol.ended",
+                           "choice.answered", "battle.step_begun", "battle.branch_chosen", "battle.effects_applied",
+                           "battle.command_given"];
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Soukai, events, "maid.log.info(e.event)"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        Assert.DoesNotContain(linked.Report.Lines, line => line.Message.Contains("not raised in this install", StringComparison.Ordinal));
+        Assert.Equal([0x75], Offsets(linked, "INIT2"));
+        Assert.Equal([0x8], Offsets(linked, "GAMESTART"));
+        Assert.Equal([0x44bf], Offsets(linked, "SCJUMP"));
+        Assert.Equal([0x2b5, 0x7c2], Offsets(linked, "SYSTEM4").Order());
+        Assert.Equal([0x0, 0x5d, 0x2a0], Offsets(linked, "PATROL").Order());
+        Assert.Equal([0x10a5], Offsets(linked, "BUNKI"));
+        Assert.Equal([0x0], Offsets(linked, "BTL"));
+        Assert.Equal([0x5e2ad], Offsets(linked, "BTJUMP"));
+        Assert.Equal([0x64c], Offsets(linked, "BBUNKI"));
+
+        string[] Writable(string name) => [.. linked.Lua.Stack.Event($"soukai.{name}")!.Fields.Where(field => field.Writable)
+                                                    .Select(field => field.Name)];
+        Assert.Equal(["scene"], Writable("story.searched"));
+        Assert.Equal(["rounds"], Writable("patrol.begun"));
+        Assert.Equal(["result"], Writable("choice.answered"));
+        Assert.Equal(["turn", "success", "alert", "depth", "range", "damage"], Writable("battle.effects_applied"));
+        Assert.Equal(["command", "elapsed"], Writable("battle.command_given"));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "soukai")]
+    public void SoukaisHelpersChangeTheStoryAsTheGameDoes()
+    {
+        // GAMESTART finds scene 100 and ends, and its end is an event. A handler shows another scene in its place, then begins a
+        // battle, whose first step BTL judges: battle 110's own first branch, scene 1200.
+        var (linkBase, scripts) = InstallBase(Soukai);
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Soukai, ["game.started", "battle.branch_chosen"], """
+            local g = game.g
+            if e.event == "soukai.battle.branch_chosen" then
+                maid.log.info("branch " .. e.battle .. " " .. e.step .. " " .. e.mode .. " " .. e.scene)
+                return
+            end
+            maid.log.info("first " .. e.scene .. " " .. g.system_mode .. " " .. tostring(g.scene_script_id == game.table("scene_scripts")[100]))
+            game.play_scene(101)
+            maid.log.info("scene " .. g.scene_id .. " " .. g.scene_place .. " " .. tostring(g.scene_script_id == game.table("scene_scripts")[101]))
+            maid.log.info("affection " .. game.raise_affection("stia", 5) .. " " .. game.raise_affection("stia", 99) .. " " ..
+                          game.raise_affection("stia", -40) .. " " .. game.raise_affection("ulrike", -1))
+            maid.log.info("refused " .. tostring(pcall(game.play_scene, 0)) .. " " .. tostring(pcall(game.play_scene, 999)) .. " " ..
+                          tostring(pcall(game.begin_battle, 0)) .. " " .. tostring(pcall(game.raise_affection, "nobody", 1)))
+            game.table("battle_flags")[501], g.battle_turn, game.table("battle_situation")[4] = 1, 7, 3
+            game.begin_battle(110)
+            maid.log.info("battle " .. g.system_mode .. " " .. g.battle_running .. " " .. g.battle_turn .. " " ..
+                          game.table("battle_flags")[501] .. " " .. game.table("battle_situation")[4] .. " " .. g.battle_clock_speed)
+            """, writes: "\"battle_flags\", \"battle_turn\", \"battle_situation\""), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        var session = new GameSession();
+        RunInstalled(Soukai, session, linked, scripts, "INIT2.BIN");                    // the tables
+        string[] log = RunInstalled(Soukai, session, linked, scripts, "GAMESTART.BIN");
+        Assert.Contains("first 100 1 true", log);
+        Assert.Contains("scene 101 艦長室 true", log);
+        Assert.Contains("affection 5 99 59 0", log);
+        Assert.Contains("refused false false false false", log.Select(text => string.Join(' ', text.Split(' ').Where(word => word is "refused" or "true" or "false"))));
+        Assert.Contains("battle 4 1 0 0 0 10", log);
+        log = RunInstalled(Soukai, session, linked, scripts, "BTL.BIN");
+        Assert.Equal(["branch 110 10 4 101", "branch 110 11 1 1200"], log.Where(text => text.StartsWith("branch ", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "soukai")]
+    public void SoukaisExamplesLinkTogetherAndChangeTheirRecords()
+    {
+        // The base mod examples on the install, the fragment of TITLE included. The rest is played by
+        // tools/drive/scenarios/port/soukai-base-events.steps.
+        var (linkBase, scripts) = InstallBase(Soukai);
+        string examples = Path.Combine(Paths.Repo, "oms", "examples", "mods");
+        ModPackage[] mods = [.. new[] { "example.soukai-debug-menu", "example.soukai-speaker-names", "example.soukai-event-log" }
+                                .Select(id => ModPackage.Open(Path.Combine(examples, id)))];
+        _opened.AddRange(mods);
+        IReadOnlyList<ModPackage> shipped = ShippedPackages.Required(mods, new ModLinkReport());
+        _opened.AddRange(shipped);
+        ModLinkResult linked = ModLinker.Link(linkBase, [.. mods, .. shipped], []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+
+        var session = new GameSession();
+        string[] boot = RunInstalled(Soukai, session, linked, scripts, "INIT2.BIN");
+        Assert.Equal(["soukai.data.layered"], boot.Where(text => text.StartsWith("soukai.", StringComparison.Ordinal)));
+        Assert.Equal("[MOD] サフィーヌ", session.GlobalStrings[LayoutAddress(Soukai, "speaker_names") + 6]);
+        Assert.Equal("リノ", session.GlobalStrings[LayoutAddress(Soukai, "speaker_names") + 3]);
+        Assert.Equal("[MOD] Somewhere", session.GlobalStrings[LayoutAddress(Soukai, "scene_places") + 101]);
     }
 
     // ------------------------------------------------------------------------------------------------------ 魔導巧殻

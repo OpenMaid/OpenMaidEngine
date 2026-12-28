@@ -30,7 +30,7 @@ one script, `BTJUMP`, of 1,693 branches. For the same reason the game has no ent
 
 `DEBUGADV`, `DEBUGADV2` and `BENCHMARK` are the developers' own: two test scenes and a measurement. Only the developers' menu in
 `TITLE` leads to them, and that stands behind the exit, where
-nothing reaches it.
+nothing reaches it. A mod can open it ([the modding guide](modding/games/soukai.md), "The debug menu").
 
 ## Where the data is
 

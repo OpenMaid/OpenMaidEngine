@@ -1,0 +1,26 @@
+# The developers' menu of 蒼海の皇女たち, by oms/examples/mods/example.soukai-debug-menu: the title's Quit opens it, and its 戦闘
+# begins battle 110, up to the first question for a command. Native AGE takes the exported file in a scratch copy of its own:
+#   Ome.Cli omp export --game soukai --output-dir build/games/soukai/export-debug-menu --mod oms/examples/mods/example.soukai-debug-menu
+#   py -3.11 -X utf8 tools/native_scratch.py --game soukai --name debug-menu --replace --overlay build/games/soukai/export-debug-menu/TITLE.BIN
+#   py -3.11 -X utf8 tools/drive.py --game soukai native start --exe build/games/soukai/native-scratch-debug-menu/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game soukai port start --mod oms/examples/mods/example.soukai-debug-menu
+#   py -3.11 -X utf8 tools/drive.py --game soukai <target> run tools/drive/scenarios/soukai-debug-menu.steps
+# Both targets pass. The menu's shots are the same to the pixel, the page's but for the wait mark that turns, and the command's but for
+# the sea in the periscope, which moves (2026-12-28).
+
+rand-seed 13
+wait-state script=TITLE timeout=40
+settle timeout=10
+click title.quit
+wait-state script=BUNKI timeout=10
+wait 1.5
+shot soukai-debug-menu-menu
+move debug.battle
+wait 0.5
+click debug.battle
+wait-state top=SC1200@0xd32 timeout=30   # the battle's first page
+settle timeout=15
+shot soukai-debug-menu-battle
+wait-state script=BBUNKI timeout=60 click=adv.next every=0.7
+wait 1.5
+shot soukai-debug-menu-command

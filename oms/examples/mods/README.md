@@ -89,6 +89,23 @@ ran the same scenarios on native AGE.
   the map event and the changed block). `tools/drive/scenarios/port/bg0-battle-award.steps` runs the debug menu and
   the event log: 戦闘, won on AUTO, and the award RESULT gives each character in the party.
 
+- `example.soukai-prologue-line` is 蒼海の皇女たち's first mod (`docs/modding/games/soukai.md`): a page before the first
+  one of its story (SC0100, site 0xd4d, the instruction that resets the text layout), through `soukai.adv`.
+  `NaturalBootIntegrationTests.SoukaiPrologueFragmentIsTheFirstAdvPage` boots a new game into it, and
+  `tools/drive/scenarios/soukai-prologue-line.steps` plays it on both targets, native AGE on the exported `SC0100.BIN`.
+- `example.soukai-new-scene` adds two scripts in its own append catalog, the first of an install that has none. AUTO, its
+  startup script, gives scene 900 its script and place and names a speaker; the game runs no startup scripts, so a fragment at
+  INIT2's end runs it. SCENE is two pages, and a fragment at SCJUMP's end has a new game show it before the story. It targets
+  `native`. `NaturalBootIntegrationTests.SoukaiNewSceneModPlaysItsSceneBeforeTheStorysFirst` boots into it, and
+  `tools/drive/scenarios/soukai-new-scene.steps` plays it on both targets, with a save made in the scene and its load.
+- `example.soukai-speaker-names` is 蒼海の皇女たち's data file example (M3): a speaker and a scene's place renamed.
+  `example.soukai-event-log` logs every event `soukai-base` raises, with its fields, raises an affection at
+  `soukai.game.started` through the base mod's helper, and keeps the list for the driver's `lua` step.
+  `example.soukai-debug-menu` opens the developers' debug menu from the title's Quit (`docs/modding/games/soukai.md`, "The
+  debug menu"). It targets `native`: `tools/drive/scenarios/soukai-debug-menu.steps` plays it on both targets, up to battle
+  110's first command. `tools/drive/scenarios/port/soukai-base-events.steps` runs the three through every event of
+  `soukai-base`.
+
 - `example.koukaku-prologue-line` is 魔導巧殻's first mod (`docs/modding/games/koukaku.md`): a line before the first
   page of its opening scene (site 0xecd, the instruction that turns the tick presentation off), through `koukaku.adv`.
   `NaturalBootIntegrationTests.KoukakuPrologueFragmentIsTheFirstAdvPage` boots a new game into it, and
