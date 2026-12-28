@@ -144,6 +144,14 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                         `DATA1.ALF` to `DATA5.ALF`, an image of its disc (`TAYUUTA.ISO`), two
 │   │                                         packages of its update 1.01 that no tool runs (`TAYUUTA_101.exe`,
 │   │                                         `TAYUUTA_101M.EXE`) and `SYS3REG.INI`. Its `AGE.EXE` is packed.
+│   ├── mahosuku/                             魔法が世界を救います！ (AGE 3.32A, catalog `S3IC324`), the seventh SYS3 game and
+│   │                                         the first of the Anastasia brand, being added (backlog "Onboard
+│   │                                         魔法が世界を救います！"). Three loose .BIN scripts, `SYS3INI.BIN` and the engine's
+│   │                                         own `SYS3AB.BIN` and `SYS3RK.BIN` sit in its root, beside `DATA1.ALF`
+│   │                                         to `DATA5.ALF`, the opening (`OP.mpg`), an image of a disc
+│   │                                         (`MAHOSUKU.ISO`), two packages of its update 1.01 that no tool runs
+│   │                                         (`MAHOSUKU_101.exe`, `MAHOSUKU_101M.EXE`) and `SYS3REG.INI`. Its
+│   │                                         `AGE.EXE` is packed.
 │   └── labyrinth/                            天結いラビリンスマイスター (AGE 4.85Q, catalog `S4IC485`), the `labyrinth`
 │                                             profile's install, being added (backlog "Onboard
 │                                             天結いラビリンスマイスター"). 91 .BIN scripts (6 `$1$` append records

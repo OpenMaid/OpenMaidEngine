@@ -567,6 +567,23 @@ _TAYUUTA_ACCESSORS = {
     0x40FE90: Accessor("cell", 1, "vm_operand_lvalue"),
 }
 
+# 魔法が世界を救います！'s 3.32A (SYS3), from --align-accessors against tayuuta, every alignment unanimous (2026-12-27); reiki and
+# bg2 agree on all twelve, pg2 and kuutei on the seven they have.
+_MAHOSUKU_ACCESSORS = {
+    0x411D90: Accessor("read", 1, "vm_operand_fetch"),
+    0x411830: Accessor("read-string", 1, "vm_operand_read_string_buffer"),
+    0x41B3A0: Accessor("read-string", 2, "vm_operand_read_std_string"),
+    0x411AD0: Accessor("read-string", 1, "vm_operand_format_as_string"),
+    0x40EFC0: Accessor("write", 1, "vm_operand_write"),
+    0x41B6D0: Accessor("write-string", 1, "vm_operand_write_string"),
+    0x40F270: Accessor("bind", 1, "vm_pointer_operand_bind_element"),
+    0x40F190: Accessor("bind", 1, "vm_pointer_operand_write"),
+    0x40ECC0: Accessor("address", 1, "vm_operand_resolve_address"),
+    0x40EF00: Accessor("string-cell", 1, "vm_operand_global_string_cell"),
+    0x40EDF0: Accessor("ref-slot", 1, "vm_pointer_operand_slot"),
+    0x40EE60: Accessor("cell", 1, "vm_operand_lvalue"),
+}
+
 REFERENCE_PROFILE = "himegari"
 ENGINES: dict[str, EngineFacts] = {
     "himegari": EngineFacts(0x413860, 0x9B24C, _HIMEGARI_ACCESSORS, runtime_start=0x54F3DE, version="4.24J"),
@@ -673,6 +690,7 @@ ENGINES: dict[str, EngineFacts] = {
     # with the default handler 0x4103a0 (mov ecx, 0x200; rep stosd at 0x40e17b), then stores 290 handlers, 0x1 to 0x1cf. The C
     # runtime starts at the operator new thunk 0x4633d0, as 3.30D's does.
     "tayuuta": EngineFacts(0x40DA90, 0x624C4, _TAYUUTA_ACCESSORS, runtime_start=0x4633D0, version="3.32I", table_slots=0x200),
+    "mahosuku": EngineFacts(0x40D8A0, 0x624C0, _MAHOSUKU_ACCESSORS, runtime_start=0x4630E0, version="3.32A", table_slots=0x200),
 }
 
 

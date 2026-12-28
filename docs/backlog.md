@@ -969,6 +969,20 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 
   Done when the sample game ships and runs in CI, and bg1 and pg1 are each playable from the player's own copy or dropped with a
   reason. The first step is a design spec for games without an AGE install.
+- **Onboard 魔法が世界を救います！ (mahosuku, AGE 3.32A, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "go ahead and
+  bring mahosuku up to the same level" (the other SYS3 games' P3 and M3). The seventh SYS3 game and the first of the Anastasia brand.
+  The work is on `feature/mahosuku`, from `feature/sys3`, and stays off `develop` with it.
+  - **Steps 1 and 2 are done (2026-12-27), P0.** Every intake check passes: 102 scripts and no append; 490,961 instructions, 171
+    distinct opcodes, none without a handler and none no supported game uses; 7,217 catalog entries in five archives, 105
+    placeholders beside them, and one name no archive holds, `OP.MPG`, which lies loose in the install. Saved prefix
+    `[3248, 1, 102, 1, 1, 1]`, full banks `[44488, 2, 553, 2, 2, 2]`. 25 settings pairs, no key and no file type the other games
+    lack. Catalog and script revision are 冥色の隷姫's and 峰深き瀬にたゆたう唄's, so the title tells the three apart. The engine is
+    pinned and compared with 3.32I, 3.30D and 3.37C (`engine-re.md`, "AGE 3.32A").
+  - **The install is at the game's update 1.01.** Its three loose scripts (`SC240`, `SP254`, `SP263`, dated 26 June 2006) are byte
+    for byte the files of `MAHOSUKU_101M.EXE` beside them (listed and unpacked with 7-Zip, not run). Each stands in for a script of
+    the archives: a few lines of text differ, and `SC240` ends the page's button wait and suspends Skip around a movie (ops `0x93`,
+    `0x19b`, `0x19c`). `DATA3.ALF` and `DATA4.ALF` are dated 17 July 2007 where the rest is of 2006, and are byte for byte those of
+    the disc image beside them; every record of the catalog still opens on a file of its kind in them. Which disc that image was made from is not known.
 - **Onboard 峰深き瀬にたゆたう唄 (tayuuta, AGE 3.32I, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "let's get
   started on tayuuta". The sixth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until
   the user says so. It stands at **P3** and **M3** since 2026-12-27.
