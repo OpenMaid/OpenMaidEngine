@@ -1,0 +1,217 @@
+# A battle (Lua scripting spec §9.2). Hand-written: each event names its point and gives each field's cell, by the names
+# layout/globals.json exports. A place counts who is on the field: 0 the player's unit, 1 and up the enemies.
+
+[[event]]
+name = "kozukuri.battle.fighters_chosen"
+point = "kozukuri.battle.fighters_chosen"
+description = """
+The pairs that fight are chosen (party_fighters, party_partners, party_order), and battle is the battle: the place on the \
+town map x 5 + 1 to 5. Nothing of the field is loaded yet. Writing battle changes which battle begins. A battle that is \
+tried again does not raise this."""
+
+[[event.field]]
+name = "battle"
+at = "battle_map"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "kozukuri.battle.field_read"
+point = "kozukuri.battle.field_read"
+description = """
+The field of a battle is laid: where the units start (start_x, start_y, start_directions), the objects, the grounds with their \
+corners and kinds, the goal and the places of the items. A handler that writes them changes the field; the units and the \
+objects are made from them next."""
+
+[[event.field]]
+name = "battle"
+at = "battle_map"
+type = "int"
+
+[[event]]
+name = "kozukuri.battle.began"
+point = "kozukuri.battle.laid_out"
+description = """
+Every unit and object of the battle stands on the field. fighter_units has the unit at each place, and the fighter_ tables \
+what each brings. Nothing is drawn yet, so what a handler writes there is what the battle begins with."""
+
+[[event.field]]
+name = "battle"
+at = "battle_map"
+type = "int"
+
+[[event]]
+name = "kozukuri.fighter.made"
+point = "kozukuri.fighter.made"
+description = """
+A unit has got its numbers for a battle: those of its row, and for the player's unit its training and those of the child it \
+goes with too. Writing them holds for this battle. guts is the size of its gauge, gain what a collision adds to it. Raised for \
+each unit as a battle begins, before kozukuri.battle.began, and for the player's next pair when one has fallen."""
+
+[[event.field]]
+name = "place"
+at = "battle_fighter"
+type = "int"
+
+[[event.field]]
+name = "unit"
+at = "fighter_units[battle_fighter]"
+type = "int"
+
+[[event.field]]
+name = "guts"
+at = "fighter_guts[battle_fighter]"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "gain"
+at = "fighter_gains[battle_fighter]"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "brake"
+at = "fighter_brakes[battle_fighter]"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "speed"
+at = "fighter_speeds[battle_fighter]"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "weight"
+at = "fighter_weights[battle_fighter]"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "skill"
+at = "fighter_skills[battle_fighter]"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "kozukuri.item.taken"
+point = "kozukuri.item.taken"
+description = """
+A unit has run over an item, whose effect comes next. Writing item changes which item works. An item of a mod works by its \
+own row, as the game's do."""
+
+[[event.field]]
+name = "place"
+at = "battle_fighter"
+type = "int"
+
+[[event.field]]
+name = "unit"
+at = "fighter_units[battle_fighter]"
+type = "int"
+
+[[event.field]]
+name = "item"
+at = "battle_item_near"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "kozukuri.skill.used"
+point = "kozukuri.skill.used"
+description = """
+A unit uses its skill. The cut-in and the skill's own script come next. A child's skill works by itself while the gauge is \
+full, and does not raise this."""
+
+[[event.field]]
+name = "place"
+at = "battle_fighter"
+type = "int"
+
+[[event.field]]
+name = "unit"
+at = "fighter_units[battle_fighter]"
+type = "int"
+
+[[event.field]]
+name = "skill"
+at = "skill_running"
+type = "int"
+
+[[event]]
+name = "kozukuri.fighter.fell"
+point = "kozukuri.fighter.fell"
+description = """
+A unit has fallen and is off the field. An enemy's points are added next, or the player's next pair comes in. The ones who \
+only stand by raise this too."""
+
+[[event.field]]
+name = "place"
+at = "L[0x5fab]"                # BTL's local
+type = "int"
+
+[[event.field]]
+name = "unit"
+at = "fighter_units[L[0x5fab]]"
+type = "int"
+
+[[event]]
+name = "kozukuri.battle.done"
+point = "kozukuri.battle.done"
+description = """
+A battle is decided. result is 0 for a victory and 1 for a defeat, and writing it changes how it ends. points is what the \
+falls and items gave, and time the milliseconds left."""
+
+[[event.field]]
+name = "battle"
+at = "battle_map"
+type = "int"
+
+[[event.field]]
+name = "result"
+at = "battle_result"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "points"
+at = "battle_points"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "time"
+at = "battle_time"
+type = "int"
+
+[[event]]
+name = "kozukuri.points.counted"
+point = "kozukuri.points.counted"
+description = """
+The page after a victory has counted what it gives: points is the sum the player gets, 0 at least. Writing it changes the sum. \
+The page shows it next and adds it to money, up to 999."""
+
+[[event.field]]
+name = "points"
+at = "L[0xc]"                   # RESULT's local
+type = "int"
+access = "rw"
+
+[[event]]
+name = "kozukuri.battle.section_chosen"
+point = "kozukuri.battle.section_chosen"
+description = """
+A battle is over, and section is what the story goes on with. Writing it changes that. A battle the player tries again does not \
+raise this."""
+
+[[event.field]]
+name = "battle"
+at = "battle_map"
+type = "int"
+
+[[event.field]]
+name = "section"
+at = "story_section"
+type = "int"
+access = "rw"

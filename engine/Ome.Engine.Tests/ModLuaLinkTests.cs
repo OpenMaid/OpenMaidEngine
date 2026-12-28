@@ -1844,6 +1844,8 @@ public sealed class ModLuaLinkTests : IDisposable
         new("tayuuta", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3324"), EngineBuilds.Age332I, "SYS3INI.BIN");
     private static readonly InstalledGame Mahosuku =
         new("mahosuku", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3324"), EngineBuilds.Age332A, "SYS3INI.BIN");
+    private static readonly InstalledGame Kozukuri =
+        new("kozukuri", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3335"), EngineBuilds.Age335E, "SYS3INI.BIN");
     private static readonly InstalledGame MaidInBunny =
         new("maidinbunny", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3087"), EngineBuilds.Age087D, "SYS3INI.BIN");
 
@@ -3043,6 +3045,117 @@ public sealed class ModLuaLinkTests : IDisposable
         RunInstalled(Tayuuta, session, linked, scripts, "ENINIT.BIN");
         Assert.Equal((30, 137), (session.Globals[LayoutAddress(Tayuuta, "encounter_weights") + 11 * 2],
                                  session.Globals[LayoutAddress(Tayuuta, "encounter_units") + 11 * 8]));
+    }
+
+    // ------------------------------------------------------------------------------------------- みんな大好き子づくりばんちょう
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "kozukuri")]
+    public void MinnaDaisukiKozukuriBanchousBaseModRaisesEachOfItsEventsAtTheInstalledScripts()
+    {
+        // The M3 gate (docs/adding-a-game.md): each event binds on the install the guide lists, with update 1.01 and the appends.
+        var (linkBase, _) = InstallBase(Kozukuri);
+        string[] events = ["data.layered", "game.started", "game.cleared", "section.entered", "section.searched", "section.checked",
+                           "place.chosen", "unit.state_set", "home.trained", "home.affection_raised", "battle.fighters_chosen",
+                           "battle.field_read", "battle.began", "fighter.made", "item.taken", "skill.used", "fighter.fell",
+                           "battle.done", "points.counted", "battle.section_chosen"];
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Kozukuri, events, "maid.log.info(e.event)"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        Assert.DoesNotContain(linked.Report.Lines, line => line.Message.Contains("not raised in this install", StringComparison.Ordinal));
+        Assert.Equal([0x154, 0x444], Offsets(linked, "SYSTEM3").Order());
+        Assert.Equal([0xb3c], Offsets(linked, "GAMESTART"));
+        Assert.Equal([0x40e], Offsets(linked, "GAMECLEAR"));
+        Assert.Equal([0x59fc], Offsets(linked, "SCJUMP"));
+        Assert.Equal([0x26d], Offsets(linked, "CHECKSCCOND"));
+        Assert.Equal([0xa6c], Offsets(linked, "ALLMAP"));
+        Assert.Equal([0x133], Offsets(linked, "SETCHSTATE"));
+        Assert.Equal([0x187d, 0x1adc], Offsets(linked, "HOME").Order());
+        Assert.Equal([0x22a, 0x2d6, 0x9f7, 0x2e51, 0x45a6, 0x6279, 0x65ae, 0x8bc0, 0x8cee], Offsets(linked, "BTL").Order());
+        Assert.Equal([0x92], Offsets(linked, "RESULT"));
+
+        string[] Writable(string name) => [.. linked.Lua.Stack.Event($"kozukuri.{name}")!.Fields.Where(field => field.Writable)
+                                                    .Select(field => field.Name)];
+        Assert.Equal(["mode", "section", "label"], Writable("section.searched"));
+        Assert.Equal(["allowed"], Writable("section.checked"));
+        Assert.Equal(["guts", "gain", "brake", "speed", "weight", "skill"], Writable("fighter.made"));
+        Assert.Equal(["item"], Writable("item.taken"));
+        Assert.Equal(["result", "points"], Writable("battle.done"));
+        Assert.Equal(["points"], Writable("points.counted"));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "kozukuri")]
+    public void MinnaDaisukiKozukuriBanchousHelpersChangeWhatThePlayerHasAsTheGameDoes()
+    {
+        // SETCHSTATE ends at once, and its end is an event, so a handler there can call the helpers once the tables stand. Here
+        // it makes unit 8 join; 金城　椿 (3) costs 460 points up to an affection of 100 and trains 気合 ten steps, 速度 five.
+        var (linkBase, scripts) = InstallBase(Kozukuri);
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Kozukuri, ["unit.state_set"], """
+            local g, states = game.g, game.table("unit_states")
+            maid.log.info("event " .. e.unit .. " " .. e.bit .. " " .. e.value .. " " .. g.allies .. " " .. g.children)
+            states[3] = 65536
+            game.set_joined(3) game.set_joined(50) game.set_joined(51) game.set_joined(61)
+            maid.log.info("joined " .. states[3] .. " " .. g.allies .. " " .. g.children)
+            game.set_joined(3, false)
+            maid.log.info("left " .. states[3] .. " " .. g.allies .. " " .. g.children)
+            maid.log.info("points " .. game.give_points(990) .. " " .. game.give_points(20) .. " " .. game.give_points(-999))
+            maid.log.info("affection " .. game.raise_affection(3, 46) .. " " .. game.raise_affection(3, 999) .. " " .. game.raise_affection(1, 50))
+            maid.log.info("train " .. game.train(3, "gain") .. " " .. game.train(3, "gain", 10) .. " " .. game.train(3, "speed", 9))
+            game.play_section(44)
+            maid.log.info("section " .. g.system_mode .. " " .. g.scene_entry_label .. " " .. g.story_section)
+            local units, guts, gauges = game.table("fighter_units"), game.table("fighter_guts"), game.table("fighter_gauges")
+            units[2], guts[2], guts[3] = 101, 320, 7
+            game.fill_gauge(2) game.fill_gauge(3)
+            maid.log.info("gauge " .. gauges[2] .. " " .. gauges[3])
+            maid.log.info("refused " .. tostring(pcall(game.give_points, 1000)) .. " " .. tostring(pcall(game.set_joined, 0)) .. " " ..
+                          tostring(pcall(game.raise_affection, 50, 1)) .. " " .. tostring(pcall(game.train, 3, "guts")) .. " " ..
+                          tostring(pcall(game.play_section, 2000)) .. " " .. tostring(pcall(game.fill_gauge, -1)))
+            """, "unit_states", "fighter_units", "fighter_guts"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        var session = new GameSession();
+        RunInstalled(Kozukuri, session, linked, scripts, "SYSTEM3.BIN");                // the tables
+        int arguments = LayoutAddress(Kozukuri, "call_arguments");
+        (session.Globals[arguments], session.Globals[arguments + 1], session.Globals[arguments + 2]) = (8, 1, 1);
+        string[] log = RunInstalled(Kozukuri, session, linked, scripts, "SETCHSTATE.BIN");
+        Assert.Contains("event 8 1 1 1 0", log);
+        Assert.Contains("joined 3 2 1", log);                       // units 50 and 61 do not count
+        Assert.Contains("left 1 1 1", log);
+        Assert.Contains("points 990 999 0", log);
+        Assert.Contains("affection 10 100 0", log);
+        Assert.Contains("train 1 10 5", log);
+        Assert.Contains("section 1 0 44", log);
+        Assert.Contains("gauge 320 0", log);
+        Assert.Contains("refused false false false false false false", log.Select(text => string.Join(' ', text.Split(' ').Where(word => word is "refused" or "true" or "false"))));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "kozukuri")]
+    public void MinnaDaisukiKozukuriBanchousExamplesLinkTogetherAndChangeTheirRecords()
+    {
+        // The three base mod examples on the install, the fragment of TITLE included. The boot writes the new enemy and the new
+        // item and puts them into the first battle. The rest is played by tools/drive/scenarios/port/kozukuri-base-events.steps.
+        var (linkBase, scripts) = InstallBase(Kozukuri);
+        string examples = Path.Combine(Paths.Repo, "oms", "examples", "mods");
+        ModPackage[] mods = [.. new[] { "example.kozukuri-test-start", "example.kozukuri-new-enemy", "example.kozukuri-event-log" }
+                                .Select(id => ModPackage.Open(Path.Combine(examples, id)))];
+        _opened.AddRange(mods);
+        IReadOnlyList<ModPackage> shipped = ShippedPackages.Required(mods, new ModLinkReport());
+        _opened.AddRange(shipped);
+        ModLinkResult linked = ModLinker.Link(linkBase, [.. mods, .. shipped], []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+
+        var session = new GameSession();
+        string[] boot = RunInstalled(Kozukuri, session, linked, scripts, "SYSTEM3.BIN");
+        Assert.Equal(["kozukuri.data.layered"], boot.Where(text => text.StartsWith("kozukuri.", StringComparison.Ordinal)));
+        long Int(string name, int cell) => session.Globals[LayoutAddress(Kozukuri, name) + cell];
+        Assert.Equal("月影の番長", session.GlobalStrings[LayoutAddress(Kozukuri, "unit_names") + 300]);
+        Assert.Equal("月の雫！", session.GlobalStrings[LayoutAddress(Kozukuri, "item_names") + 49]);
+        Assert.Equal((4, 4, 5), (Int("enemy_set_counts", 3), Int("enemy_set_counts", 4), Int("enemy_set_counts", 5)));
+        Assert.Equal((103, 300, 103), (Int("enemy_set_units", 23), Int("enemy_set_units", 24), Int("enemy_set_units", 25)));
+        Assert.Equal((34, 49), (Int("item_set_items", 33), Int("item_set_items", 34)));
     }
 
     // ------------------------------------------------------------------------------------------- 魔法が世界を救います！

@@ -1,0 +1,13 @@
+oms 1
+// A page before the first one of みんな大好き子づくりばんちょう's prologue, SC0000, which every new game starts with. 0x9ebe is the
+// instruction that empties the message window for the game's own first page.
+patch "SC0000.BIN" fingerprint "sha256:7b2652c280f01a2542c6afb6a8b154c01986811ed5c4fb564fc735bd79e9ab6f"
+use kozukuri.adv
+
+before site 0x9ebe {
+    page()
+    narration()
+    "[OMS] A mod put this page"
+    "before the first one."
+    wait_page()
+}

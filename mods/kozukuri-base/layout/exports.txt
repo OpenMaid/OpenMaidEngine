@@ -1,0 +1,816 @@
+# DO NOT EDIT -- generated from vm-map/globals-kozukuri.toml by tools/base_mod_build.py --build
+# The names kozukuri-base 1 exports (Lua scripting spec §9.1): its globals, then its
+# record tables and their fields (data patches plan §9.1), then its scopes and their tables' short names
+# (data patches spec §6.2), then the names its OMS modules declare, oms/*.oms (modding from a release
+# spec §5.2). Each stays until the major version changes: a renamed global, table or field keeps its old
+# name, listed as OLD = NAME; a scope and a module's names have no old-name form.
+major = 1
+allies
+animation_clips
+animation_frame
+animation_shake_lengths
+animation_shake_starts
+animation_shown
+animation_starts
+animation_x
+animation_y
+appends_loaded
+autosave_next
+autosave_wanted
+background_kind
+balloon_anchors
+balloon_frame_counts
+balloon_frames
+balloon_kind_anchors
+balloon_kind_frames
+balloon_kind_pictures
+balloon_kind_sounds
+balloon_setting
+balloon_sounds
+balloons
+balloons_kept
+balloons_running
+balloons_shown
+battle_control
+battle_displays
+battle_enemy_counts
+battle_fighter
+battle_frame_rate
+battle_item_empty_chance
+battle_item_near
+battle_item_taker
+battle_item_weights
+battle_items
+battle_map
+battle_points
+battle_result
+battle_saved
+battle_speed
+battle_time
+battle_time_added
+battle_units
+bgm_duck
+bgm_volume
+blink_frames
+blink_waits
+call_arguments
+camera_stops_x
+camera_stops_y
+camera_x
+camera_y
+carry_over_stored
+children
+choice_closing
+choice_count
+choice_cursor_moves
+choice_default
+choice_flags
+choice_line_count
+choice_line_x
+choice_line_y
+choice_lines
+choice_result
+choice_texts
+choice_title
+choice_values
+clip_columns
+clip_frames
+clip_kinds
+clip_lengths
+clip_opacities
+clip_pictures
+clip_rows
+clip_sound_frames
+clip_sounds
+cursor_nudge
+cursor_x
+cursor_y
+cut_ins_shown
+debug_play
+difficulty
+effect_picture
+effect_skipped
+effect_step
+ending_map
+enemy_set_counts
+enemy_set_units
+event_picture
+event_picture_height
+event_picture_scrolls
+event_picture_shown
+event_picture_width
+event_picture_x
+event_picture_y
+event_scroll
+event_slide_x
+event_slide_y
+extra_scene_running
+extra_scripts
+extra_titles
+extras_open
+fades_off
+fighter_auto_skill_values
+fighter_auto_skills
+fighter_auto_skills_before
+fighter_blast_x
+fighter_blast_y
+fighter_bounce_x
+fighter_bounce_y
+fighter_brakes
+fighter_braking
+fighter_count
+fighter_directions
+fighter_drive_x
+fighter_drive_y
+fighter_entry_frames
+fighter_fall_frames
+fighter_free_frames
+fighter_gains
+fighter_gauge_times
+fighter_gauges
+fighter_grounds
+fighter_grounds_before
+fighter_guts
+fighter_heights
+fighter_item_times
+fighter_items
+fighter_laps
+fighter_offsets_x
+fighter_offsets_y
+fighter_partners
+fighter_past_states
+fighter_past_x
+fighter_past_y
+fighter_push_x
+fighter_push_y
+fighter_radii
+fighter_skills
+fighter_speeds
+fighter_states
+fighter_units
+fighter_velocity_x
+fighter_velocity_y
+fighter_waypoints
+fighter_weights
+fighter_widths
+fighter_wind_x
+fighter_wind_y
+fighter_x
+fighter_y
+fill_colour
+floor_back_picture
+floor_picture
+floor_script
+gallery_pages
+gallery_pictures
+gallery_pictures_seen
+gallery_positions
+gallery_tabs
+game_cleared
+goal_x
+goal_y
+ground_bounces
+ground_brake
+ground_corner_counts
+ground_corners_x
+ground_corners_y
+ground_count
+ground_drives
+ground_gain
+ground_heights
+ground_kinds
+ground_push_x
+ground_push_y
+ground_speed
+ground_walls
+ground_weight
+ground_widths
+ground_x
+ground_y
+help_pictures
+help_texts
+history_group
+history_text
+home_button_heights
+home_button_widths
+home_button_x
+home_button_y
+home_entered
+home_flags
+home_mode
+home_orders
+home_portraits
+home_unit
+home_voices
+home_x
+home_y
+inset_heights
+inset_order
+inset_pictures
+inset_shifts_x
+inset_shifts_y
+inset_widths
+inset_x
+insets_shown
+item_brake
+item_gain
+item_guts
+item_heights
+item_labels
+item_money
+item_names
+item_offsets_x
+item_offsets_y
+item_place_count
+item_place_x
+item_place_y
+item_radii
+item_seconds
+item_set_empty_chances
+item_set_items
+item_set_weights
+item_sheet
+item_sheet_x
+item_sheet_y
+item_speed
+item_targets
+item_weight
+item_widths
+laps_asked
+loop_sound
+map_bgm
+map_enemy_sets
+map_item_seconds
+map_item_sets
+map_leaders
+map_loss_rules
+map_names
+map_openings
+map_pictures
+map_ready_pictures
+map_refresh
+map_rewards
+map_rule_pictures
+map_scripts
+map_seconds
+map_sections
+map_versus_units
+map_win_rules
+menu_answer
+menu_buttons_enabled
+money
+mouth_frames
+object_count
+object_heights
+object_hits
+object_hits_left
+object_kinds
+object_layers
+object_offsets_x
+object_offsets_y
+object_radii
+object_sheet
+object_sheet_x
+object_sheet_y
+object_weights
+object_widths
+object_x
+object_y
+opening_state
+pad_buttons
+page_redraw
+page_turn_pending
+party_current
+party_fighters
+party_order
+party_partners
+party_size
+picture_asked
+place_chances
+place_children
+place_chosen
+place_closed_flags
+place_fighter_sheets
+place_fighters
+place_hidden_flags
+place_level
+place_money
+place_name_setting
+place_names
+place_open_flags
+place_percents
+place_picture
+place_pictures
+place_sections
+place_shown
+place_shown_flags
+place_stars
+place_states
+place_states_shown
+place_title
+place_units
+place_wins
+place_won_flags
+place_x
+place_y
+places_total
+places_visited
+places_won
+places_won_percent
+portrait_asked
+portrait_drawing
+portrait_eye_frame_counts
+portrait_eye_frames
+portrait_eye_heights
+portrait_eye_widths
+portrait_eye_x
+portrait_eye_y
+portrait_frame
+portrait_heights
+portrait_interval
+portrait_mouth_frame_counts
+portrait_mouth_frames
+portrait_mouth_heights
+portrait_mouth_widths
+portrait_mouth_x
+portrait_mouth_y
+portrait_opacities
+portrait_pictures
+portrait_places_x
+portrait_places_y
+portrait_scales_x
+portrait_scales_y
+portrait_shifts_x
+portrait_shifts_y
+portrait_slide_opacities
+portrait_slide_scales_x
+portrait_slide_scales_y
+portrait_slide_x
+portrait_slide_y
+portrait_units
+portrait_widths
+portrait_x
+portrait_y
+portraits
+portraits_drawn
+portraits_move
+portraits_shown
+portraits_speaking
+question_count
+question_default
+question_flags
+question_line_count
+question_line_x
+question_line_y
+question_lines
+question_result
+question_texts
+question_title
+questions_shown
+recollection_positions
+recollection_scenes
+recollection_script
+recollection_tabs
+recollections_seen
+save_mode
+save_page
+scene_allowed
+scene_candidate
+scene_entry_label
+scene_label
+scene_number_shown
+scene_scratch
+scene_script_id
+scene_search_kind
+second_goal_x
+second_goal_y
+section_affections
+section_after_loss
+section_after_third
+section_after_win
+section_asked
+section_chances
+section_children
+section_fights
+section_flags_excluded
+section_flags_needed
+section_kinds
+section_money
+section_places
+section_places_won
+section_scripts
+section_units
+section_units_needed
+sections_seen
+settings_initialized
+shown_eye_frame_counts
+shown_eye_frames
+shown_eye_heights
+shown_eye_widths
+shown_eye_x
+shown_eye_y
+shown_mouth_frame_counts
+shown_mouth_frames
+shown_mouth_heights
+shown_mouth_widths
+shown_mouth_x
+shown_mouth_y
+shown_voice_units
+skill_animations
+skill_areas
+skill_pictures
+skill_running
+skill_scripts
+skill_target_count
+skill_targets
+skill_texts
+skill_voices
+slide_steps
+slot_allies
+slot_appends
+slot_children
+slot_difficulties
+slot_fighters
+slot_money
+slot_partners
+slot_places_total
+slot_places_won
+slot_places_won_percent
+slot_titles
+small_map_picture
+speaker
+speed_scale
+start_directions
+start_x
+start_y
+story_flags
+story_section
+system_mode
+test_labels
+test_sections
+test_titles
+text_style
+training_frame_counts
+training_pictures
+training_sound_frames
+training_sounds
+training_texts
+unit_affection_costs
+unit_affections
+unit_brake_levels
+unit_brake_limits
+unit_brake_prices
+unit_brakes
+unit_count
+unit_fights
+unit_gain_levels
+unit_gain_limits
+unit_gain_prices
+unit_gains
+unit_guts
+unit_heights
+unit_home_pictures
+unit_kinds
+unit_leaders
+unit_list_pictures
+unit_money_spent
+unit_name_plates
+unit_names
+unit_offsets_x
+unit_offsets_y
+unit_orders
+unit_partners
+unit_points
+unit_portraits
+unit_radii
+unit_routines
+unit_sheets
+unit_skill_routines
+unit_skills
+unit_speed_levels
+unit_speed_limits
+unit_speed_prices
+unit_speeds
+unit_states
+unit_status_pictures
+unit_title_kinds
+unit_titles
+unit_voice_owners
+unit_voices
+unit_weight_levels
+unit_weight_limits
+unit_weight_prices
+unit_weights
+unit_widths
+unit_window_names
+units_met
+voice_actors
+voice_balloon_setting
+voice_continues
+voice_page_pictures
+voice_positions
+voice_samples
+voices_met
+voices_muted
+walk_frame
+waypoint_count
+waypoint_x
+waypoint_y
+window_bar_position
+window_bar_shown
+window_buttons_lit
+window_changed
+window_colour
+window_drawing
+window_opacity
+window_picture
+window_redraw
+window_redraw_held
+window_scratch
+window_shown
+table animation
+table balloon
+table battle
+table clip
+table enemy_set
+table gallery_picture
+table ground
+table item
+table item_set
+table object
+table place
+table portrait
+table section
+table skill
+table unit
+table unit_at_home
+table voice
+field animation.clips
+field animation.shake_length
+field animation.shake_start
+field animation.starts
+field animation.x
+field animation.y
+field balloon.anchor
+field balloon.frames
+field balloon.picture
+field balloon.sound
+field battle.bgm
+field battle.enemy_set
+field battle.item_seconds
+field battle.item_set
+field battle.leader
+field battle.loss_rules
+field battle.name
+field battle.opening
+field battle.picture
+field battle.ready_picture
+field battle.reward
+field battle.rule_picture
+field battle.script
+field battle.seconds
+field battle.section
+field battle.versus_unit
+field battle.win_rules
+field clip.columns
+field clip.frames
+field clip.kind
+field clip.length
+field clip.opacities
+field clip.picture
+field clip.rows
+field clip.sound_frames
+field clip.sounds
+field enemy_set.counts
+field enemy_set.units
+field gallery_picture.page
+field gallery_picture.pictures
+field gallery_picture.position
+field gallery_picture.tab
+field ground.bounce
+field ground.brake
+field ground.drives
+field ground.gain
+field ground.push_x
+field ground.push_y
+field ground.speed
+field ground.wall
+field ground.weight
+field item.brake
+field item.gain
+field item.guts
+field item.height
+field item.label
+field item.money
+field item.name
+field item.offset_x
+field item.offset_y
+field item.radius
+field item.seconds
+field item.sheet_x
+field item.sheet_y
+field item.speed
+field item.target
+field item.weight
+field item.width
+field item_set.empty_chance
+field item_set.items
+field item_set.weights
+field object.height
+field object.hits
+field object.offset_x
+field object.offset_y
+field object.radius
+field object.sheet_x
+field object.sheet_y
+field object.weight
+field object.width
+field place.chance
+field place.children
+field place.closed_flags
+field place.fighter
+field place.fighter_sheets
+field place.hidden_flags
+field place.money
+field place.name
+field place.open_flags
+field place.percent
+field place.picture
+field place.section
+field place.shown_flags
+field place.stars
+field place.unit
+field place.wins
+field place.won_flag
+field place.x
+field place.y
+field portrait.eye_frame_count
+field portrait.eye_frames
+field portrait.eye_height
+field portrait.eye_width
+field portrait.eye_x
+field portrait.eye_y
+field portrait.mouth_frame_count
+field portrait.mouth_frames
+field portrait.mouth_height
+field portrait.mouth_width
+field portrait.mouth_x
+field portrait.mouth_y
+field portrait.pictures
+field portrait.unit
+field section.affection
+field section.chance
+field section.children
+field section.fights
+field section.flags_excluded
+field section.flags_needed
+field section.kind
+field section.money
+field section.place
+field section.places_won
+field section.script
+field section.unit
+field section.units_needed
+field skill.animation
+field skill.area
+field skill.pictures
+field skill.scripts
+field skill.texts
+field skill.voice
+field unit.affection_cost
+field unit.brake
+field unit.gain
+field unit.guts
+field unit.height
+field unit.kind
+field unit.leader
+field unit.name
+field unit.offset_x
+field unit.offset_y
+field unit.order
+field unit.partner
+field unit.points
+field unit.portraits
+field unit.radius
+field unit.routines
+field unit.sheets
+field unit.skill
+field unit.skill_routines
+field unit.speed
+field unit.status_picture
+field unit.title
+field unit.title_kind
+field unit.voice_owner
+field unit.voices
+field unit.weight
+field unit.width
+field unit_at_home.brake_limit
+field unit_at_home.brake_prices
+field unit_at_home.button_height
+field unit_at_home.button_width
+field unit_at_home.button_x
+field unit_at_home.button_y
+field unit_at_home.flags
+field unit_at_home.gain_limit
+field unit_at_home.gain_prices
+field unit_at_home.home_picture
+field unit_at_home.list_picture
+field unit_at_home.name_plate
+field unit_at_home.order
+field unit_at_home.portraits
+field unit_at_home.speed_limit
+field unit_at_home.speed_prices
+field unit_at_home.texts
+field unit_at_home.training_frame_count
+field unit_at_home.training_picture
+field unit_at_home.training_sound
+field unit_at_home.training_sound_frame
+field unit_at_home.voices
+field unit_at_home.weight_limit
+field unit_at_home.weight_prices
+field unit_at_home.window_name
+field unit_at_home.x
+field unit_at_home.y
+field voice.actor
+field voice.position
+field voice.sample
+module kozukuri.adv.ask
+module kozukuri.adv.auto_button_click
+module kozukuri.adv.auto_button_enter
+module kozukuri.adv.auto_button_leave
+module kozukuri.adv.balloon
+module kozukuri.adv.bar_enter
+module kozukuri.adv.bar_nothing
+module kozukuri.adv.black_screen
+module kozukuri.adv.choice
+module kozukuri.adv.clear_figures
+module kozukuri.adv.clear_inset
+module kozukuri.adv.clear_portrait
+module kozukuri.adv.clear_portraits
+module kozukuri.adv.clear_speaker
+module kozukuri.adv.clear_window
+module kozukuri.adv.config_button_click
+module kozukuri.adv.config_button_enter
+module kozukuri.adv.config_button_leave
+module kozukuri.adv.draw_buttons
+module kozukuri.adv.draw_parts
+module kozukuri.adv.draw_scene
+module kozukuri.adv.end_balloons
+module kozukuri.adv.event_picture
+module kozukuri.adv.fade_scene
+module kozukuri.adv.hide_message_window
+module kozukuri.adv.hide_window
+module kozukuri.adv.history_button_click
+module kozukuri.adv.history_button_enter
+module kozukuri.adv.history_button_leave
+module kozukuri.adv.inset
+module kozukuri.adv.key_down
+module kozukuri.adv.key_hide
+module kozukuri.adv.key_left
+module kozukuri.adv.key_right
+module kozukuri.adv.key_up
+module kozukuri.adv.line
+module kozukuri.adv.load_button_click
+module kozukuri.adv.load_button_enter
+module kozukuri.adv.load_button_leave
+module kozukuri.adv.move_portraits
+module kozukuri.adv.moved
+module kozukuri.adv.narration
+module kozukuri.adv.open_history
+module kozukuri.adv.page
+module kozukuri.adv.place
+module kozukuri.adv.place_sign
+module kozukuri.adv.portrait
+module kozukuri.adv.portrait_at
+module kozukuri.adv.portrait_effect
+module kozukuri.adv.portrait_to
+module kozukuri.adv.portraits_drawn
+module kozukuri.adv.read_skip_button_click
+module kozukuri.adv.read_skip_button_enter
+module kozukuri.adv.read_skip_button_leave
+module kozukuri.adv.redraw_scene
+module kozukuri.adv.register_adv_hotspots
+module kozukuri.adv.resume_scene
+module kozukuri.adv.save_button_click
+module kozukuri.adv.save_button_enter
+module kozukuri.adv.save_button_leave
+module kozukuri.adv.save_comment
+module kozukuri.adv.scene_header
+module kozukuri.adv.show_message_window
+module kozukuri.adv.show_window
+module kozukuri.adv.skip_button_click
+module kozukuri.adv.skip_button_enter
+module kozukuri.adv.skip_button_leave
+module kozukuri.adv.slide_portraits
+module kozukuri.adv.sound
+module kozukuri.adv.speaker
+module kozukuri.adv.status_button_click
+module kozukuri.adv.status_button_enter
+module kozukuri.adv.status_button_leave
+module kozukuri.adv.stop_portraits
+module kozukuri.adv.stop_voice
+module kozukuri.adv.then_town_map
+module kozukuri.adv.unit_state
+module kozukuri.adv.voice
+module kozukuri.adv.wait_page
+module kozukuri.adv.white_screen

@@ -3318,6 +3318,9 @@
         "unit_widths": [0, 0, 13],
         "window_changed": [1, 1, 0]
       },
+      "patch_points": {
+        "kozukuri.place.chosen": "0xa6c"
+      },
       "waits": {
         "fade-surface-in-from-black": 2,
         "fade-surface-out-to-black": 1,
@@ -3685,6 +3688,17 @@
         "waypoint_y": [0, 0, 7],
         "window_changed": [1, 1, 0]
       },
+      "patch_points": {
+        "kozukuri.battle.fighters_chosen": "0x22a",
+        "kozukuri.battle.field_read": "0x2d6",
+        "kozukuri.battle.laid_out": "0x9f7",
+        "kozukuri.fighter.made": "0x2e51",
+        "kozukuri.fighter.fell": "0x45a6",
+        "kozukuri.item.taken": "0x6279",
+        "kozukuri.skill.used": "0x65ae",
+        "kozukuri.battle.done": "0x8bc0",
+        "kozukuri.battle.section_chosen": "0x8cee"
+      },
       "waits": {
         "crossfade-surfaces": 1,
         "fade-surface-in-from-black": 2,
@@ -4015,6 +4029,9 @@
         "unit_affections": [0, 0, 1],
         "unit_fights": [0, 0, 1],
         "unit_states": [0, 0, 1]
+      },
+      "patch_points": {
+        "kozukuri.section.checked": "0x26d"
       }
     },
     "CONFIG.BIN": {
@@ -6363,6 +6380,9 @@
         "window_scratch": [53, 7, 0],
         "window_shown": [1, 2, 0]
       },
+      "patch_points": {
+        "kozukuri.game.cleared": "0x40e"
+      },
       "waits": {
         "crossfade-surfaces": 3,
         "show-text": 3
@@ -6400,6 +6420,9 @@
         "unit_weight_levels": [0, 0, 1],
         "window_changed": [1, 1, 0],
         "window_colour": [1, 0, 0]
+      },
+      "patch_points": {
+        "kozukuri.game.started": "0xb3c"
       },
       "waits": {
         "fade-surface-in-from-black": 1,
@@ -6884,6 +6907,10 @@
         "window_changed": [2, 1, 0],
         "window_colour": [1, 0, 0],
         "window_picture": [1, 0, 0]
+      },
+      "patch_points": {
+        "kozukuri.home.affection_raised": "0x187d",
+        "kozukuri.home.trained": "0x1adc"
       },
       "waits": {
         "fade-surface-in-from-black": 1,
@@ -8461,6 +8488,9 @@
         "party_order": [0, 0, 1],
         "party_size": [3, 0, 0],
         "unit_points": [0, 0, 1]
+      },
+      "patch_points": {
+        "kozukuri.points.counted": "0x92"
       },
       "waits": {
         "crossfade-surfaces": 1,
@@ -15561,6 +15591,9 @@
         "system_mode": [0, 238, 0],
         "unit_affections": [45, 0, 0],
         "unit_states": [254, 0, 0]
+      },
+      "patch_points": {
+        "kozukuri.section.searched": "0x59fc"
       }
     },
     "SETADVFLAG.BIN": {
@@ -15718,6 +15751,9 @@
         "call_arguments": [3, 0, 0],
         "children": [2, 3, 0],
         "unit_states": [0, 0, 6]
+      },
+      "patch_points": {
+        "kozukuri.unit.state_set": "0x133"
       }
     },
     "SETEM.BIN": {
@@ -21741,6 +21777,10 @@
         "window_shown": [0, 1, 0]
       },
       "unnamed": [0, 3, 0],
+      "patch_points": {
+        "kozukuri.boot.data_layered": "0x154",
+        "kozukuri.section.entered": "0x444"
+      },
       "waits": {
         "show-and-clear-diagnostic": 1
       }

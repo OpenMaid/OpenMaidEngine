@@ -1,0 +1,83 @@
+# みんな大好き子づくりばんちょう's prologue with oms/examples/mods/example.kozukuri-new-scene: the title, a new game, the two pages of
+# the mod's own scene, a save on the first, the prologue's first page, and the save loaded back. Run it in a sandbox with no save and
+# no other mod's history (its catalog is the fourth). Native AGE takes the exported files in a scratch copy of its own:
+#   Ome.Cli omp export --game kozukuri --output-dir build/games/kozukuri/export-new-scene --mod oms/examples/mods/example.kozukuri-new-scene
+#   py -3.11 -X utf8 tools/native_scratch.py --game kozukuri --name newscene --replace (--overlay FILE for each file exported)
+#   py -3.11 -X utf8 tools/drive.py --game kozukuri native start --exe build/games/kozukuri/native-scratch-newscene/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game kozukuri port start --mod oms/examples/mods/example.kozukuri-new-scene
+#   py -3.11 -X utf8 tools/drive.py --game kozukuri <target> run tools/drive/scenarios/kozukuri-new-scene.steps
+# The export has the mod's catalog (APPEND04.AAI and .ALF, after the game's three) and SC0000, which runs the scene. SYSTEM3 runs
+# the catalog's first script by itself. The second page shows the item's name that script wrote, and after the load too: the game
+# writes its own name again first.
+# Both targets pass, and their shots are the same to the pixel but for the mark that moves at the window's right edge
+# (2026-12-28).
+
+rand-seed 13
+wait-state script=TITLE timeout=90 click=adv.next every=2   # LOGO plays a movie
+wait 6                                     # the title comes in
+move title.start
+wait 0.5
+click title.start hold=200
+wait-state script=GAMESTART timeout=30
+wait 1.7
+move start.begin
+wait 0.5
+click start.begin hold=200
+wait-state top=$4$SCENE@0x157 timeout=60   # the scene's first page
+settle timeout=20
+shot kozukuri-new-scene-page1
+
+move 300 592                               # the bar under the text
+wait 1.2
+move adv.save
+wait 0.6
+click adv.save
+wait-state script=SAVE timeout=10
+wait 1.5
+move slot.1
+wait 0.6
+click slot.1
+wait-state script=SBUNKI timeout=10
+wait 1
+move save.yes
+wait 0.4
+click save.yes hold=150
+wait-state top=$4$SCENE@0x157 timeout=30   # the save returns to the page
+settle timeout=20
+advance
+wait-state top=$4$SCENE@0x265 timeout=10   # its second
+settle timeout=20
+shot kozukuri-new-scene-page2
+advance
+wait-state top=SC0000@0x9fe1 timeout=20    # the prologue's first page
+settle timeout=20
+shot kozukuri-new-scene-prologue
+
+move 300 592                               # the bar under the text
+wait 1.2
+move adv.load
+wait 0.6
+click adv.load
+wait-state script=SAVE timeout=10
+wait 1.5
+move slot.1
+wait 0.6
+click slot.1
+wait-state script=SBUNKI timeout=10
+wait 1
+move save.yes
+wait 0.4
+click save.yes hold=150
+wait 2
+wait-state top=$4$SCENE@0x157 timeout=60
+settle timeout=20
+shot kozukuri-new-scene-loaded
+advance
+wait-state top=$4$SCENE@0x265 timeout=10
+settle timeout=20
+shot kozukuri-new-scene-loaded-page2       # the item's new name again
+advance
+wait-state top=SC0000@0x9fe1 timeout=20
+settle timeout=20
+shot kozukuri-new-scene-loaded-prologue
+state

@@ -442,6 +442,22 @@ Each folder is an unpacked Open Maid Pack; `Ome.Cli omp build DIR` packs one int
   `tools/drive/scenarios/mahosuku-test-start.steps` plays it on both targets, native AGE on the exported `TITLE.BIN`.
   `tools/drive/scenarios/port/mahosuku-base-events.steps` runs the three through a new play with a save and its load, a battle with
   the new enemy, a round of the training, the end of the game and a second play.
+- `example.kozukuri-prologue-line` is みんな大好き子づくりばんちょう's first mod (`docs/modding/games/kozukuri.md`): a page before the
+  first one of its prologue (SC0000, site 0x9ebe, the instruction that empties the window), through `kozukuri.adv`.
+  `NaturalBootIntegrationTests.MinnaDaisukiKozukuriBanchouPrologueFragmentIsTheFirstPage` boots a new game into it, and
+  `tools/drive/scenarios/kozukuri-prologue-line.steps` plays it on both targets, native AGE on the exported `SC0000.BIN`.
+- `example.kozukuri-new-scene` adds two scripts in its own append catalog, the fourth after the install's three. AUTO, its startup
+  script, renames item 1, and `SYSTEM3` runs it as it runs the first script of the game's own appends. SCENE is two pages that
+  the prologue runs before its first page, the second with a speaker and the item's new name. It targets `native`.
+  `NaturalBootIntegrationTests.MinnaDaisukiKozukuriBanchouNewSceneModPlaysItsSceneBeforeTheProloguesFirstPage` boots into it, and
+  `tools/drive/scenarios/kozukuri-new-scene.steps` plays it on both targets, with a save made in the scene and its load.
+- `example.kozukuri-event-log` logs the events `kozukuri-base` raises, with their fields, gives points, a companion, some affection
+  and training at `kozukuri.game.started` through the base mod's helpers, and keeps the list for the driver's `lua` step.
+  `example.kozukuri-new-enemy` is みんな大好き子づくりばんちょう's data file example (M3): unit 300 and item 49 with their records, both put
+  into the first battle, by the file alone. `example.kozukuri-test-start` turns the title's Quit into a start with that battle
+  (`docs/modding/games/kozukuri.md`, "A test start"). It targets `native`: `tools/drive/scenarios/kozukuri-test-start.steps`
+  plays it on both targets, native AGE on the exported `TITLE.BIN`.
+  `tools/drive/scenarios/port/kozukuri-base-events.steps` runs the three through every event of `kozukuri-base`.
 
 - `example.maidinbunny-prologue-line` is めいどいんばに～'s first mod (`docs/modding/games/maidinbunny.md`): a page before the first
   one of its prologue (S_001, site 0xf59, the instruction that resets the text box), through `maidinbunny.adv`, whose lines

@@ -1,0 +1,258 @@
+# Named patch points for みんな大好き子づくりばんちょう (mod loader spec §5: docs/superpowers/specs/2026-11-03-mod-loader-design.md).
+#
+# A point gives fragments a stable site name: `before site kozukuri.boot.data_layered { ... }`.
+# Each [[point.at]] entry is one revision of the script: the SHA-256 of its bytes as the catalog serves them
+# (`Ome.Cli oms-patch --fingerprint NAME.BIN --game kozukuri`) and the original dword offset of the instruction the
+# point names. The point's description says what holds when control reaches that instruction.
+#
+# Source data. Run `py -3.11 -X utf8 tools/patch_points_build.py --game kozukuri --build` after editing; it
+# validates every entry against the installed base and generates build/games/kozukuri/patch-points.json and
+# docs/patch-point-reference-kozukuri.md. Then run `tools/base_mod_build.py --build`, which copies the points into the
+# base mod.
+#
+# Update 1.01 put five files beside the archives, which the game opens first. ALLMAP is one, so its point has a place in both.
+
+[[point]]
+name = "kozukuri.boot.data_layered"
+script = "SYSTEM3.BIN"
+description = """
+The instruction after op 0x143 in SYSTEM3. INIT2 has run the 23 table scripts, and each append's AUTORUN its copies of \
+them; a mod's startup script runs in the same place, after the game's appends. So the tables are complete. Control \
+reaches here at every boot, and again while a load restores, with the save's cells back already \
+(docs/kozukuri-data-tables.md, "The start" and "Where the data is"). At a boot SYSTEM3 goes on to LOGO and OP, then to \
+INIT and TITLE."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:bbd9349df4e5449a60166283c6be2e966d497c10e460bf11eb6095edd8b7b968"
+site = 0x154
+
+[[point]]
+name = "kozukuri.game.started"
+script = "GAMESTART.BIN"
+description = """
+GAMESTART's exit: a play begins. difficulty is chosen, and what the player took over from a won play is back: money, the units \
+with bit 16 of unit_states, their training and what was spent on them. SYSTEM3 runs the town map next, whose search for a \
+section (kozukuri.section.searched) finds the prologue, section 0."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:c198430c9873480f734ae708bd8aca2eaa28f9cff847e0ae4826bf47753e063b"
+site = 0xb3c
+
+[[point]]
+name = "kozukuri.game.cleared"
+script = "GAMECLEAR.BIN"
+description = """
+A play is won: game_cleared and what a new play may take over are in the shared profile (carry_over_stored). The message \
+window closes next, and the title comes back."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:eddbdfa0a005a6e445012cc0a1500a6aaf55335d94a840b13d3455f8c84ddbce"
+site = 0x40e
+
+[[point]]
+name = "kozukuri.section.entered"
+script = "SYSTEM3.BIN"
+description = """
+SYSTEM3 is about to show story_section: it sets the section's flag, marks it in sections_seen and runs section_scripts of \
+it, from here on. What a mod writes to story_section is the section that comes instead. Several sections share a script, \
+which looks at story_section itself. A load goes on inside the scene and does not come here."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:bbd9349df4e5449a60166283c6be2e966d497c10e460bf11eb6095edd8b7b968"
+site = 0x444
+
+[[point]]
+name = "kozukuri.section.searched"
+script = "SCJUMP.BIN"
+description = """
+SCJUMP's exit: it has looked for a section of kind 1 (scene_search_kind, before the town map) or 2 (on going home). When it \
+found one, system_mode is 1, story_section the section and scene_entry_label 0; when it found none, system_mode is still 2. \
+A mod that has a section of its own for this moment writes those three here. SCJUMP's conditions are in its code, so \
+section_kinds alone does not bring such a section."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:b68fcbbb1aafc8c9a3a5791277056edf5ecc5b692c26640f44e2401da91b0645"
+site = 0x59fc
+
+[[point]]
+name = "kozukuri.section.checked"
+script = "CHECKSCCOND.BIN"
+description = """
+CHECKSCCOND's exit: scene_allowed is 1 when every condition of the section in scene_candidate holds, and 0 when one does \
+not. What a mod writes there is the answer. ALLMAP asks for each section of kind 6 or 7 in turn, and HOME for each talk of \
+the chosen unit, and the first that is allowed comes."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:3b5aa8dcb8c5198d73edb10581101a8d3969c50af74baf39a5d0788f348efe94"
+site = 0x26d
+
+[[point]]
+name = "kozukuri.place.chosen"
+script = "ALLMAP.BIN"
+description = """
+The player has chosen a place where something happens: place_chosen. What a mod writes there is the place that counts. \
+Place 1 leads home; any other sets place_level to 1 and brings its section. In the ending (ending_map) the places lead to \
+the sections of kind 7."""
+
+[[point.at]]                    # the loose file of update 1.01, which this install runs
+fingerprint = "sha256:27926946ac5eda6f7fda1ede1f24952e8d2566c895e515ab465882975b6f4e51"
+site = 0xa6c
+
+[[point.at]]                    # the one in DATA1.ALF
+fingerprint = "sha256:cc664cf23771548518b10fe2f4ed2e2eae7aec6cb0eb4747e183adffbe89fe76"
+site = 0xa49
+
+[[point]]
+name = "kozukuri.unit.state_set"
+script = "SETCHSTATE.BIN"
+description = """
+SETCHSTATE's exit: call_arguments has a unit, a bit and 1 to set it or 0 to clear it, and unit_states has the change. Bit 0 \
+means that its name is known, bit 1 that it has joined, bit 2 that it is away. After bit 1, allies and children are counted again. The scenes make a unit join \
+this way, and the children too."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:1cca8f616f2425bfb7c68720425953932b86f199615899563ade111f51ee73eb"
+site = 0x133
+
+[[point]]
+name = "kozukuri.home.trained"
+script = "HOME.BIN"
+description = """
+The points for training are spent: unit_gain_levels, unit_brake_levels, unit_speed_levels and unit_weight_levels of \
+home_unit have their new steps, and money is lower. Control reaches here once for all the steps the player had set."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:08f4603d630ce3648dfa8a832c6b548349de96124198bbc268d4f25f8e9ca1f7"
+site = 0x1adc
+
+[[point]]
+name = "kozukuri.home.affection_raised"
+script = "HOME.BIN"
+description = """
+Points are spent on home_unit: unit_money_spent is higher, and unit_affections is worked out from it, at most 100. What a \
+mod writes to unit_affections is what counts. home_mode has bit 1 for the visit that leads to a child, whose battle depends \
+on the affection, and bit 2 for a talk."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:08f4603d630ce3648dfa8a832c6b548349de96124198bbc268d4f25f8e9ca1f7"
+site = 0x187d
+
+[[point]]
+name = "kozukuri.battle.fighters_chosen"
+script = "BTL.BIN"
+description = """
+SETORDER is through, or the battle needs none: party_fighters and party_partners have the pairs that fight, in \
+party_order, and battle_map is the battle. Nothing of the field is loaded yet, so what a mod writes to battle_map is the \
+battle that begins. A battle that is tried again starts later than this."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:65fdd2a23f9d411343451ae5137f8f33c4bf6babead0a4270da5829e1846ce92"
+site = 0x22a
+
+[[point]]
+name = "kozukuri.battle.field_read"
+script = "BTL.BIN"
+description = """
+The field's two scripts have run (map_scripts and floor_script): start_x, start_y, the objects, the grounds with their \
+corners and kinds, the goal, and the places of the items are laid. BTL makes the units and the objects from them \
+next."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:65fdd2a23f9d411343451ae5137f8f33c4bf6babead0a4270da5829e1846ce92"
+site = 0x2d6
+
+[[point]]
+name = "kozukuri.battle.laid_out"
+script = "BTL.BIN"
+description = """
+Every unit and object of the battle stands on the field: fighter_units, fighter_x, fighter_y and what each brings \
+(fighter_guts, fighter_gains, fighter_brakes, fighter_speeds, fighter_weights, fighter_skills), by place: 0 the player's, 1 \
+and up the enemies, 20 and up the objects. The pictures are loaded next, and nothing is drawn yet."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:65fdd2a23f9d411343451ae5137f8f33c4bf6babead0a4270da5829e1846ce92"
+site = 0x9f7
+
+[[point]]
+name = "kozukuri.fighter.made"
+script = "BTL.BIN"
+description = """
+A unit has its numbers: those of its table's row, for one of the player's the training and those of the child it goes with \
+as well. battle_fighter is its place, and fighter_units the unit. What a mod writes to fighter_guts, fighter_gains, \
+fighter_brakes, fighter_speeds, fighter_weights and fighter_skills holds for the battle. Control reaches here for each unit \
+as a battle begins, and for the player's next pair when one has fallen."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:65fdd2a23f9d411343451ae5137f8f33c4bf6babead0a4270da5829e1846ce92"
+site = 0x2e51
+
+[[point]]
+name = "kozukuri.item.taken"
+script = "BTL.BIN"
+description = """
+A unit has run over an item: battle_item_near is the item, and battle_fighter the place of the unit. item_targets says \
+whether it works on the one who took it or on others, and the effect comes next. What a mod writes to battle_item_near is \
+the item that works."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:65fdd2a23f9d411343451ae5137f8f33c4bf6babead0a4270da5829e1846ce92"
+site = 0x6279
+
+[[point]]
+name = "kozukuri.skill.used"
+script = "BTL.BIN"
+description = """
+A unit uses its skill: battle_fighter is its place and skill_running the skill. SKILL shows the cut-in and runs the skill's \
+script next, from skill_scripts. The skill of a child works by itself while the gauge is full, and does not come \
+here."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:65fdd2a23f9d411343451ae5137f8f33c4bf6babead0a4270da5829e1846ce92"
+site = 0x65ae
+
+[[point]]
+name = "kozukuri.fighter.fell"
+script = "BTL.BIN"
+description = """
+A unit has fallen and is off the field: L[0x5fab] is its place and fighter_units of it the unit. For an enemy unit_points are \
+added to battle_points next; for the player's unit the next pair comes, if there is one. Bystanders come here \
+too."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:65fdd2a23f9d411343451ae5137f8f33c4bf6babead0a4270da5829e1846ce92"
+site = 0x45a6
+
+[[point]]
+name = "kozukuri.battle.done"
+script = "BTL.BIN"
+description = """
+The battle is decided: battle_result is 0 for a victory and 1 for a defeat. battle_points has what the falls and items gave, \
+and battle_time the milliseconds left. JUDGE shows the result next, and RESULT counts the points after a victory. What a \
+mod writes to battle_result is how it ends."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:65fdd2a23f9d411343451ae5137f8f33c4bf6babead0a4270da5829e1846ce92"
+site = 0x8bc0
+
+[[point]]
+name = "kozukuri.points.counted"
+script = "RESULT.BIN"
+description = """
+RESULT has counted what a victory gives: L[0xc] is the sum, 0 at least: battle_points, the battle's own (map_rewards), 3 for each \
+child and the seconds left, less unit_points of each fighter that was taken along. The page shows the sum next and adds it \
+to money, up to 999. What a mod writes to L[0xc] is what the player gets."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:b4caf5cdc7b3a6c0a37b700fb4de5e55e0dd18ee81080ea6af908c7d274dad0f"
+site = 0x92
+
+[[point]]
+name = "kozukuri.battle.section_chosen"
+script = "BTL.BIN"
+description = """
+The battle is over, and story_section is the section that comes next: section_after_win or section_after_loss. What a mod \
+writes to story_section is where the story goes on. A battle the player tries again does not come here."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:65fdd2a23f9d411343451ae5137f8f33c4bf6babead0a4270da5829e1846ce92"
+site = 0x8cee

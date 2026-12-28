@@ -139,7 +139,7 @@ In the ending (`ending_map`) the places lead to the sections of kind 7. ALLMAP s
 ## What a play has
 
 - `money` `G[0x10f8]`: 番長ポイント, 0 to 999.
-- `unit_states` `G[0x115f]`, by unit: bit 1 it has joined, bit 2 it is away, bit 16 a new play has taken it over and it has
+- `unit_states` `G[0x115f]`, by unit: bit 0 its name is known, so the message window shows it, bit 1 it has joined, bit 2 it is away, bit 16 a new play has taken it over and it has
   not joined yet. `SETCHSTATE` sets a bit for a scene and counts `allies` and `children` again; units 50 and 61 are not counted as children. `CHECKCHSTATE` brings a unit back
   once flag `home_flags[2]` is set, and takes units that are not there out of the pairs.
 - `unit_money_spent` and `unit_affections`: the affection is the points spent x 100 / `unit_affection_costs`, at most 100.

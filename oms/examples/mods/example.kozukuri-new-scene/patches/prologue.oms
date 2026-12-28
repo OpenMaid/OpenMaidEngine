@@ -1,0 +1,11 @@
+oms 1
+// SC0000 is the prologue. At 0x9e32 its first picture stands and its message window has not come yet: SCENE plays there. The
+// three lines are how the game's own scenes run another script.
+patch "SC0000.BIN" fingerprint "sha256:7b2652c280f01a2542c6afb6a8b154c01986811ed5c4fb564fc735bd79e9ab6f"
+use kozukuri.adv
+
+before site 0x9e32 {
+    cancel_hotspot_wait()
+    run asset "SCENE"
+    resume_scene()
+}

@@ -1,0 +1,96 @@
+omp = 3
+id = "example.kozukuri-event-log"
+name = "Event log (みんな大好き子づくりばんちょう)"
+version = "1.0.0"
+description = "Logs every event みんな大好き子づくりばんちょう's base mod raises, with its fields, to diagnostics/lua.log and to a list the console reads, and at the start of a play gives 50 points, a companion, some of 金城　椿's affection and two steps of training through the base mod's helpers."
+
+[game]
+profile = "kozukuri"
+target = "extended"
+
+[lua]
+api = 1
+
+[[requires]]
+id = "kozukuri-base"
+version = ">=1.0, <2"
+
+[[hooks]]
+event = "kozukuri.data.layered"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kozukuri.game.started"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kozukuri.game.cleared"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kozukuri.section.entered"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kozukuri.section.searched"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kozukuri.section.checked"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kozukuri.place.chosen"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kozukuri.unit.state_set"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kozukuri.home.trained"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kozukuri.home.affection_raised"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kozukuri.battle.fighters_chosen"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kozukuri.battle.field_read"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kozukuri.battle.began"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kozukuri.fighter.made"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kozukuri.item.taken"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kozukuri.skill.used"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kozukuri.fighter.fell"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kozukuri.battle.done"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kozukuri.points.counted"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "kozukuri.battle.section_chosen"
+handler = "event_log.lua:on_event"

@@ -1,0 +1,17 @@
+omp = 4
+id = "example.kozukuri-new-enemy"
+name = "A new enemy (みんな大好き子づくりばんちょう)"
+version = "1.0.0"
+description = "Adds an enemy, 月影の番長 (unit 300), and an item, 月の雫！ (item 49), by a data file alone, and puts both into the first battle, on the roof of 私立刀隠学園."
+
+[game]
+profile = "kozukuri"
+target = "extended"
+
+[[requires]]
+id = "kozukuri-base"
+version = ">=1.0, <2"
+
+[[data]]
+kind = "kozukuri.tables"
+file = "enemy.toml"

@@ -1,0 +1,9 @@
+omp = 1
+id = "example.kozukuri-test-start"
+name = "Test start in a battle (みんな大好き子づくりばんちょう)"
+version = "1.0.0"
+description = "The title's Quit button starts a play with the first battle, on the roof of 私立刀隠学園, where the page for choosing the pairs opens first, for testing a battle, an enemy or an item without the story before it. Start is as before."
+
+[game]
+profile = "kozukuri"
+target = "native"

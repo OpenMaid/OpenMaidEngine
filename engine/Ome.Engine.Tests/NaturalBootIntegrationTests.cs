@@ -1088,6 +1088,49 @@ public class NaturalBootIntegrationTests
                      rig.Device.Commands.Where(command => command.StartsWith("play 11 ", StringComparison.Ordinal)));
     }
 
+    /// <summary>M1's sample package for みんな大好き子づくりばんちょう, as 戦女神2's.</summary>
+    [Fact]
+    [Trait("Profile", "kozukuri")]
+    public void MinnaDaisukiKozukuriBanchouPrologueFragmentIsTheFirstPage()
+    {
+        string layer = LinkedSystem3Example("kozukuri", "example.kozukuri-prologue-line");
+        try
+        {
+            var (player, _, _) = RunMinnaDaisukiKozukuriBanchouNewGame(lastPage: 2, layer);
+            Assert.Equal(["[OMS] A mod put this page", "before the first one.", "「お兄ちゃん、おはよう！」"],
+                         player.Lines.Select(line => line.Text));
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
+    /// <summary>A mod's own append catalog in みんな大好き子づくりばんちょう, after the game's three. SYSTEM3 runs the first script of
+    /// each itself, so the link leaves SYSTEM3 as it is.</summary>
+    [Fact]
+    [Trait("Profile", "kozukuri")]
+    public void MinnaDaisukiKozukuriBanchouNewSceneModPlaysItsSceneBeforeTheProloguesFirstPage()
+    {
+        string layer = LinkedSystem3Example("kozukuri", "example.kozukuri-new-scene");
+        try
+        {
+            Assert.Equal(["APPEND04.AAI", "APPEND04.ALF", "SC0000.BIN"],
+                         Directory.EnumerateFiles(layer).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+            var (player, _, _) = RunMinnaDaisukiKozukuriBanchouNewGame(lastPage: 3, layer);
+            Assert.Equal(["$3$BTANINIT2.BIN", "$4$AUTO.BIN", "LOGO.BIN"],
+                         player.Entered.SkipWhile(name => name != "$3$BTANINIT2.BIN").Take(3));
+            Assert.Contains("$4$SCENE.BIN", player.Entered);
+            Assert.Equal(["[OMS] This scene is in the mod's own", "catalog, and the prologue runs it.", "Item 1: ",
+                          "[MOD] The mod's item", "「お兄ちゃん、おはよう！」"],
+                         player.Lines.Select(line => line.Text));
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
     /// <summary>Boots 魔法が世界を救います！, starts a new game and runs to that text wait (<see cref="RunSystem3NewGame"/>).
     /// </summary>
     private static (System3NewGame Player, Graphics Graphics, AudioRig Rig) RunMahouGaSekaiOSukuimasuNewGame(

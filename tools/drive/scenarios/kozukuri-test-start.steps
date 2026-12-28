@@ -1,0 +1,48 @@
+# みんな大好き子づくりばんちょう's first battle, on the roof of 私立刀隠学園, by oms/examples/mods/example.kozukuri-test-start: the
+# title's Quit begins a play there, with the page that asks for the pairs first. Native AGE takes the exported file in a scratch
+# copy of its own:
+#   Ome.Cli omp export --game kozukuri --output-dir build/games/kozukuri/export-test-start --mod oms/examples/mods/example.kozukuri-test-start
+#   py -3.11 -X utf8 tools/native_scratch.py --game kozukuri --name teststart --replace --overlay build/games/kozukuri/export-test-start/TITLE.BIN
+#   py -3.11 -X utf8 tools/drive.py --game kozukuri native start --exe build/games/kozukuri/native-scratch-teststart/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game kozukuri port start --mod oms/examples/mods/example.kozukuri-test-start
+#   py -3.11 -X utf8 tools/drive.py --game kozukuri <target> run tools/drive/scenarios/kozukuri-test-start.steps
+# Both targets pass. The picture before the battle is the same to the pixel, and the page's three differ only in the figures and
+# marks that move by the clock (2026-12-28).
+
+rand-seed 13
+wait-state script=TITLE timeout=90 click=adv.next every=2   # LOGO plays a movie
+wait 6                                     # the title comes in
+move title.quit
+wait 0.5
+click title.quit hold=200
+wait-state script=SETORDER timeout=30
+wait 3
+move order.stage
+wait 0.6
+click order.stage hold=150                 # ステージ情報
+wait 1.5
+shot kozukuri-test-start-stage
+move order.pairs
+wait 0.6
+click order.pairs hold=150                 # 出撃設定
+wait 1.2
+move 652 330
+wait 0.8
+shot kozukuri-test-start-pairs             # 金城　椿, whose values the page shows
+click 652 330 hold=150                     # into the first of the five places
+wait 1.2
+shot kozukuri-test-start-chosen
+move order.begin
+wait 0.6
+click order.begin hold=150                 # 戦闘開始
+wait-state script=BUNKI timeout=10
+wait 1
+move save.yes
+wait 0.5
+click save.yes hold=150
+wait-state script=VERSUS timeout=20
+wait 2.5
+shot kozukuri-test-start-versus
+wait-state script=READYGO timeout=60 click=adv.next every=2
+wait-state top=BTL timeout=30
+state

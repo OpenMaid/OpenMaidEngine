@@ -1746,16 +1746,18 @@ and `bg2-new-scene.steps` plays `example.bg2-new-scene`: a scene from the mod's 
 `pg2-prologue-line.steps` and `pg2-new-scene.steps` play 幻燐の姫将軍2's two of the same kind, in SC000,
 `kuutei-prologue-line.steps` and `kuutei-new-scene.steps` 空帝戦騎's, in its SC000, `reiki-prologue-line.steps` and
 `reiki-new-scene.steps` 冥色の隷姫's, in SC480, `tayuuta-prologue-line.steps` and `tayuuta-new-scene.steps`
-峰深き瀬にたゆたう唄's, in SC0000, and `mahosuku-prologue-line.steps` and `mahosuku-new-scene.steps` 魔法が世界を救います！'s, in
-SC000.
-Each says at its top how the exported mod gets into a native scratch copy. Both targets pass all twelve, and their shots are the
-same but for the mark that turns at the window's lower right (2026-12-26 to 28).
+峰深き瀬にたゆたう唄's, in SC0000, `mahosuku-prologue-line.steps` and `mahosuku-new-scene.steps` 魔法が世界を救います！'s, in SC000, and
+`kozukuri-prologue-line.steps` and `kozukuri-new-scene.steps` みんな大好き子づくりばんちょう's, in SC0000.
+Each says at its top how the exported mod gets into a native scratch copy. Both targets pass all fourteen, and their shots are the
+same but for the mark that moves at the window's lower right (2026-12-26 to 28).
 `reiki-test-start.steps` plays `example.reiki-test-start` the same way: the page of settings, 冥色の隷姫's first map and its 軍事
 page, the first two the same to the pixel on both targets and the third but for two arrows that pulse (2026-12-27).
 `tayuuta-test-start.steps` plays `example.tayuuta-test-start`: 峰深き瀬にたゆたう唄's page of settings, its first floor and a step
 on it, the same to the pixel on both targets but for the settings page's background, which moves (2026-12-27).
 `mahosuku-test-start.steps` plays `example.mahosuku-test-start`: 魔法が世界を救います！'s first battle of the second chapter, up to
 its list of items, the same to the pixel on both targets but for the hand of the enemy's clock (2026-12-28).
+`kozukuri-test-start.steps` plays `example.kozukuri-test-start`: みんな大好き子づくりばんちょう's page for choosing the pairs, the picture
+before its first battle, and the battle's start, the same on both targets but for what moves by the clock (2026-12-28).
 `maidinbunny-prologue-line.steps` does the same for めいどいんばに～'s prologue, S_001, with
 `oms/examples/mods/example.maidinbunny-prologue-line`, and both pages are the same on both targets in every pixel.
 `maidinbunny-signpost.steps` loads a save made in the first room, walks up to the post of `example.maidinbunny-signpost` and reads
@@ -2003,6 +2005,9 @@ three minutes, 2026-12-27).
 `mahosuku-base-events.steps` does it for 魔法が世界を救います！'s three and every event of `mahosuku-base`: a new play with a save and
 its load, a battle with the example's new enemy, a round of the training, the end of the game and a second play that takes over
 from it (about two minutes, 2026-12-28).
+`kozukuri-base-events.steps` does it for みんな大好き子づくりばんちょう's three and every event of `kozukuri-base`: a new play with a save and
+its load, the first battle with the example's new enemy and item, the town map, training and an evening at home, the end of the
+game and a second play that takes over from it (about three minutes, 2026-12-28).
 `maidinbunny-base-events.steps` checks every event of
 `maidinbunny-base` the same way, from a new game (its opening at eight times the speed, about two minutes) to the load of the
 save it makes in the first room (2026-12-26). `fuukan-base-events-play.steps`,

@@ -23,7 +23,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Himegari Dungeon Meister | `himegari` | `SYS4422` | P3 (complete) | M3 (base mod) | [the guide](himegari.md) |
 | Kamidori Alchemy Meister | `kamidori` | `SYS4433` | P3 (complete) | M3 (base mod) | [the guide](kamidori.md) |
 | Madou Koukaku | `koukaku` | `SYS4443` | P3 (complete) | M3 (base mod) | [the guide](koukaku.md) |
-| Minna Daisuki Kozukuri Banchou | `kozukuri` | `SYS3335` | P3 (complete) | none | [the guide](kozukuri.md) |
+| Minna Daisuki Kozukuri Banchou | `kozukuri` | `SYS3335` | P3 (complete) | M3 (base mod) | [the guide](kozukuri.md) |
 | Kuutei Senki | `kuutei` | `SYS3321` | P3 (complete) | M3 (base mod) | [the guide](kuutei.md) |
 | Amayui Labyrinth Meister | `labyrinth` | `SYS4485` | P3 (complete) | M3 (base mod) | [the guide](labyrinth.md) |
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
@@ -203,18 +203,18 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `kozukuri` (`--game kozukuri`) |
 | Title | Minna Daisuki Kozukuri Banchou (みんな大好き子づくりばんちょう) |
-| Support | play P3 (complete); modding none |
+| Support | play P3 (complete); modding M3 (base mod) |
 | Engine build | AGE `3.35E` |
 | Engine ABI | `SYS3335` |
 | Catalog revision | `S3IC335` |
 | Boot script | `SYSTEM3.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/kozukuri/` beside the repository by default |
 | Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/kozukuri/` of the engine's data folder) |
-| OMS modules | `kozukuri.globals`, `kozukuri.scripts` (generated) |
-| Speakers | no dialogue prelude yet |
+| OMS modules | `kozukuri.globals`, `kozukuri.scripts` (generated); `kozukuri.adv` ([its source in `kozukuri-base`](../../../mods/kozukuri-base/oms/adv.oms)) |
+| Speakers | no list of them: the guide says how a page names one |
 | Tables | `unit[500]` (27 fields), `unit_at_home[100]` (27 fields), `skill[500]` (6 fields), `item[100]` (17 fields), `place[100]` (19 fields), `battle[300]` (17 fields), `enemy_set[300]` (2 fields), `item_set[300]` (3 fields), `ground[100]` (9 fields), `object[100]` (9 fields), `section[2000]` (13 fields), `portrait[1000]` (14 fields), `balloon[50]` (4 fields), `gallery_picture[1000]` (4 fields), `voice[100]` (3 fields), `animation[100]` (6 fields), `clip[500]` (9 fields) ([reference](../../global-reference-kozukuri.md)) |
-| Named patch points | none yet (fragments use offsets) |
-| Publisher's page | none |
+| Named patch points | `kozukuri.boot.data_layered`, `kozukuri.game.started`, `kozukuri.game.cleared`, `kozukuri.section.entered`, `kozukuri.section.searched`, `kozukuri.section.checked`, `kozukuri.place.chosen`, `kozukuri.unit.state_set`, `kozukuri.home.trained`, `kozukuri.home.affection_raised`, `kozukuri.battle.fighters_chosen`, `kozukuri.battle.field_read`, `kozukuri.battle.laid_out`, `kozukuri.fighter.made`, `kozukuri.item.taken`, `kozukuri.skill.used`, `kozukuri.fighter.fell`, `kozukuri.battle.done`, `kozukuri.points.counted`, `kozukuri.battle.section_chosen` ([reference](../../patch-point-reference-kozukuri.md)) |
+| Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Minna Daisuki Kozukuri Banchou's guide](kozukuri.md) |
 
 ## Kuutei Senki

@@ -1,0 +1,48 @@
+# A new enemy on a free id (295 and up have no record), with the pictures of 番長 (unit 101), the leader of the first battle.
+[unit.300]
+name = "月影の番長"
+title = "流れの番長"
+sheets = { 0 = 6469, 1 = 6470 }                 # standing and running, and the rest
+width = 80
+height = 80
+offset_x = 40                                   # its middle within the picture
+offset_y = 44
+radius = 43                                     # the circle others run against
+guts = 200                                      # 根性, the size of its gauge
+gain = 40                                       # 気合, what a collision adds to it: full after five
+brake = 45                                      # 制動
+speed = 40                                      # 速度
+weight = 40                                     # 重量
+points = 25                                     # what its fall gives
+kind = 1                                        # an enemy
+skill = 11                                      # 番長's
+routines = { 0 = 1, 1 = 1, 2 = 1 }              # by difficulty; 1 runs at the player
+skill_routines = { 0 = 1, 1 = 1, 2 = 2 }        # by difficulty; 0 never uses the skill
+title_kind = 2
+
+# It joins the first battle, on the roof (屋上, battle 11), whose enemies are set 1. Place 0 is the player's. The field has
+# starting places for five enemies, and 簡単 and 通常 use three of them.
+[enemy_set.1]
+counts = { 0 = 4, 1 = 4 }                       # by difficulty
+units = { 4 = 300 }
+
+# A new item on a free id (49 to 99): the gauge a quarter up, and 気合 half as much again for eight seconds. It looks like 根性ＵＰ！.
+[item.49]
+name = "月の雫！"
+target = 1                                      # for who takes it
+seconds = 8
+guts = 25                                       # in per cent
+gain = 50
+sheet_x = 280
+sheet_y = 0
+width = 70
+height = 70
+offset_x = 35
+offset_y = 35
+radius = 35
+label = 1                                       # the words over the unit
+
+# It is among the items of the same battle, item set 1, and comes more often than each of the others.
+[item_set.1]
+items = { 14 = 49 }
+weights = { 14 = 60 }

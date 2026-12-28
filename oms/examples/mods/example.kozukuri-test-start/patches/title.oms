@@ -1,0 +1,24 @@
+oms 1
+// みんな大好き子づくりばんちょう's title asks the game to close at TITLE@0x517. Here that button starts a play in the middle: with a
+// battle, and what the story would have set for it. As the place's first battle it opens with SETORDER, where the pairs are
+// chosen. Start is as ever.
+patch "TITLE.BIN" fingerprint "sha256:2b4343785a4728cb37912b3d0c83ba5b44f26f2cd69da2524d84c24d86625beb"
+use kozukuri.globals
+
+replace site 0x517 {                    // the exit request
+    difficulty = 0x1                    // 通常
+    money = 0x64
+    unit_states[0x1] = 0x3              // 馬浪　貴劉, 金城　椿 and 女神っこ: the name is known, and joined
+    unit_states[0x3] = 0x3
+    unit_states[0x32] = 0x3
+    allies = 0x2
+    children = 0x0
+    place_chosen = 0x2                  // 私立刀隠学園
+    place_level = 0x1
+    battle_map = 0xb                    // the place x 5 + the level: the roof
+    section_after_win = 0x2             // as the battle's row has it
+    section_after_loss = -(0x1)         // asks whether to try again
+    system_mode = 0x4                   // SYSTEM3 runs the battle next
+    L[0x35] = 0x1                       // the title is over
+    return
+}

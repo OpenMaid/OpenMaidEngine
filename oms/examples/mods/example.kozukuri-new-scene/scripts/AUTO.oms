@@ -1,0 +1,9 @@
+oms 1
+// The mod's startup script: the first name of [scripts]. SYSTEM3 runs the first script of every append catalog, the game's
+// own three first, after the scripts that fill the data tables. It does so at every start of the game and at every load.
+script "AUTO"
+use kozukuri.globals
+
+    // Names are in no save, so each start and each load writes this one again.
+    item[0x1].name = set_string("[MOD] The mod's item")
+    exit

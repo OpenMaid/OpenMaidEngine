@@ -47,6 +47,10 @@ point = "adv.next"        # where `advance` clicks: the middle of the canvas
 "slots.leave" = [681, 583]
 "save.yes" = [400, 251]          # SBUNKI, the question before each
 "save.no" = [400, 294]
+# SETORDER, the page before a battle: its three entries at the right
+"order.pairs" = [752, 481]       # 出撃設定
+"order.stage" = [752, 514]       # ステージ情報
+"order.begin" = [752, 543]       # 戦闘開始
 # CONFIG, the options page
 "config.basic" = [90, 57]
 "config.voices" = [330, 57]

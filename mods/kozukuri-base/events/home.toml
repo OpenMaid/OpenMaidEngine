@@ -1,0 +1,38 @@
+# The hero's home, where points are spent (Lua scripting spec §9.2). Hand-written: each event names its point and gives each
+# field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "kozukuri.home.trained"
+point = "kozukuri.home.trained"
+description = """
+Points were spent on a unit's training. Its steps are the new ones (unit_gain_levels, unit_brake_levels, unit_speed_levels, \
+unit_weight_levels), and money is lower. Raised once for all the steps the player had set."""
+
+[[event.field]]
+name = "unit"
+at = "home_unit"
+type = "int"
+
+[[event.field]]
+name = "money"
+at = "money"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "kozukuri.home.affection_raised"
+point = "kozukuri.home.affection_raised"
+description = """
+Points were spent on getting closer to a unit. affection is the new value, 0 to 100, and writing it changes it. The next \
+points spent on the unit work it out again from unit_money_spent."""
+
+[[event.field]]
+name = "unit"
+at = "home_unit"
+type = "int"
+
+[[event.field]]
+name = "affection"
+at = "unit_affections[home_unit]"
+type = "int"
+access = "rw"

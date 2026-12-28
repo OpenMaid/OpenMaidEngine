@@ -62,7 +62,7 @@ public sealed class BaseModTests : IDisposable
     {
         // The base mods, and ome-records, the library they apply record tables with (data patches spec §6.4).
         Assert.Equal(["amayui-base", "arterial-base", "bg0-base", "bg2-base", "fuukan-base", "himegari-base",
-            "kamidori-base", "koukaku-base", "kuutei-base", "labyrinth-base", "ladea-base", "mahosuku-base", "maidinbunny-base", "ome-records", "pg2-base", "reiki-base", "rhapsody-base", "sankai-base", "tayuuta-base", "tenmei-base",
+            "kamidori-base", "koukaku-base", "kozukuri-base", "kuutei-base", "labyrinth-base", "ladea-base", "mahosuku-base", "maidinbunny-base", "ome-records", "pg2-base", "reiki-base", "rhapsody-base", "sankai-base", "tayuuta-base", "tenmei-base",
             "verita-base"],
             ShippedPackages.Ids);
         foreach (string id in ShippedPackages.Ids.Where(id => id.EndsWith("-base", StringComparison.Ordinal)))
@@ -120,6 +120,7 @@ public sealed class BaseModTests : IDisposable
             // fusion.loaded, and 幻燐の姫将軍2's the same three, with a material for the crystal. 空帝戦騎's are a
             // map's, and 冥色の隷姫's what a new game starts with, at start.written. 峰深き瀬にたゆたう唄's are that, a
             // list of enemies, a list of found things and the clips of an animation, and 魔法が世界を救います！'s the last alone.
+            // みんな大好き子づくりばんちょう's boot builds every table.
             ModKind kind = Assert.Single(shipped.Manifest.Accepts);
             Assert.Equal($"{game}.tables", kind.Kind);
             (string, string)[] at = game switch
@@ -136,6 +137,7 @@ public sealed class BaseModTests : IDisposable
                 "tayuuta" => [("tayuuta.data.layered", "tables.lua:apply_boot"), ("tayuuta.start.written", "tables.lua:apply_start"),
                               ("tayuuta.encounters.filled", "tables.lua:apply_encounters"),
                               ("tayuuta.loot.filled", "tables.lua:apply_loot"), ("tayuuta.animation.filled", "tables.lua:apply_animation")],
+                "kozukuri" => [("kozukuri.data.layered", "tables.lua:apply_boot")],
                 "mahosuku" => [("mahosuku.data.layered", "tables.lua:apply_boot"), ("mahosuku.animation.filled", "tables.lua:apply_animation")],
                 "arterial" => [("arterial.data.layered", "tables.lua:apply_boot"), ("arterial.area.loaded", "tables.lua:apply_area")],
                 "verita" => [("verita.data.layered", "tables.lua:apply_boot"), ("verita.map.loaded", "tables.lua:apply_dungeon"),

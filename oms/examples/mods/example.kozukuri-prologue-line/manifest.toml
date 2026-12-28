@@ -1,0 +1,9 @@
+omp = 1
+id = "example.kozukuri-prologue-line"
+name = "みんな大好き子づくりばんちょう prologue line"
+version = "1.0.0"
+description = "Inserts a page before the first page of みんな大好き子づくりばんちょう's prologue."
+
+[game]
+profile = "kozukuri"
+target = "native"

@@ -374,7 +374,7 @@ address = "0x115f"
 name = "unit_states"
 category = "data-table"
 type = "int[100]"
-usage = "A unit's state, by unit: bit 0 its name is hidden, bit 1 it has joined, bit 2 it is away, bit 3 it is taken already, bit 16 a new play has taken it over, and it has not joined yet. Set by SETORDER@0xfe4, BTL@0x122, CHECKCHSTATE@0x60, GAMESTART@0x590 and 3 more scripts; read by CALLBACK_LOAD@0x5a4, CALLBACK_SETTING@0x402, CALLBACK_WINDOW@0x413, CHECKCHSTATE@0x1d and 124 more scripts."
+usage = "A unit's state, by unit: bit 0 its name is known, bit 1 it has joined, bit 2 it is away, bit 3 it is taken already, bit 16 a new play has taken it over, and it has not joined yet. Set by SETORDER@0xfe4, BTL@0x122, CHECKCHSTATE@0x60, GAMESTART@0x590 and 3 more scripts; read by CALLBACK_LOAD@0x5a4, CALLBACK_SETTING@0x402, CALLBACK_WINDOW@0x413, CHECKCHSTATE@0x1d and 124 more scripts."
 source = "investigation"
 confidence = "med"
 

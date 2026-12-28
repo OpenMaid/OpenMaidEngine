@@ -970,7 +970,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   Done when the sample game ships and runs in CI, and bg1 and pg1 are each playable from the player's own copy or dropped with a
   reason. The first step is a design spec for games without an AGE install.
 - **Onboard みんな大好き子づくりばんちょう (kozukuri, AGE 3.35E, catalog `S3IC335`, scripts `SYS3335`).** The eighth SYS3 game and the
-  second of the Anastasia brand. The work is on `feature/kozukuri`, from `feature/sys3`, and stays off `develop` with it.
+  second of the Anastasia brand. The work is on `feature/kozukuri`, from `feature/sys3`, and stays off `develop` with it. It
+  stands at **P3** and **M3** since 2026-12-28.
   - **Steps 1 and 2 are done (2026-12-28), P0.** Every intake check passes: 474 scripts (361 base, 113 append across three
     append catalogs, `APPEND01.AAI` 437 entries, `APPEND02.AAI` 440, `APPEND03.AAI` 409); 1,649,635 instructions, 203
     distinct opcodes, 1 without a handler (`0xda`, 1 site in `TITLE.BIN`, also the only opcode no supported game uses);
@@ -1005,7 +1006,13 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 8 is done (2026-12-28):** seventeen battles with every rule by which one is won, the pages around a battle, the home, the
     town map, the status page and a scene of our own run on both as the original has them (`engine-re.md`, "Battles, the home, the
     map and the pages against the original"). No fault of the port came up.
-  - **Next:** step 10, M1 and M3.
+  - **Step 10 is done (2026-12-28), M3:** every script rebuilds from Open Maid Script at the three levels, and `kozukuri-base`
+    carries the toolchain, twenty events with their patch points, six helpers and the data kind `kozukuri.tables`. Five examples
+    play in the port, three of them on both targets. The guide is `modding/games/kozukuri.md`.
+  - **Step 11 is done (2026-12-28):** the references are current, and the engine's suite and the workspace gates pass.
+  - **Open:** the play to the ending (P4), which is the user's.
+
+  Done at P3 and M3, or where the user stops it.
 - **Onboard 魔法が世界を救います！ (mahosuku, AGE 3.32A, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "go ahead and
   bring mahosuku up to the same level" (the other SYS3 games' P3 and M3). The seventh SYS3 game and the first of the Anastasia brand.
   The work is on `feature/sys3` (merged there 2026-12-28) and stays off `develop` until the user says so. It stands at **P3** and

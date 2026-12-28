@@ -1,0 +1,146 @@
+# The boot's data, a play's start and end, and what the story does next (Lua scripting spec §9.2). Hand-written: each event
+# names its point and gives each field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "kozukuri.data.layered"
+point = "kozukuri.boot.data_layered"
+description = """
+At boot, once INIT2, each append's AUTORUN and every mod's startup script have run: the tables are complete (units, skills, \
+items, places, battles, enemies, sections, portraits, animations), and nothing has used them yet. A handler that edits a \
+table changes it until the tables are built again. The tables are not saved: a load builds them again and raises this again \
+while it restores (maid.session.restoring is true), so the handler makes its edit again. The save's own cells are back by \
+then, so a handler that writes one, money for example, takes the save's value away. The data files of kozukuri.tables are \
+written here, among this event's handlers in the mods' load order."""
+
+[[event]]
+name = "kozukuri.game.started"
+point = "kozukuri.game.started"
+description = """
+A play begins, and the prologue is next. A load does not raise this. carried_over is 1 when the play began after a won one; \
+what the player took over from it is in place already. Writing money changes what the player has."""
+
+[[event.field]]
+name = "carried_over"
+at = "story_flags[901]"
+type = "int"
+
+[[event.field]]
+name = "difficulty"
+at = "difficulty"               # 0 to 2
+type = "int"
+
+[[event.field]]
+name = "money"
+at = "money"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "kozukuri.game.cleared"
+point = "kozukuri.game.cleared"
+description = """
+A play is won, and what a new play may take over is stored (stored is 1). The title comes next."""
+
+[[event.field]]
+name = "stored"
+at = "carry_over_stored"
+type = "int"
+
+[[event]]
+name = "kozukuri.section.entered"
+point = "kozukuri.section.entered"
+description = """
+The story is about to show section. Writing it sends the story to another section. Raised before every section; a load goes on \
+inside the scene and does not raise it."""
+
+[[event.field]]
+name = "section"
+at = "story_section"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "kozukuri.section.searched"
+point = "kozukuri.section.searched"
+description = """
+The game has looked for a section to show before the town map (kind 1) or on the way home (kind 2). mode is 1 when it found \
+one, and section is that section; mode is still 2 when it found none. For a section of a mod's own, write section and set \
+mode to 1 and label to 0, or call the base mod's play_section, which does all three. The conditions of the game's own \
+sections of these kinds are in a script, not in the section table."""
+
+[[event.field]]
+name = "kind"
+at = "scene_search_kind"
+type = "int"
+
+[[event.field]]
+name = "mode"
+at = "system_mode"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "section"
+at = "story_section"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "label"
+at = "scene_entry_label"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "kozukuri.section.checked"
+point = "kozukuri.section.checked"
+description = """
+The game asks whether section may come: a talk at home, one about a child after the town map, or a place of the ending. \
+allowed is 1 when every condition of its row holds, and writing it changes the answer. Raised for one section after \
+another until one is allowed, so many times in a play."""
+
+[[event.field]]
+name = "section"
+at = "scene_candidate"
+type = "int"
+
+[[event.field]]
+name = "allowed"
+at = "scene_allowed"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "kozukuri.place.chosen"
+point = "kozukuri.place.chosen"
+description = """
+The player has chosen a place on the town map where something happens. Writing place changes where they go; 1 is the hero's \
+home. The place's section comes next, and it leads to a battle."""
+
+[[event.field]]
+name = "place"
+at = "place_chosen"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "kozukuri.unit.state_set"
+point = "kozukuri.unit.state_set"
+description = """
+A scene has changed a unit's state: value 1 set the bit and 0 cleared it. Bit 0 means that its name is known, 1 that it has \
+joined, 2 that it is away. allies and children are counted already. The base mod's set_joined does not raise this."""
+
+[[event.field]]
+name = "unit"
+at = "call_arguments[0]"
+type = "int"
+
+[[event.field]]
+name = "bit"
+at = "call_arguments[1]"
+type = "int"
+
+[[event.field]]
+name = "value"
+at = "call_arguments[2]"
+type = "int"
