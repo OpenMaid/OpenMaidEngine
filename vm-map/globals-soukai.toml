@@ -1,0 +1,1707 @@
+# vm-map/globals-soukai.toml -- CANONICAL living global-variable registry for 蒼海の皇女たち
+# (soukai, AGE 4.14A; hand-edited). Global addresses are per game, so this is separate from the
+# other games' registries; the schema is identical (the type implies the bank: `string...` entries are
+# string-bank cells, everything else integer cells).
+# Generated artifacts (build/games/soukai/globals.json, docs/global-reference-soukai.md) come from this file via
+# `tools/globals_build.py --game soukai --build`. Do not edit those.
+# Layouts and evidence: docs/soukai-data-tables.md. Only what is understood has a name here.
+[meta]
+note = "Curated 蒼海の皇女たち global addresses. Names started 2026-12-28 from the table layouts of tools/init_layout.py and the scripts that write and read each cell."
+
+# ---- The root loop (docs/soukai-data-tables.md, "The start") ----
+
+[[global]]
+address = "0x0"
+name = "system_mode"
+category = "index-pointer"
+type = "int"
+usage = "What SYSTEM4 runs next, once a pass of its loop. Set by BTJUMP@0x42, BTL@0xd5, MAP@0x7b, PATROL@0x287 and 121 more scripts; read by BBUNKI@0x0, BTL@0x21, BUNKI@0x0, CALLBACK_LOAD@0xb1 and 16 more scripts."
+values = { "1" = "A scene: scene_id's script", "2" = "A patrol: the scene of a place of the map", "4" = "A battle's next step (BTL)" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2"
+name = "settings_initialized"
+category = "ui-toggle"
+type = "int"
+usage = "1 once the first start has stored the settings' defaults (INITCONFIG). Kept in the shared profile. Set by SYSTEM4@0x156; read by SYSTEM4@0x159."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x24b4"
+name = "scene_id"
+category = "index-pointer"
+type = "int"
+usage = "The scene to show: SCINIT's row. A scene's script goes to the part of this number. Set by BTJUMP@0x4c, BTL@0xdf, MAP@0x64, TITLE@0x542 and 25 more scripts; read by BTJUMP@0x51, BTL@0xe4, MAP@0x73, SC0000@0xa89 and 108 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7"
+name = "scene_script_id"
+category = "index-pointer"
+type = "int"
+usage = "The script of scene_id, from scene_scripts. What sets the one sets the other. Set by BTJUMP@0x58, BTL@0xeb, MAP@0x787, PATROL@0x62 and 4 more scripts; read by PATROL@0x33, SYSTEM4@0x28b, TITLE@0x54a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xbd9"
+name = "scene_loop"
+category = "index-pointer"
+type = "int"
+usage = "-1 makes a scene's script begin again at its first line, for another part of the same script. Set by BTJUMP@0x47, BTL@0xda, MAP@0x76f, SC0100@0xf1af and 24 more scripts; read by SC0000@0x843, SC0100@0x843, SC0110@0x843, SC0120@0x843 and 114 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xa"
+name = "current_scene_script"
+category = "index-pointer"
+type = "int"
+usage = "A scene's own script id, which it writes as it begins. Nothing reads it. Set by SC0000@0xa82, SC0100@0xa82, SC0110@0xa82, SC0120@0xa82 and 114 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x9"
+name = "window_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture of the message window: SYSTEM4 sets it once. Set by SYSTEM4@0x171; read by MENU@0x4ab, SYSTEM4@0x25c."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x18bb"
+name = "sound_channels"
+category = "data-table"
+type = "int[6]"
+usage = "The channels a scene plays its sounds on: SYSTEM4 sets 0, 4, 5, 6 and 9. Set by SYSTEM4@0x176; read by SC0210@0xd97e, SC0100@0x1242, SC0110@0x17754, SC0120@0x98bd and 20 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x853b"
+name = "section_asked"
+category = "ui-toggle"
+type = "int"
+usage = "The developers' switch: a scene then asks for the part to begin at. Set by TITLE@0x53d, SC0000@0x879, SC0100@0x879, SC0110@0x879 and 115 more scripts; read by SC0000@0x82b, SC0100@0x82b, SC0110@0x82b, SC0120@0x82b and 114 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x24b0"
+name = "loop_index"
+category = "counter"
+type = "int"
+usage = "The counter of a loop over layers or gallery entries. Set by PATROL@0x1ca, SYSTEM4@0x422, TITLE@0x764, SC0000@0x9ec and 118 more scripts; read by PATROL@0x1d2, SYSTEM4@0x42a, TITLE@0x76c, SC0000@0x9f4 and 118 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x24b1"
+name = "loop_index_inner"
+category = "counter"
+type = "int"
+usage = "The counter of the loop inside it. Set by PATROL@0x20b, SYSTEM4@0x463, TITLE@0x7a5, SC0000@0xa2d and 118 more scripts; read by PATROL@0x213, SYSTEM4@0x46b, TITLE@0x7ad, SC0000@0xa35 and 118 more scripts."
+source = "investigation"
+confidence = "med"
+
+# ---- The story (docs/soukai-data-tables.md, "The story") ----
+
+[[global]]
+address = "0x21"
+name = "story_flags"
+category = "story-flag"
+type = "int[2000]"
+usage = "The flags of the story, 0 or 1 but for a few low ones. Flag n, from 100 up, is 1 once scene n was shown. 10 to 13, 32, 41 to 45, 54 and 55 are choices SCJUMP asks for; 60 to 69 describe the enemy of the battle for the battle scenes that several battles share. Set by BENCHMARK@0x8dc, PATROL@0x362, SYSTEM4@0x59a, TITLE@0xce7 and 119 more scripts; read by BTJUMP@0x3626f, BENCHMARK@0xb18, PATROL@0x59e, SYSTEM4@0x7d6 and 121 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7f1"
+name = "battle_flags"
+category = "story-flag"
+type = "int[1000]"
+usage = "The flags of one battle, cleared as it begins: 1 once a branch of BTJUMP was taken. 0 to 499 fifty for each command, 501 to 599 what the passing turns bring, 601 and up what the enemy does. An effect names them by their number + 2000. Set by TITLE@0xc1f, BENCHMARK@0x8f9, BTJUMP@0x2f, PATROL@0x37f and 120 more scripts; read by BTJUMP@0xf73."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xfc7"
+name = "story_search_kind"
+category = "index-pointer"
+type = "int"
+usage = "What SCJUMP is asked for. Set by GAMESTART@0x0, MAP@0x26, PATROL@0x41, SYSTEM4@0x299; read by SCJUMP@0x0."
+values = { "1" = "The next scene of the story", "2" = "The scene of a place on board", "3" = "The scene of a place in the quarters" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xfc8"
+name = "patrol_place"
+category = "index-pointer"
+type = "int"
+usage = "The place of the patrol map SCJUMP is asked about, from 0. Set by MAP@0x47; read by MAP@0x4f, SCJUMP@0x2ffb."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1030"
+name = "affection_stia"
+category = "counter"
+type = "int"
+usage = "How close スティア is to the captain, 0 to 99. Set by BENCHMARK@0x9e4, PATROL@0x46a, SYSTEM4@0x6a2, TITLE@0xdef and 119 more scripts; read by BENCHMARK@0x9e4, PATROL@0x46a, SYSTEM4@0x6a2, TITLE@0xdef and 120 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1031"
+name = "affection_rino"
+category = "counter"
+type = "int"
+usage = "How close リノ is, 0 to 99. Set by BENCHMARK@0xa14, PATROL@0x49a, SYSTEM4@0x6d2, TITLE@0xe1f and 119 more scripts; read by BENCHMARK@0xa14, BTJUMP@0x2f02b, PATROL@0x49a, SYSTEM4@0x6d2 and 121 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1034"
+name = "affection_safine"
+category = "counter"
+type = "int"
+usage = "How close サフィーヌ is, 0 to 99. Set by BENCHMARK@0xa44, PATROL@0x4ca, SYSTEM4@0x702, TITLE@0xe4f and 119 more scripts; read by BENCHMARK@0xa44, PATROL@0x4ca, SYSTEM4@0x702, TITLE@0xe4f and 120 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1037"
+name = "affection_merika"
+category = "counter"
+type = "int"
+usage = "How close メリーカ is, 0 to 99. Set by BENCHMARK@0xa74, PATROL@0x4fa, SYSTEM4@0x732, TITLE@0xe7f and 119 more scripts; read by BENCHMARK@0xa74, PATROL@0x4fa, SYSTEM4@0x732, TITLE@0xe7f and 120 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x103a"
+name = "affection_rani"
+category = "counter"
+type = "int"
+usage = "How close ラーニ is, 0 to 99. Set by BENCHMARK@0xad4, PATROL@0x55a, SYSTEM4@0x792, TITLE@0xedf and 119 more scripts; read by BENCHMARK@0xad4, PATROL@0x55a, SYSTEM4@0x792, TITLE@0xedf and 120 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x103b"
+name = "affection_ulrike"
+category = "counter"
+type = "int"
+usage = "How close ウルリケ is, 0 to 99. Set by BENCHMARK@0xaa4, PATROL@0x52a, SYSTEM4@0x762, TITLE@0xeaf and 119 more scripts; read by BENCHMARK@0xaa4, PATROL@0x52a, SYSTEM4@0x762, TITLE@0xeaf and 120 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x104e"
+name = "affection_unused"
+category = "counter"
+type = "int"
+usage = "By its place the affection of character 32. SC0320 reads it once and nothing sets it. Read by SC0320@0x2420."
+source = "investigation"
+confidence = "low"
+
+[[global]]
+address = "0xc8"
+name = "chapter_part"
+category = "string-table"
+type = "string"
+usage = "The part of the story, 序章 at first. SAVE writes it into a slot's title. Set by INIT@0x0, SC0100@0x49f9, SC0110@0xfd99, SC0200@0xb27 and 5 more scripts; read by SAVE@0xaf2, SC0100@0x17d76, SC0110@0x1a4be, SC0200@0x1c229 and 4 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xca"
+name = "chapter_title"
+category = "string-table"
+type = "string"
+usage = "The chapter's title. Set by MAP@0x2b, PATROL@0x28c, SC0100@0xb1e, SC0110@0xfd9e and 10 more scripts; read by PATROL@0x0, SAVE@0xaf9, SC0100@0x17d7d, SC0110@0x1a4c5 and 5 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xcb"
+name = "chapter_title_kept"
+category = "string-table"
+type = "string"
+usage = "chapter_title while PATROL runs, which puts it back at its end. Set by PATROL@0x0; read by PATROL@0x28c."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xcc"
+name = "scene_place"
+category = "string-table"
+type = "string"
+usage = "Where the scene plays, shown beside its date. Set by BTJUMP@0x72, BTL@0x105, MAP@0x7a1, PATROL@0x291 and 16 more scripts; read by CALLBACK_LOAD@0x3af, HISTORY@0x1391, PATROL@0x5, SC0100@0x3c63e and 17 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xcd"
+name = "scene_place_kept"
+category = "string-table"
+type = "string"
+usage = "scene_place while PATROL runs. Set by PATROL@0x5; read by PATROL@0x291."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xce"
+name = "scene_date"
+category = "string-table"
+type = "string"
+usage = "The scene's date. Set by BTJUMP@0x7e, BTL@0x111, MAP@0x7ad, PATROL@0x296 and 16 more scripts; read by CALLBACK_LOAD@0x3b8, HISTORY@0x139a, PATROL@0xa, SC0100@0x3c647 and 17 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xcf"
+name = "scene_date_kept"
+category = "string-table"
+type = "string"
+usage = "scene_date while PATROL runs. Set by PATROL@0xa; read by PATROL@0x296."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xd0"
+name = "scene_time"
+category = "string-table"
+type = "string"
+usage = "The scene's time of day. Set by BTJUMP@0x8a, BTL@0x11d, MAP@0x7b9, PATROL@0x29b and 16 more scripts; read by CALLBACK_LOAD@0x3bf, HISTORY@0x13a1, PATROL@0xf, SC0100@0x3c64e and 17 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xd1"
+name = "scene_time_kept"
+category = "string-table"
+type = "string"
+usage = "scene_time while PATROL runs. Set by PATROL@0xf; read by PATROL@0x29b."
+source = "investigation"
+confidence = "high"
+
+# ---- The scenes, SCINIT (docs/soukai-data-tables.md, "The scenes") ----
+
+[[global]]
+address = "0x3eeb"
+name = "scene_scripts"
+category = "data-table"
+type = "int[2000]"
+usage = "The scene's script. The array has room for 10,000. Set by SCINIT@0x0; read by BTJUMP@0x51, BTL@0xe4, MAP@0x780, SC0200@0x36603 and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x65fb"
+name = "scene_kinds"
+category = "data-table"
+type = "int[2000]"
+usage = "What the scene belongs to. Nothing reads it. Set by SCINIT@0x5."
+values = { "1" = "The story", "2" = "A patrol on board", "3" = "A patrol in the quarters" }
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x6dcb"
+name = "scene_patrol_people"
+category = "data-table"
+type = "int[2000][3]"
+usage = "The people the patrol map shows at the place, by character, 0 for none. Set by SCINIT@0xaa5; read by MAP@0xaec."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x9f0"
+name = "scene_places"
+category = "string-table"
+type = "string[2000]"
+usage = "Where the scene plays. Set by SCINIT@0xa; read by BTJUMP@0x6b, BTL@0xfe, MAP@0x79a, SC0200@0x3661d and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x11c0"
+name = "scene_dates"
+category = "string-table"
+type = "string[2000]"
+usage = "Its date. Set by SCINIT@0xf; read by BTJUMP@0x77, BTL@0x10a, MAP@0x7a6, SC0200@0x36629 and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1990"
+name = "scene_times"
+category = "string-table"
+type = "string[2000]"
+usage = "Its time of day. Set by SCINIT@0x14; read by BTJUMP@0x83, BTL@0x116, MAP@0x7b2, SC0200@0x36635 and 1 more script."
+source = "investigation"
+confidence = "high"
+
+# ---- The speakers, CNINIT (docs/soukai-data-tables.md, "The speakers") ----
+
+[[global]]
+address = "0xd3"
+name = "speaker_names"
+category = "string-table"
+type = "string[1000]"
+usage = "The name over the text. Set by CNINIT@0x0; read by MAP@0xccd, SC0100@0xd6e, SC0110@0xc36, SC0120@0xb6f and 121 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x608"
+name = "speaker_full_names"
+category = "string-table"
+type = "string[1000]"
+usage = "The full name, for the developers. Nothing reads it. Set by CNINIT@0xf."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x18f8"
+name = "speaker_characters"
+category = "data-table"
+type = "int[1000]"
+usage = "The character who speaks under this name, a speaker's id too: speaker 52 is still unknown, and she is character 2. Set by CNINIT@0xa; read by HISTORY@0x94d, SC0100@0xdb9, SC0110@0xc81, SC0120@0xbba and 120 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1ce0"
+name = "speaker_history_pictures"
+category = "data-table"
+type = "int[1000]"
+usage = "The small picture HISTORY shows beside the lines, 0 for none. Set by CNINIT@0x5; read by HISTORY@0x105b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3b02"
+name = "speaker_is_woman"
+category = "data-table"
+type = "int[1000]"
+usage = "1 for the women. Nothing reads it. Set by CNINIT@0x28."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x20c8"
+name = "character_voice_groups"
+category = "data-table"
+type = "int[1000]"
+usage = "The switch of voices_muted a character's voice goes by; 0 is everybody without a switch. Set by INIT2@0x34; read by HISTORY@0x954, SC0100@0xdc0, SC0110@0xc88, SC0120@0xbc1 and 120 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xfc5"
+name = "current_speaker"
+category = "index-pointer"
+type = "int"
+usage = "Who speaks on this page, a speaker's id; -1 for nobody. Set by BENCHMARK@0x9f, PATROL@0x106, SYSTEM4@0x35e, TITLE@0x6a0 and 137 more scripts; read by CALLBACK_LOAD@0x337, CALLBACK_SETTING@0x34c, HISTORY@0x1319, SC0000@0x1f81 and 135 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xbda"
+name = "voice_continues"
+category = "ui-toggle"
+type = "int"
+usage = "1 lets the voice go on through the next page. Set by SC0100@0x3c731, SC0110@0x31ab2, SC0120@0x1c218, SC0200@0x37e66 and 121 more scripts; read by SC0100@0x3c722, SC0110@0x31aa3, SC0120@0x1c209, SC0200@0x37e57 and 121 more scripts."
+source = "investigation"
+confidence = "med"
+
+# ---- The patrol (docs/soukai-data-tables.md, "The patrol") ----
+
+[[global]]
+address = "0x17ff"
+name = "patrol_kind"
+category = "index-pointer"
+type = "int"
+usage = "Which map the patrol goes over. Set by TITLE@0x59f, SC0100@0xf1b9, SC0110@0x14d4b, SC0120@0xf5aa and 7 more scripts; read by MAP@0x3."
+values = { "1" = "On board, ten places", "2" = "The quarters, fifteen places" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1800"
+name = "patrol_rounds"
+category = "counter"
+type = "int"
+usage = "How many places may be seen, 0 for no limit. Set by TITLE@0x5a4, SC0100@0xf1be, SC0110@0x14d50, SC0120@0xf5af and 7 more scripts; read by MAP@0xf, SC0700@0x51fc, SC0710@0x1123, SC0740@0xf946 and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1801"
+name = "patrol_rounds_done"
+category = "counter"
+type = "int"
+usage = "How many were seen. Set by MAP@0x763, TITLE@0x5a9, SC0100@0xf1c3, SC0110@0x14d55 and 8 more scripts; read by MAP@0x9, SC0700@0x51fc, SC0710@0x1123, SC0740@0xf946 and 3 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1802"
+name = "patrol_over"
+category = "ui-toggle"
+type = "int"
+usage = "1 once the patrol is to end. Set by PATROL@0x14, SC0700@0x5220, SC0710@0x1147, SC0720@0x4f37 and 5 more scripts; read by PATROL@0x27d."
+source = "investigation"
+confidence = "high"
+
+# ---- A battle (docs/soukai-data-tables.md, "A battle") ----
+
+[[global]]
+address = "0x1804"
+name = "battle"
+category = "index-pointer"
+type = "int"
+usage = "The battle, which BTJUMP's branches ask for: 100 the exercise, 110, 111, 112, 120, 130, 210, 220, 230, 240, 300, 310, 400 and 410. Set by TITLE@0x5dd, SC0100@0x17fac, SC0110@0x1a549, SC0200@0x1c2b4 and 6 more scripts; read by BTJUMP@0x0."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x18b6"
+name = "battle_running"
+category = "ui-toggle"
+type = "int"
+usage = "1 during a battle. Set by BTL@0x122, TITLE@0x5e2, SC0100@0x17fb1, SC0110@0x1a54e and 21 more scripts; read by BENCHMARK@0x13, PATROL@0x7a, SYSTEM4@0x2d2, TITLE@0x614 and 137 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x1805"
+name = "battle_step_bits"
+category = "ui-toggle"
+type = "int"
+usage = "What this turn of the battle has judged already: 1 the end, 2 the passing of the turn, 4 the enemy. 0x10000: a command was given. Set by BTL@0x2f, TITLE@0xbe8, SC0000@0x142b, SC0100@0x3b696 and 134 more scripts; read by BTL@0x0."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1806"
+name = "battle_step"
+category = "index-pointer"
+type = "int"
+usage = "What BTJUMP is asked to judge. Set by BBUNKI@0x37, BTL@0x19, TITLE@0xbed, SC0100@0x3c832 and 8 more scripts; read by BBUNKI@0x3f, BTJUMP@0xe."
+values = { "0" = "No command given", "1" = "浮上", "2" = "潜航", "3" = "潜伏", "4" = "移動・旋回", "5" = "後退", "6" = "魚雷", "7" = "砲撃", "8" = "通信", "10" = "The battle's end", "11" = "The passing of the turn", "12" = "The enemy" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1807"
+name = "battle_situation"
+category = "counter"
+type = "int[5]"
+usage = "Five numbers each battle uses in its own way. The first is mostly what the enemy does, the second what the ship did last. Set by TITLE@0xc15, BENCHMARK@0x8a5, PATROL@0x32b, SYSTEM4@0x563 and 119 more scripts; read by BTJUMP@0x161, SC1310@0x1338, SC1490@0x1885, SC1040@0x3967 and 4 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x180c"
+name = "battle_turn"
+category = "counter"
+type = "int"
+usage = "How many turns have passed. Set by BENCHMARK@0x824, PATROL@0x2aa, SYSTEM4@0x4e2, TITLE@0xbf2 and 119 more scripts; read by BENCHMARK@0x81d, BTJUMP@0xa5d, PATROL@0x2a3, SYSTEM4@0x4db and 120 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x180d"
+name = "battle_success"
+category = "counter"
+type = "int"
+usage = "How far the aim is reached. Set by BENCHMARK@0x830, PATROL@0x2b6, SYSTEM4@0x4ee, TITLE@0xbf7 and 119 more scripts; read by BENCHMARK@0x829, BTJUMP@0x45da, PATROL@0x2af, SYSTEM4@0x4e7 and 120 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x180e"
+name = "battle_alert"
+category = "counter"
+type = "int"
+usage = "How much the enemy has noticed. Set by BENCHMARK@0x83c, PATROL@0x2c2, SYSTEM4@0x4fa, TITLE@0xbfc and 119 more scripts; read by BENCHMARK@0x835, BTJUMP@0x453a, PATROL@0x2bb, SYSTEM4@0x4f3 and 120 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x180f"
+name = "ship_depth"
+category = "counter"
+type = "int"
+usage = "How deep the ship is, 0 to 5, 50 metres each. Set by BENCHMARK@0x848, PATROL@0x2ce, SYSTEM4@0x506, TITLE@0xc01 and 119 more scripts; read by BENCHMARK@0x841, BTJUMP@0xba8, PATROL@0x2c7, SYSTEM4@0x4ff and 120 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1810"
+name = "enemy_range"
+category = "counter"
+type = "int"
+usage = "How far the enemy is, 500 metres each. Set by BENCHMARK@0x854, PATROL@0x2da, SYSTEM4@0x512, TITLE@0xc06 and 119 more scripts; read by BENCHMARK@0x84d, BTJUMP@0xd8e, PATROL@0x2d3, SYSTEM4@0x50b and 120 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1811"
+name = "ship_damage"
+category = "counter"
+type = "int"
+usage = "The ship's damage. At 5 the battle is lost. Set by BENCHMARK@0x860, PATROL@0x2e6, SYSTEM4@0x51e, TITLE@0xc0b and 119 more scripts; read by BENCHMARK@0x859, BTJUMP@0x4424, PATROL@0x2df, SYSTEM4@0x517 and 120 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1812"
+name = "battle_clock_speed"
+category = "counter"
+type = "int"
+usage = "How fast the time for a command runs, in tenths: 10, 15 or 20. Set by BENCHMARK@0x8bb, PATROL@0x341, SYSTEM4@0x579, TITLE@0xc10 and 119 more scripts; read by BBUNKI@0x432."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1813"
+name = "effect_changes"
+category = "counter"
+type = "int[6]"
+usage = "What the branch adds to battle_turn, battle_success, battle_alert, ship_depth, enemy_range and ship_damage. The scene applies it at its end. Set by BENCHMARK@0xb04, BTJUMP@0x102b, PATROL@0x58a, SYSTEM4@0x7c2 and 120 more scripts; read by BENCHMARK@0x81d, PATROL@0x2a3, SYSTEM4@0x4db, TITLE@0xc28 and 119 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1819"
+name = "effect_situation"
+category = "counter"
+type = "int[5]"
+usage = "What the branch sets battle_situation to. Set by BTJUMP@0x99."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x181e"
+name = "effect_clock_speed"
+category = "counter"
+type = "int"
+usage = "What it sets battle_clock_speed to. Set by BTJUMP@0xb2; read by BENCHMARK@0x8b4, PATROL@0x33a, SYSTEM4@0x572, TITLE@0xcbf and 119 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x181f"
+name = "effect_flags_set"
+category = "index-pointer"
+type = "int[2]"
+usage = "The flags it sets; a number from 2000 up is one of battle_flags. Set by BTJUMP@0x79fc; read by BENCHMARK@0x8c0, PATROL@0x346, SYSTEM4@0x57e, TITLE@0xccb and 119 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1821"
+name = "effect_flags_cleared"
+category = "index-pointer"
+type = "int[2]"
+usage = "The flags it clears, numbered the same. Set by BTJUMP@0x19c00; read by BENCHMARK@0x952, PATROL@0x3d8, SYSTEM4@0x610, TITLE@0xd5d and 119 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1823"
+name = "effect_affections"
+category = "counter"
+type = "int[6]"
+usage = "What it adds to the affections of スティア, リノ, サフィーヌ, メリーカ, ウルリケ and ラーニ, in this order. Set by BTJUMP@0x1153; read by BENCHMARK@0x9e4, PATROL@0x46a, SYSTEM4@0x6a2, TITLE@0xdef and 119 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1831"
+name = "battle_display_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the display with depth, range and damage is on the screen. Set by BENCHMARK@0x29a, SC1040@0xb21, SC1050@0xadb, SC1060@0xae9 and 21 more scripts; read by BENCHMARK@0xb11, PATROL@0x597, SYSTEM4@0x7cf, TITLE@0xf1c and 119 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3aff"
+name = "command_asked"
+category = "ui-toggle"
+type = "int"
+usage = "1 makes the page ask for a command (BBUNKI). Set by SC0000@0x140d, SC0100@0x3b678, SC0110@0x30daa, SC0120@0x1b510 and 132 more scripts; read by SC0000@0x1406, SC0100@0x3b671, SC0110@0x30da3, SC0120@0x1b509 and 132 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3afe"
+name = "command_windows_asked"
+category = "ui-toggle"
+type = "int"
+usage = "1 makes BTJUMP only fill command_windows. Set by BBUNKI@0x32; read by BTJUMP@0x137."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3aea"
+name = "command_windows"
+category = "data-table"
+type = "int[10][2]"
+usage = "When a command may be given, by command: from and to, in milliseconds. Both 0: not at all. Set by BBUNKI@0x28, BTJUMP@0x199; read by BTJUMP@0x18b, BBUNKI@0x57."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3ae9"
+name = "command_elapsed"
+category = "counter"
+type = "int"
+usage = "The milliseconds that have passed, at battle_clock_speed. Set by BBUNKI@0x23, BENCHMARK@0x2b0; read by BBUNKI@0x195, BENCHMARK@0x5ed, BTJUMP@0x13e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3ae8"
+name = "command_chosen"
+category = "choice-output"
+type = "int"
+usage = "The command, as battle_step counts them; 0 for none. Set by BBUNKI@0x1e, BENCHMARK@0x2ab; read by BBUNKI@0x617, BTL@0xb6."
+source = "investigation"
+confidence = "high"
+
+# ---- What a scene shows (docs/soukai-data-tables.md, "What a scene shows") ----
+
+[[global]]
+address = "0xd"
+name = "window_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the message window is on the screen. Set by BENCHMARK@0xab, MAP@0xc84, PATROL@0x112, SAVE@0xaab and 139 more scripts; read by BENCHMARK@0x121d, BUNKI@0x1281, CALLBACK_LOAD@0x267, CALLBACK_SETTING@0x27c and 145 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xe"
+name = "window_y"
+category = "counter"
+type = "int"
+usage = "The window's top row. Set by BENCHMARK@0xa6, MAP@0xc89, PATROL@0x10d, SYSTEM4@0x365 and 120 more scripts; read by BENCHMARK@0x1184, BUNKI@0x13e0, CALLBACK_LOAD@0xbf, CALLBACK_SETTING@0x1e3 and 145 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xf"
+name = "strip_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the strip of buttons is on the screen. Set by BENCHMARK@0x40, CALLBACK_LOAD@0xac, CALLBACK_SETTING@0x89, MAP@0xc91 and 141 more scripts; read by BENCHMARK@0x12dc, BUNKI@0x10b1, BUNKIMOVE@0x0, CALLBACK_LOAD@0x423 and 146 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x10"
+name = "place_plate_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the plate with place, date and time is on the screen. Set by SC0100@0xd30, SC0110@0x796e, SC0120@0x57a2, SC0200@0xcff and 14 more scripts; read by CALLBACK_LOAD@0x364, HISTORY@0x1346, SC0100@0x3c5f3, SC0110@0x31d7d and 16 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x11"
+name = "window_alpha"
+category = "counter"
+type = "int"
+usage = "The window's opacity, as the engine's option says. Set by BENCHMARK@0x1235, BUNKI@0x1491, CALLBACK_LOAD@0x27f, CALLBACK_SETTING@0x294 and 145 more scripts; read by BENCHMARK@0x1238, BUNKI@0x1494, CALLBACK_LOAD@0x282, CALLBACK_SETTING@0x297 and 145 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xc"
+name = "motion_running"
+category = "ui-toggle"
+type = "int"
+usage = "Whether the figure asked about still moves; also a scratch cell. Set by SC0000@0x15ba, SC0100@0x17c86, SC0110@0x1a3ce, SC0120@0x1b6bd and 132 more scripts; read by SC0000@0x85d, SC0100@0x85d, SC0110@0x85d, SC0120@0x85d and 132 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x13"
+name = "auto_enabled"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the text goes on by itself. Set by BENCHMARK@0x45, PATROL@0xac, SYSTEM4@0x304, TITLE@0x646 and 137 more scripts; read by SC0000@0x426, SC0100@0x426, SC0110@0x426, SC0120@0x426 and 132 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x14"
+name = "cursor_step"
+category = "counter"
+type = "int"
+usage = "A key's step of the cursor. Set by BENCHMARK@0x54, PATROL@0xbb, SYSTEM4@0x313, TITLE@0x655 and 137 more scripts; read by SC0000@0x3c5, SC0100@0x3c5, SC0110@0x3c5, SC0120@0x3c5 and 132 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x15"
+name = "cursor_x"
+category = "counter"
+type = "int"
+usage = "The cursor's column. Set by BENCHMARK@0x4a, PATROL@0xb1, SYSTEM4@0x309, TITLE@0x64b and 119 more scripts; read by CALLBACK_SETTING@0x61, SC0000@0x3c0, SC0100@0x3c0, SC0110@0x3c0 and 133 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x16"
+name = "cursor_y"
+category = "counter"
+type = "int"
+usage = "The cursor's row. Set by BENCHMARK@0x4f, PATROL@0xb6, SYSTEM4@0x30e, TITLE@0x650 and 119 more scripts; read by CALLBACK_SETTING@0x61, SC0000@0x3c0, SC0100@0x3c0, SC0110@0x3c0 and 133 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x17"
+name = "strip_button_lit"
+category = "ui-toggle"
+type = "int[8]"
+usage = "1 while the cursor is on the button of the strip. Set by BENCHMARK@0x72, BUNKI@0xdd0, CALLBACK_SETTING@0x25, CALLBACK_WINDOW@0x27 and 142 more scripts; read by BENCHMARK@0x13ec, BUNKI@0x11c1, CALLBACK_LOAD@0x533, CALLBACK_SETTING@0x48e and 145 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xfc9"
+name = "strip_buttons_enabled"
+category = "ui-toggle"
+type = "int[8]"
+usage = "Whether the button of the strip can be used: save, load, skip, auto, history, options, hide, pin. Set by BENCHMARK@0xb, BUNKI@0x20, MAP@0x13, PATROL@0x72 and 123 more scripts; read by BENCHMARK@0x12f4, BUNKI@0x10c9, CALLBACK_LOAD@0x43b, CALLBACK_SETTING@0x396 and 146 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xfd1"
+name = "strip_buttons_kept"
+category = "ui-toggle"
+type = "int[8]"
+usage = "strip_buttons_enabled while a choice is open. Set by BUNKI@0x20, SAVE@0xab7."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xfc4"
+name = "font_set"
+category = "index-pointer"
+type = "int"
+usage = "Which of the text layouts is in use. Set by BENCHMARK@0xe4, BUNKI@0x6d, CALLBACK_LOAD@0x15, CONFIG@0x1d87 and 127 more scripts; read by BENCHMARK@0xbc, BUNKI@0x45, CALLBACK_LOAD@0x388, CONFIG@0x1d5f and 127 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xfc6"
+name = "text_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the page has text. Set by BENCHMARK@0x1602, PATROL@0x1088, SYSTEM4@0x12c0, TITLE@0x1a0d and 137 more scripts; read by CALLBACK_LOAD@0x326, CALLBACK_SETTING@0x33b, HISTORY@0x1308, SC0000@0x1f70 and 135 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xfdc"
+name = "loop_sound"
+category = "index-pointer"
+type = "int"
+usage = "The sound that goes on under the scene, 0 for none. Set by CALLBACK_LOAD@0x76, CONFIG@0x844, PATROL@0x1a9, SYSTEM4@0x401 and 131 more scripts; read by CALLBACK_LOAD@0x6f, CONFIG@0x83d."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xfdd"
+name = "music_volume"
+category = "counter"
+type = "int"
+usage = "How loud the scene wants its music. Set by CALLBACK_LOAD@0x69, CONFIG@0x1ced, MAP@0xff6, SC0100@0xca5 and 72 more scripts; read by CALLBACK_LOAD@0x27, CONFIG@0x1cab."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xfde"
+name = "music_ducked"
+category = "ui-toggle"
+type = "int"
+usage = "Whether the music is lowered under a voice. Set by CALLBACK_LOAD@0x59, CONFIG@0x1cdd, MAP@0xfe6, PATROL@0x1b2 and 130 more scripts; read by CALLBACK_LOAD@0x1d."
+source = "investigation"
+confidence = "low"
+
+[[global]]
+address = "0xfdf"
+name = "cursor_moves"
+category = "ui-toggle"
+type = "int"
+usage = "1 lets the choice move the cursor to itself. Read by BBUNKI@0x15d, BENCHMARK@0x38d, BUNKI@0x34b, BUNKIMOVE@0x1a8 and 2 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xfe2"
+name = "layer_surfaces"
+category = "data-table"
+type = "int[20][3]"
+usage = "The surfaces of each layer: two pictures and the one a change is made of. 0 when the layer is free. Set by BENCHMARK@0x10f7, PATROL@0xb7d, SYSTEM4@0xdb5, TITLE@0x1502 and 119 more scripts; read by BENCHMARK@0x1643, CALLBACK_LOAD@0xf8, PATROL@0x228, SYSTEM4@0x480 and 138 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1803"
+name = "display_kept"
+category = "ui-toggle"
+type = "int"
+usage = "1 makes the next scene keep what is on the screen. Set by BENCHMARK@0xea, PATROL@0x151, SYSTEM4@0x3a9, TITLE@0x6eb and 119 more scripts; read by BENCHMARK@0x2a, PATROL@0x91, SYSTEM4@0x2e9, TITLE@0x62b and 119 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x1832"
+name = "layer_movies"
+category = "data-table"
+type = "int[20]"
+usage = "The movie a layer plays, 0 for none. Set by BENCHMARK@0x147, PATROL@0x1e7, SYSTEM4@0x43f, TITLE@0x781 and 137 more scripts; read by CALLBACK_LOAD@0xea."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1846"
+name = "layer_movie_flags"
+category = "data-table"
+type = "int[20]"
+usage = "How it is played. Set by BENCHMARK@0x153, PATROL@0x1f3, SYSTEM4@0x44b, TITLE@0x78d and 137 more scripts; read by CALLBACK_LOAD@0x11a."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x185a"
+name = "layer_movie_positions"
+category = "data-table"
+type = "int[20]"
+usage = "Where it was when the page was saved. Read by BENCHMARK@0x15f, CALLBACK_LOAD@0x14f, SC0100@0x4683, SC0110@0x18129 and 58 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x186e"
+name = "layer_motion_ms"
+category = "data-table"
+type = "int[20]"
+usage = "How long the layer's motion takes, in milliseconds. Set by BENCHMARK@0x16b, PATROL@0x1ff, SYSTEM4@0x457, TITLE@0x799 and 137 more scripts; read by SC0000@0x1465, SC0100@0x3b6d0, SC0110@0x30e02, SC0120@0x1b568 and 132 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x1882"
+name = "screen_cover"
+category = "ui-toggle"
+type = "int"
+usage = "Whether a plain colour lies over the picture. Set by BENCHMARK@0x9a, PATROL@0x101, SYSTEM4@0x359, TITLE@0x69b and 136 more scripts; read by SC0100@0xb72, SC0110@0xba1, SC0120@0xb0a, SC0200@0xb7f and 111 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x1883"
+name = "layer_widths"
+category = "data-table"
+type = "int[20]"
+usage = "The width of each layer's picture. Set by BENCHMARK@0x1799, SC0100@0x3c812, SC0110@0x31f52, SC0120@0x1c577 and 57 more scripts; read by CALLBACK_LOAD@0x103."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x1897"
+name = "layer_heights"
+category = "data-table"
+type = "int[20]"
+usage = "Its height. Set by BENCHMARK@0x17a5, SC0100@0x3c81e, SC0110@0x31f5e, SC0120@0x1c583 and 57 more scripts; read by CALLBACK_LOAD@0x10a."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x18ad"
+name = "text_message"
+category = "index-pointer"
+type = "int"
+usage = "The message of the text history the page began. Set by BENCHMARK@0x59, PATROL@0xc0, SYSTEM4@0x318, TITLE@0x65a and 119 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x18ae"
+name = "text_first"
+category = "index-pointer"
+type = "int"
+usage = "Where the page's text begins in the history. SAVE takes a slot's line from there. Set by BENCHMARK@0x5e, PATROL@0xc5, SYSTEM4@0x31d, TITLE@0x65f and 119 more scripts; read by SC0100@0x17db4, SC0110@0x1a4fc, SC0200@0x1c267, SC0210@0x1b2f and 3 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x18af"
+name = "text_last"
+category = "index-pointer"
+type = "int"
+usage = "Where it ends. Set by BENCHMARK@0x63, PATROL@0xca, SYSTEM4@0x322, TITLE@0x664 and 119 more scripts; read by SC0100@0x17db4, SC0110@0x1a4fc, SC0200@0x1c267, SC0210@0x1b2f and 3 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x18b0"
+name = "skip_enabled"
+category = "ui-toggle"
+type = "int"
+usage = "1 while all text is skipped. Set by BENCHMARK@0x68, PATROL@0xcf, SYSTEM4@0x327, TITLE@0x669 and 119 more scripts; read by BENCHMARK@0x120d, BUNKI@0x1469, CALLBACK_LOAD@0x257, CALLBACK_SETTING@0x26c and 145 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x18b1"
+name = "read_skip_enabled"
+category = "ui-toggle"
+type = "int"
+usage = "1 while text already read is skipped. Set by BENCHMARK@0x6d, PATROL@0xd4, SYSTEM4@0x32c, TITLE@0x66e and 119 more scripts; read by BENCHMARK@0x1210, BUNKI@0x146c, CALLBACK_LOAD@0x25a, CALLBACK_SETTING@0x26f and 145 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x18b2"
+name = "next_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture a layer is to change to. Set by BENCHMARK@0x116, SC0100@0xb34, SC0110@0xb2e, SC0120@0xacc and 121 more scripts; read by BENCHMARK@0x1693, SC0100@0x3c2ca, SC0110@0x319fc, SC0120@0x1c162 and 121 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x18b3"
+name = "hide_asked"
+category = "ui-toggle"
+type = "int"
+usage = "1 once the player asked to hide the window. Set by DEBUGADV2@0x11e3; read by SC0000@0x7e0, SC0100@0x7e0, SC0110@0x7e0, SC0120@0x7e0 and 132 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x18b7"
+name = "page_open"
+category = "ui-toggle"
+type = "int"
+usage = "1 while a page such as SAVE lies over the scene. Set by SC0000@0x7e8, SC0100@0x7e8, SC0110@0x7e8, SC0120@0x7e8 and 132 more scripts; read by CALLBACK_SETTING@0xc, CALLBACK_WINDOW@0x1a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x18b8"
+name = "redraw_asked"
+category = "ui-toggle"
+type = "int"
+usage = "1 once the display was lost and has to be drawn again. Set by BUNKI@0xe06, CALLBACK_SETTING@0x1a, CALLBACK_WINDOW@0x14, CONFIG@0xf7a and 8 more scripts; read by BUNKI@0xdfc, CONFIG@0x508, HISTORY@0x140, MAP@0x37f and 4 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x18c5"
+name = "scratch"
+category = "counter"
+type = "int"
+usage = "A cell for numbers on their way. Set by BENCHMARK@0x865, BTJUMP@0x2a, PATROL@0x2eb, SYSTEM4@0x523 and 120 more scripts; read by BENCHMARK@0x86d, BTJUMP@0x2f, PATROL@0x2f3, SYSTEM4@0x52b and 120 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x18c7"
+name = "menu_answered"
+category = "ui-toggle"
+type = "int"
+usage = "1 once MENU did something. Set by MENU@0x0; read by BUNKI@0x72d, MAP@0x7d6."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x18c8"
+name = "layer"
+category = "index-pointer"
+type = "int"
+usage = "The layer the next picture goes to: 0 and 1 the background, 11 to 16 the portraits. Set by BENCHMARK@0x111, CALLBACK_LOAD@0xcd, SC0000@0x1448, SC0100@0xb2f and 134 more scripts; read by BENCHMARK@0x147, CALLBACK_LOAD@0xd5, SC0000@0x1450, SC0100@0x3685 and 134 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x18c9"
+name = "layer_step"
+category = "counter"
+type = "int"
+usage = "The counter of a loop over layers. Set by SC0100@0x3c6af, SC0110@0x31e39, SC0120@0x1c652, SC0200@0x37de4 and 37 more scripts; read by SC0100@0x3c6b7, SC0110@0x31e41, SC0120@0x1c65a, SC0200@0x37dec and 37 more scripts."
+source = "investigation"
+confidence = "low"
+
+[[global]]
+address = "0x18ca"
+name = "surface"
+category = "index-pointer"
+type = "int"
+usage = "The surface the next picture is loaded to. Set by BENCHMARK@0x1171, BUNKI@0x13cd, CALLBACK_LOAD@0x1bb, CALLBACK_SETTING@0x1d0 and 145 more scripts; read by BENCHMARK@0x13e, BUNKI@0x13d2, CALLBACK_LOAD@0x1c0, CALLBACK_SETTING@0x1d5 and 145 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x18cb"
+name = "picture_width"
+category = "counter"
+type = "int"
+usage = "The width of the picture just loaded. Set by BENCHMARK@0x123, SC0100@0x10a5, SC0110@0x53cc, SC0120@0x522a and 121 more scripts; read by BENCHMARK@0x1677, SC0100@0x10ac, SC0110@0x53d3, SC0120@0xeaec and 121 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x18cc"
+name = "picture_height"
+category = "counter"
+type = "int"
+usage = "Its height. Set by BENCHMARK@0x128, SC0100@0x10a5, SC0110@0x53cc, SC0120@0x522f and 121 more scripts; read by BENCHMARK@0x1685, SC0100@0x10ba, SC0110@0x53e1, SC0120@0xeafa and 121 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x18cd"
+name = "layer_objects"
+category = "data-table"
+type = "int[20]"
+usage = "The display object of each layer. Set by INIT2@0xc, HIDEWIN@0x4a; read by BENCHMARK@0x177, HIDEWIN@0x9b, SC0100@0xba2, SC0110@0x1864 and 134 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x18e1"
+name = "moving_position"
+category = "counter"
+type = "int[3]"
+usage = "Where a figure is while it moves, as the engine says: column, row, depth. Read by SC0100@0x1f87b, SC0200@0x32d52 and 2 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x18e4"
+name = "moving_turn"
+category = "counter"
+type = "int[4]"
+usage = "How far a figure is turned while it moves, as the engine says. Read by SC0210@0xd80d, SC0310@0x12359, SC0320@0x19b83."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x18e8"
+name = "position_x"
+category = "counter"
+type = "int"
+usage = "Where the next picture goes, or a figure is: its column. Set by BENCHMARK@0x190, SC0100@0xedf, SC0110@0xe0d, SC0120@0xde1 and 121 more scripts; read by BENCHMARK@0x177, SC0100@0xbfb, SC0110@0xdf4, SC0120@0xdc8 and 121 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x18e9"
+name = "position_y"
+category = "counter"
+type = "int"
+usage = "Its row. Set by BENCHMARK@0x19e, SC0100@0xeed, SC0110@0xe1b, SC0120@0xdef and 121 more scripts; read by BENCHMARK@0x177, SC0100@0xbfb, SC0110@0xdf4, SC0120@0xdc8 and 121 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x18ea"
+name = "position_z"
+category = "counter"
+type = "int"
+usage = "Its depth. Read by BENCHMARK@0x177, SC0100@0xbfb, SC0110@0xdf4, SC0120@0xdc8 and 121 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x18eb"
+name = "centre_x"
+category = "counter"
+type = "int"
+usage = "The column a figure is scaled and turned around. Set by BENCHMARK@0x1a5, HIDEWIN@0x5cb, SC0100@0xef4, SC0110@0xe22 and 122 more scripts; read by BENCHMARK@0x180, HIDEWIN@0x5bb, SC0100@0xba2, SC0110@0xdfd and 122 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x18ec"
+name = "centre_y"
+category = "counter"
+type = "int"
+usage = "The row. Set by BENCHMARK@0x1aa, HIDEWIN@0x5d9, SC0100@0xef9, SC0110@0xe27 and 122 more scripts; read by BENCHMARK@0x180, HIDEWIN@0x5bb, SC0100@0xba2, SC0110@0xdfd and 122 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x18ed"
+name = "centre_z"
+category = "counter"
+type = "int"
+usage = "The depth. Set by SC0100@0x3c4f0, SC0110@0x31d71, SC0120@0x1c4d7, SC0200@0x38125 and 108 more scripts; read by BENCHMARK@0x180, HIDEWIN@0x5bb, SC0100@0xba2, SC0110@0xdfd and 122 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x18ee"
+name = "picture_anchor"
+category = "index-pointer"
+type = "int"
+usage = "Which of nine points of the picture position_x and position_y name, 0 the upper left one. Set by SC0100@0xb9a, SC0110@0xef9, SC0120@0xdb7, SC0200@0x1881 and 108 more scripts; read by SC0100@0x3c3be, SC0110@0x31c3f, SC0120@0x1c3a5, SC0200@0x37ff3 and 108 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x18ef"
+name = "transition_kind"
+category = "index-pointer"
+type = "int"
+usage = "How the change is drawn: 0 a fade, else a mask picture. Set by SC0100@0xb39, SC0110@0xb33, SC0120@0xad1, SC0200@0xb46 and 120 more scripts; read by SC0100@0x3c1f5, SC0110@0x31927, SC0120@0x1c08d, SC0200@0x37ba8 and 120 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x18f0"
+name = "transition_ms"
+category = "counter"
+type = "int"
+usage = "How long the change takes, in milliseconds. Set by SC0000@0x7d0, SC0100@0x7d0, SC0110@0x7d0, SC0120@0x7d0 and 132 more scripts; read by SC0000@0x1213, SC0100@0x3b47e, SC0110@0x30bb0, SC0120@0x1b316 and 132 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x18f1"
+name = "present_asked"
+category = "ui-toggle"
+type = "int"
+usage = "1 makes the page show what was drawn. Set by SC0000@0x7d8, SC0100@0x7d8, SC0110@0x7d8, SC0120@0x7d8 and 132 more scripts; read by SC0000@0x1430, SC0100@0x3b69b, SC0110@0x30dcd, SC0120@0x1b533 and 132 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x18f2"
+name = "wait_input_asked"
+category = "ui-toggle"
+type = "int"
+usage = "A switch of the page's waiting that each scene clears. Set by SC0000@0x1556, SC0100@0x3b7c1, SC0110@0x30ef3, SC0120@0x1b659 and 132 more scripts; read by SC0000@0x154f, SC0100@0x3b7ba, SC0110@0x30eec, SC0120@0x1b652 and 132 more scripts."
+source = "investigation"
+confidence = "low"
+
+[[global]]
+address = "0x18f3"
+name = "skip_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the strip shows that text is skipped. Set by BENCHMARK@0x1213, BUNKI@0x146f, CALLBACK_LOAD@0x25d, CALLBACK_SETTING@0x272 and 145 more scripts; read by BENCHMARK@0x1256, BUNKI@0x14b2, CALLBACK_LOAD@0x2a0, CALLBACK_SETTING@0x2b5 and 145 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x18f4"
+name = "auto_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 while it shows that the text goes on by itself. Read by BENCHMARK@0x121a, BUNKI@0x1476, CALLBACK_LOAD@0x264, CALLBACK_SETTING@0x279 and 145 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x18f5"
+name = "motion_waited"
+category = "ui-toggle"
+type = "int"
+usage = "1 makes the page wait for its movies and motions. Set by SC0000@0x1570, SC0100@0x3b7db, SC0110@0x30f0d, SC0120@0x1b673 and 132 more scripts; read by SC0000@0x143c, SC0100@0x3b6a7, SC0110@0x30dd9, SC0120@0x1b53f and 132 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x18f6"
+name = "motion_longest_ms"
+category = "counter"
+type = "int"
+usage = "The longest of the motions waited for. Set by SC0000@0x1443, SC0100@0x3b6ae, SC0110@0x30de0, SC0120@0x1b546 and 132 more scripts; read by SC0000@0x146c, SC0100@0x3b6d7, SC0110@0x30e09, SC0120@0x1b56f and 132 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x18f7"
+name = "movie_flags"
+category = "index-pointer"
+type = "int"
+usage = "How the next movie is played. Set by BENCHMARK@0x137, SC0100@0x465b, SC0110@0x18101, SC0120@0x5237 and 57 more scripts; read by BENCHMARK@0x13e, SC0100@0x4662, SC0110@0x18108, SC0120@0x523e and 57 more scripts."
+source = "investigation"
+confidence = "med"
+
+# ---- A choice (docs/soukai-data-tables.md, "A choice") ----
+
+[[global]]
+address = "0x1"
+name = "choice_closing"
+category = "ui-toggle"
+type = "int"
+usage = "0 while a choice's box opens, 1 while it closes. Set by BUNKI@0x316, SBUNKI@0x25c; read by BUNKIMOVE@0xd0, SBUNKIMOVE@0x6e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4bc"
+name = "choice_texts"
+category = "string-table"
+type = "string[20]"
+usage = "The lines of BUNKI's choice. Set by TITLE@0x30d, SC0100@0x94ca, SC0110@0x49ff, SC0120@0x30ad and 16 more scripts; read by BUNKI@0xbc."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3867"
+name = "choice_values"
+category = "data-table"
+type = "int[20]"
+usage = "What each line answers. Set by TITLE@0x319, SC0100@0x94d6, SC0110@0x4a0b, SC0120@0x30b9 and 16 more scripts; read by BUNKI@0x3fa."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3865"
+name = "choice_count"
+category = "counter"
+type = "int"
+usage = "How many lines there are. BUNKI sets it back to 0. Set by BUNKI@0x1063, TITLE@0x32a, SC0100@0x94e7, SC0110@0x4a1c and 17 more scripts; read by BUNKI@0x7c, TITLE@0x30d, SC0100@0x94ca, SC0110@0x49ff and 17 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3866"
+name = "choice_result"
+category = "choice-output"
+type = "int"
+usage = "The answer. Set by BUNKI@0x75; read by BUNKI@0xfc4, TITLE@0x533, SC0100@0x9555, SC0110@0x4a63 and 17 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x598"
+name = "choice_title"
+category = "string-table"
+type = "string"
+usage = "The line over the choice. Set by BUNKI@0x105e, TITLE@0x301; read by BUNKI@0xe5."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4d0"
+name = "choice_notes"
+category = "string-table"
+type = "string[200]"
+usage = "Small lines beside the choice. Set by TITLE@0x331; read by BUNKI@0xcde."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x387b"
+name = "choice_note_count"
+category = "counter"
+type = "int"
+usage = "How many of them. Set by BUNKI@0x1068, TITLE@0x355; read by BUNKI@0xcd0, TITLE@0x331."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x387c"
+name = "choice_note_columns"
+category = "data-table"
+type = "int[200]"
+usage = "Over which letters of the line each stands, twice the column of its middle. Set by TITLE@0x33d; read by BUNKI@0xcf8."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x3944"
+name = "choice_note_rows"
+category = "data-table"
+type = "int[200]"
+usage = "Which line it stands over, -1 for the title. Set by TITLE@0x349; read by BUNKI@0xd22."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3a0c"
+name = "choice_line"
+category = "index-pointer"
+type = "int"
+usage = "The line the caller added last, which it uses to place that line's notes. BUNKI sets it back to -1. Set by BUNKI@0x106d, TITLE@0x306, SC0100@0x94e2, SC0110@0x4a17 and 17 more scripts; read by TITLE@0x350."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3a0d"
+name = "choice_time_limit"
+category = "counter"
+type = "int"
+usage = "The time for the answer in milliseconds, 0 for as long as it takes. If it runs out, choice_result is -1. Set by BUNKI@0x1074, SC0110@0x303b4, SC0120@0xdb01, SC0200@0xc786 and 4 more scripts; read by BUNKI@0x2c."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3a0e"
+name = "choice_options"
+category = "ui-toggle"
+type = "int"
+usage = "How BUNKI shows itself: 1 the strip stays as it is, 2 in the middle, 4 the right button gives the last answer, 8 at the upper right, 0x20 at once, 0x40 it goes at once, 0x80 without its sound. 0x10000 while it runs. Set by BUNKI@0x19, TITLE@0x4fd, SC0100@0x9539, SC0110@0x4a47 and 17 more scripts; read by BENCHMARK@0x14b3, BUNKI@0x19, CALLBACK_LOAD@0x5fa, CALLBACK_SETTING@0x555 and 145 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x599"
+name = "question_labels"
+category = "string-table"
+type = "string[10]"
+usage = "The buttons of SBUNKI's question. Set by SAVE@0x7a8; read by SBUNKI@0x66."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3a13"
+name = "question_values"
+category = "data-table"
+type = "int[10]"
+usage = "What each button answers. Set by SAVE@0x7b4; read by SBUNKI@0x304."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3a11"
+name = "question_count"
+category = "counter"
+type = "int"
+usage = "How many buttons. Set by SAVE@0x7c5, SBUNKI@0xb63; read by SAVE@0x7a8, SBUNKI@0x3a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3a12"
+name = "question_result"
+category = "choice-output"
+type = "int"
+usage = "The answer. Set by SBUNKI@0x33; read by SAVE@0x7f3, SBUNKI@0xac4."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x607"
+name = "question_text"
+category = "string-table"
+type = "string"
+usage = "The question. Set by SAVE@0x78d, SBUNKI@0xb5e; read by SBUNKI@0x8f."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x5a3"
+name = "question_notes"
+category = "string-table"
+type = "string[100]"
+usage = "Small lines of the question. Read by SBUNKI@0x8a9."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x3a1d"
+name = "question_note_count"
+category = "counter"
+type = "int"
+usage = "How many of them. Set by SBUNKI@0xb68; read by SBUNKI@0x89b."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x3a1e"
+name = "question_note_columns"
+category = "data-table"
+type = "int[100]"
+usage = "Over which letters each stands. Read by SBUNKI@0x8c3."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x3a82"
+name = "question_note_rows"
+category = "data-table"
+type = "int[100]"
+usage = "Which line it stands over. Read by SBUNKI@0x8ed."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x3ae6"
+name = "question_line"
+category = "index-pointer"
+type = "int"
+usage = "The button the caller added last. Nothing reads it. Set by SAVE@0x792, SBUNKI@0xb6d."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3ae7"
+name = "question_options"
+category = "ui-toggle"
+type = "int"
+usage = "How SBUNKI shows itself, with the bits of choice_options. Set by SAVE@0x77a, SBUNKI@0xb74; read by SBUNKI@0x115."
+source = "investigation"
+confidence = "med"
+
+# ---- The settings (docs/soukai-data-tables.md, "The settings") ----
+
+[[global]]
+address = "0x4"
+name = "save_questions_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 asks before a slot is written over or loaded. Kept in the shared profile. Set by CONFIG@0x894, INITCONFIG@0x8, LOADCONFIG@0x3; read by CONFIG@0x899, INITCONFIG@0xd, SAVE@0x743."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb"
+name = "window_colour"
+category = "counter"
+type = "int"
+usage = "The colour of the message window and the pages, 0x1c1e25 at first. Kept in the shared profile. Set by CONFIG@0x8fe, INITCONFIG@0x18, LOADCONFIG@0x9; read by BENCHMARK@0x1246, BUNKI@0x76f, CALLBACK_LOAD@0x290, CALLBACK_SETTING@0x2a5 and 147 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xbdc"
+name = "voices_muted"
+category = "data-table"
+type = "int[1000]"
+usage = "1 silences a voice, by character_voice_groups. The settings hold 14. Kept in the shared profile. Set by INITCONFIG@0x20, CONFIG@0xe8f, LOADCONFIG@0x29; read by CONFIG@0xe9b, HISTORY@0x960, INITCONFIG@0x42, SC0100@0xdc7 and 122 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x101f"
+name = "effects_skipped"
+category = "ui-toggle"
+type = "int"
+usage = "1 leaves the transitions out. Kept in the shared profile. Set by CONFIG@0x862, INITCONFIG@0x0, LOADCONFIG@0x0; read by BUNKI@0x301, CONFIG@0x46a, HISTORY@0xb2b, INITCONFIG@0x5 and 144 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x102a"
+name = "skip_read_only"
+category = "ui-toggle"
+type = "int"
+usage = "1 lets the skip button pass text already read only. Kept in the shared profile. Set by CONFIG@0x8c9, INITCONFIG@0x10, LOADCONFIG@0x6; read by CONFIG@0x8ce, INITCONFIG@0x15, MENU@0x411, SC0000@0x399 and 135 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x102b"
+name = "strip_pinned"
+category = "ui-toggle"
+type = "int"
+usage = "1 keeps the strip of buttons on the screen. Kept in the shared profile. Set by LOADCONFIG@0x36, MAP@0xc8e, MENU@0x493, SC0000@0x583 and 135 more scripts; read by BENCHMARK@0x40, BUNKI@0x14e0, CALLBACK_LOAD@0xac, CALLBACK_SETTING@0x66 and 145 more scripts."
+source = "investigation"
+confidence = "high"
+
+# ---- The saves (docs/soukai-data-tables.md, "Saved state") ----
+
+[[global]]
+address = "0x18ac"
+name = "save_page_mode"
+category = "index-pointer"
+type = "int"
+usage = "What SAVE is opened for. Set by MENU@0x3df, TITLE@0x2b9, SC0000@0x308, SC0100@0x308 and 134 more scripts; read by SAVE@0x71e."
+values = { "0" = "To save", "1" = "To load" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3"
+name = "save_page"
+category = "index-pointer"
+type = "int"
+usage = "The page of slots last shown. Kept in the shared profile. Set by SAVE@0xc2; read by SAVE@0x6f6."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x5"
+name = "autosave_next"
+category = "index-pointer"
+type = "int"
+usage = "Which of the ten slots the next automatic save goes to. Kept in the shared profile. Set by SAVE@0x6e, SC0100@0x17c6b, SC0110@0x1a3b3, SC0200@0x1c11e and 4 more scripts; read by SAVE@0x8e, SC0100@0x17c6e, SC0110@0x1a3b6, SC0200@0x1c121 and 4 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6"
+name = "just_loaded"
+category = "ui-toggle"
+type = "int"
+usage = "1 right after a load: the page then does not save again. Set by SC0100@0x17c66, SC0110@0x1a3ae, SC0200@0x1c119, SC0210@0x19e1 and 3 more scripts; read by SC0100@0x17c54, SC0110@0x1a39c, SC0200@0x1c107, SC0210@0x19cf and 3 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x101e"
+name = "slot_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture on the screen, for a slot's small picture. Set by SAVE@0x9fe, SC0100@0x17cd5, SC0110@0x1a41d, SC0200@0x1c188 and 4 more scripts; read by SAVE@0xa03, SC0100@0x17cda, SC0110@0x1a422, SC0200@0x1c18d and 4 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x0"
+name = "save_titles"
+category = "string-table"
+type = "string[100]"
+usage = "The title a slot shows: chapter_part and chapter_title. Kept in the shared profile. Set by SAVE@0xb00, SC0100@0x17d84, SC0110@0x1a4cc, SC0200@0x1c237 and 4 more scripts; read by SAVE@0xb0c, SC0100@0x17d90, SC0110@0x1a4d8, SC0200@0x1c243 and 4 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x64"
+name = "save_texts"
+category = "string-table"
+type = "string[100]"
+usage = "The line of text a slot shows. Kept in the shared profile. Set by SAVE@0xb3d, SC0100@0x17dbd, SC0110@0x1a505, SC0200@0x1c270 and 4 more scripts; read by SAVE@0xb49, SC0100@0x17dc9, SC0110@0x1a511, SC0200@0x1c27c and 4 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4bb"
+name = "text_scratch"
+category = "string-table"
+type = "string"
+usage = "A string on its way. Set by CALLBACK_LOAD@0x3b8, HISTORY@0x139a, SC0100@0x17d76, SC0110@0x1a4be and 16 more scripts; read by CALLBACK_LOAD@0x3bf, HISTORY@0x13a1, SC0100@0x17d7d, SC0110@0x1a4c5 and 16 more scripts."
+source = "investigation"
+confidence = "med"
+
+# ---- The gallery (docs/soukai-data-tables.md, "The gallery") ----
+
+[[global]]
+address = "0x24b5"
+name = "gallery_pictures"
+category = "data-table"
+type = "int[1000][2]"
+usage = "The picture, and the small one a slot of SAVE may show in its place, 0 for none. Set by CGINIT@0xf and 1 more script; read by SAVE@0xa27, SC0100@0x17cfe, SC0110@0x1a446, SC0200@0x1c1b1 and 5 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2c85"
+name = "gallery_tabs"
+category = "data-table"
+type = "int[1000]"
+usage = "The tab the picture is on, from 1. Set by CGINIT@0x0; read by HMODE@0x7fd."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x306d"
+name = "gallery_sets"
+category = "data-table"
+type = "int[1000]"
+usage = "Which set of the tab it belongs to, from 1. Set by CGINIT@0x5; read by HMODE@0x80b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3455"
+name = "gallery_positions"
+category = "data-table"
+type = "int[1000]"
+usage = "Its place in the set, from 1. Set by CGINIT@0xa; read by HMODE@0x819."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x383d"
+name = "gallery_scenes"
+category = "data-table"
+type = "int[10][4]"
+usage = "The scenes the gallery can show again: scripts, by tab. Set by SPINIT@0x0 and 1 more script; read by HMODE@0x77a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x18b4"
+name = "gallery_running"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the gallery runs a scene. Set by ROOM@0x0; read by BENCHMARK@0x4, PATROL@0x6b, SYSTEM4@0x2c3, TITLE@0x605 and 119 more scripts."
+source = "investigation"
+confidence = "high"
+
+# ---- Record tables ----
+
+[[table]]
+name = "scene"
+records = 2000
+built_by = "boot"
+usage = "SCINIT's scenes keyed by number. 100 to 999 are the story and the patrols; 1040 to 1999 are what BTJUMP shows of a battle, and have a script only. Flag n of story_flags says that scene n was shown."
+
+[table.fields]
+script = "scene_scripts"
+kind = "scene_kinds"
+patrol_people = "scene_patrol_people"
+place = "scene_places"
+date = "scene_dates"
+time = "scene_times"
+
+[table.refs]
+patrol_people = { table = "speaker", zero = true }
+
+[[table]]
+name = "speaker"
+records = 1000
+built_by = "boot"
+usage = "CNINIT's names over the text keyed by speaker. 1 to 24 are the characters themselves, 52 to 73 the same while nobody knows them, 99 and up people without a name of their own."
+
+[table.fields]
+name = "speaker_names"
+full_name = "speaker_full_names"
+character = "speaker_characters"
+history_picture = "speaker_history_pictures"
+is_woman = "speaker_is_woman"
+voice_group = "character_voice_groups"
+
+[table.refs]
+character = { table = "speaker", zero = true }
+
+[[table]]
+name = "gallery_picture"
+records = 1000
+built_by = "boot"
+usage = "CGINIT's pictures of the gallery keyed by entry, 1 to 472."
+
+[table.fields]
+pictures = "gallery_pictures"
+tab = "gallery_tabs"
+set = "gallery_sets"
+position = "gallery_positions"
+
+# ---- Scopes ----

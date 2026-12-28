@@ -933,7 +933,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Steps 4 to 7 are done, and it stands at P3 (2026-12-28).** The triage and what was compared are in `engine-re.md`,
     "戦女神ZERO against 蒼海の皇女たち, triaged"; the scenarios are `soukai-opening`, `soukai-save-load` and
     `soukai-options`.
-  - **Next: steps 9 and 10**, the data tables (M2), the script toolchain (M1) and the base mod (M3).
+  - **Step 9 is done (2026-12-28).** `soukai-data-tables.md` holds the four tables, the story, the patrols and the battles,
+    `globals-soukai.toml` 180 names and three record tables. It has no entity declarations: the game has no records for
+    the site's database, only scenes and names.
+  - **Next: step 10**, the script toolchain (M1) and the base mod (M3).
   - **Open: P4**, the play to the endings on both targets. Compared so far: some fifty pages of `SC0100`, its screens
     and a save. Not yet: a battle (`BTL`), the map (`MAP`), `PATROL`, the opening movie, op `0x245`'s seek on native.
 
