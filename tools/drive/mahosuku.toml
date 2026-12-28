@@ -1,0 +1,84 @@
+# Driving facts for 魔法が世界を救います！, read by tools/drive.py for both targets (native AGE and the port).
+# Points are native client pixels of the 800x600 canvas (SYS3INI SCREENX, SCREENY). Its engine is AGE 3.32A (SYS3324),
+# whose EngineCtx is laid out differently from Himegari's 4.24J (vm-map/engine-ctx.toml describes Himegari's), so the
+# native field offsets are given here. Evidence: docs/engine-re.md, "Driving native AGE" and "AGE 3.32A".
+
+[advance]
+point = "adv.next"        # where `advance` clicks: the middle of the canvas
+
+# The title's entries are the middles of the hit rectangles TITLE@0x13b searches: 250 by 170 pixels each.
+[points]
+"adv.next" = [400, 200]
+"title.start" = [430, 103]       # a new game (-> GAMESTART)
+"title.room" = [430, 253]        # the room of extras (-> ROOM)
+"title.load" = [660, 138]        # load (-> SAVE)
+"title.quit" = [660, 288]        # the exit request
+# The buttons on the text window's upper edge, 18 by 19 pixels each, and the bar under it, 80 by 47 each. A scene registers
+# them itself (SC000@0x55 to @0x1d5) and CALLBACK_TEXT draws them.
+"text.skip" = [641, 411]
+"text.read-skip" = [665, 411]
+"text.auto" = [690, 411]
+"text.older" = [718, 411]
+"text.newer" = [746, 411]
+"text.hide" = [772, 411]
+"bar.save" = [185, 577]          # SAVE (-> SAVE)
+"bar.load" = [265, 577]          # LOAD (-> SAVE)
+"bar.quick-save" = [345, 577]    # Q-SAVE, slot 0
+"bar.quick-load" = [425, 577]    # Q-LOAD, once slot 0 holds a save
+"bar.status" = [505, 577]        # STATUS, once the story opened it
+"bar.item" = [585, 577]          # ITEM, once the story opened it
+"bar.title" = [665, 577]         # TITLE: back to the title, after a question
+"bar.exit" = [745, 577]          # EXIT: the exit request
+
+[sandbox]
+settings_file = "SYS3REG.INI"
+
+[sandbox.settings]
+"display.ScreenMode" = 1  # windowed; the default is the full screen
+
+[sandbox.quiet]
+"sound.Volume0" = 0
+
+[native]
+local_saves_folder = "SAVE"     # SAVE\SAVE.DAT and its kin, beside the program: this build writes that folder into the path
+
+# The [native.*] tables are for the install's AGE.EXE, AGE 3.32A; its unpacked image is build/games/mahosuku/engine-dump
+# (Ghidra /mahosuku/3.32A). Each value was found on 2026-12-27 from 3.32I's by its code:
+# - g_pEngineCtx is 0x492df8: WinMain calls the constructor 0x40d8a0 on its allocation at 0x44e801 and stores the result
+#   there, and the window procedure (0x44d9b0) reads the ctx through it.
+# - The frame record is 3.32I's, 0x70 bytes: ctx+0x2d264 is the current one's index, which op 0x60's handler (0x414480)
+#   multiplies by 0x70. The pc is at ctx+0x2d27c, as adv_skip_tick@0x405df0 reads it; the codebase at ctx+0x2d278 and the
+#   resource id at ctx+0x2d2b4 stand beside it as there.
+[native.engine]
+ctx_global = 0x492df8
+frame_stride = 0x70
+frame_count = 20
+cur_ctx_index = 0x2d264
+frame_codebase = 0x2d278
+frame_pc = 0x2d27c
+frame_script_resource_id = 0x2d2b4
+
+# input_set_polling_enabled is 0x43f480 (input manager +0x1820, ctx+0x1c28). The window procedure calls it for WM_ACTIVATE
+# with (windowed && wParam == WA_INACTIVE), windowed being ctx+0x3bb0; the call at 0x44dba9 returns to 0x44dbae.
+[native.keep_polling]
+setter = 0x43f480
+activate_return = 0x44dbae
+gate = 0x1c28
+
+# Op 0x60's handler (0x414480) calls rand (0x4645a0, by its 0x343fd multiplier) at 0x4144b8, before it fetches an operand.
+[native.rand]
+op60_rand_return = 0x4144bd
+
+[native.build."3.32A"]
+sha256 = "bb222454717769721eced60b181f7af11617258c50a963a82cc510cb0db64c67"   # packed, as installed
+
+# A start after a run that did not quit (its marker $$AGE.TMP is still there), as 4.72's (tools/drive/fuukan.toml).
+[[native.dialog]]
+match = "前回プログラムが正常に終了しなかったこと検知しました．"
+answer = "no"
+reason = "the check after a run that did not quit; No starts the game with its settings unchanged"
+
+[[native.dialog]]
+match = "データが壊れています．"
+answer = "yes"
+reason = "registration check (set:IsReggist == 0) on copied installs; Yes continues, No exits"

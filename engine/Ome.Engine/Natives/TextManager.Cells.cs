@@ -164,4 +164,16 @@ public sealed partial class TextManager
         EndCopiedIndicator();
         _scene.WaitIndicatorEnabled = false;
     }
+
+    /// <summary>A callback of the text view is about to run. adv_text_view_service_tick (3.32A's 0x409360) takes the
+    /// indicator off for it whatever the catalog says, and the callback's ret goes back to a run-state that has it on. The
+    /// returned action does that, and draws nothing.</summary>
+    public Action StopWaitIndicatorForViewCallback()
+    {
+        if (!_copiesGlyphCells) return static () => { };
+        (bool enabled, CopiedIndicatorState? turning) = (_scene.WaitIndicatorEnabled, _scene.CopiedIndicator);
+        EndCopiedIndicator();
+        _scene.WaitIndicatorEnabled = false;
+        return () => (_scene.WaitIndicatorEnabled, _scene.CopiedIndicator) = (enabled, turning);
+    }
 }

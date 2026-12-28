@@ -617,6 +617,9 @@ def test_sys3_profile():
     tayuuta = core.parse_profile((HERE / "drive" / "tayuuta.toml").read_text(encoding="utf-8"))
     check((tayuuta.exe, tayuuta.local_saves_folder, [b.name for b in tayuuta.builds]) == ("AGE.EXE", "SAVE", ["3.32I"]),
           "and 峰深き瀬にたゆたう唄")
+    mahosuku = core.parse_profile((HERE / "drive" / "mahosuku.toml").read_text(encoding="utf-8"))
+    check((mahosuku.exe, mahosuku.local_saves_folder, [b.name for b in mahosuku.builds]) == ("AGE.EXE", "SAVE", ["3.32A"]),
+          "and 魔法が世界を救います！")
     check(raises(core.parse_profile, '[native]\nlocal_saves = ".DAT"\nlocal_saves_folder = "SAVE"\n', contains="not both"),
           "its saves are found by suffix or by folder")
     check(raises(core.parse_profile, '[native]\nexe = 1\n', contains="exe takes a name"), "[native] keys are typed")

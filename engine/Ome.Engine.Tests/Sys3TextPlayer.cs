@@ -31,6 +31,8 @@ internal sealed class Sys3TextPlayer : RecordingWaits, IInputAndWaits
     public Graphics Graphics = null!;
     public readonly FrameClock Time = new();
     public Action<Sys3TextPlayer, Func<bool>>? AtWait;
+    public readonly Queue<Action<Sys3TextPlayer>> InTextView = [];      // one for each time the text view waits
+    public Action<Sys3TextPlayer, long>? AtSleep;
     public readonly List<string> Reveal = [];
     public bool KeepsIndicatorForCallbacks;     // the catalog's CONTROLDISIBLECURSOR
 
@@ -52,6 +54,14 @@ internal sealed class Sys3TextPlayer : RecordingWaits, IInputAndWaits
         Waits++;
         AtWait?.Invoke(this, serviceInputCallback);
     }
+
+    public override void WaitForServiceTrigger(Func<bool> triggered)
+    {
+        InTextView.Dequeue()(this);
+        Assert.True(triggered());
+    }
+
+    public override void Sleep(long duration) => AtSleep?.Invoke(this, duration);
 
     void IInputAndWaits.WaitForTextReveal(GfxState gfx, TextManager text)
     {

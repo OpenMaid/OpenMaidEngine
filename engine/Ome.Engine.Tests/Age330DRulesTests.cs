@@ -93,6 +93,59 @@ public class Age330DRulesTests
         Assert.Equal((atTheCallback, afterIt), (seen, after));
     }
 
+    /// <summary>In the text view the indicator holds still, and a control's callback takes it off, whatever the catalog says
+    /// (adv_text_view_service_tick, 3.32A's 0x409360): it does not turn while the callback sleeps, as 魔法が世界を救います！'s
+    /// arrows do. The wait that the view returns to has it on again.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ACallbackOfTheTextViewTakesTheIndicatorOff(bool keeps)
+    {
+        const int Step = 0x84, Sleep = 0xc8, Click = 1 << 4;
+        var seen = new List<int>();
+        int Mark(Player player) => player.Screen(LayoutX + 3, LayoutY + 2);
+        (int, Operand[])[] Page(int older) =>
+        [
+            Op(Create, 12, 4, 2, 0), Op(Fill, 12, 0, 0, 2, 2, Red), Op(Fill, 12, 2, 0, 2, 2, Blue),
+            Op(Indicator, Layout, 3, 2, 12, 0, 0, 2, 2, 2, 16), Text(0), Op(Wait, Layout), Op(Reset, Layout), Text(1),
+            Op(Hotspot, 20, 20, 5, 5, -1, -1, older), Op(ArmHotspots), Op(Wait, Layout), (Exit, []),
+        ];
+        int callback = Opening.Concat(Page(0)).Sum(op => 1 + 2 * op.Item2.Length);
+        var played = new Player
+        {
+            KeepsIndicatorForCallbacks = keeps,
+            AtSleep = (player, duration) =>
+            {
+                for (int turn = 0; turn < 5; turn++) player.Turn((int)duration / 5);
+                seen.Add(Mark(player));
+            },
+            AtWait = (player, service) =>
+            {
+                if (player.Waits != 2) return;
+                player.Turn(17);
+                Assert.Equal(Red, Mark(player));
+                player.Vm.UpdatePointer(21, 21);
+                Assert.True(player.Vm.TryActivatePointer(21, 21));
+                while (service()) { }
+                player.Text.RestoreWaitIndicator(true);
+                player.Turn(17);
+                Assert.NotEqual(Ground, Mark(player));
+            },
+        };
+        played.InTextView.Enqueue(player => player.Vm.HoldTriggers(Click));     // the control under the pointer again
+        played.InTextView.Enqueue(player =>
+        {
+            player.Turn(17);        // the view holds it still
+            seen.Add(Mark(player));
+            player.Vm.UpdatePointer(1, 1);
+            player.Vm.HoldTriggers(Click);
+        });
+        Play(played, ["", ""], [.. Page(callback), Op(Step, -1), Op(Sleep, 100), (Return, [])]);
+        Assert.Empty(played.InTextView);
+        // The inner callback, the view after it, and the outer callback, which goes on once the view is over.
+        Assert.Equal([Ground, Ground, keeps ? Blue : Ground], seen);
+    }
+
     [Theory]
     [InlineData(null, false)]       // native's registered default
     [InlineData("0", false)]

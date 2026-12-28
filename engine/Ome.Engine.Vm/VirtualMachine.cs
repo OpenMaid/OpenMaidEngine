@@ -1739,10 +1739,12 @@ public sealed partial class VirtualMachine
         if (_cur.Script.IndexByOffset.TryGetValue(target, out int pc))
         {
             FlushActionTriggers();   // adv_input_service_poll flushes the latch before it dispatches (0x411294)
-            _text.StopWaitIndicatorForCallback();
+            Action? indicatorBack = _textViewOpen ? _text.StopWaitIndicatorForViewCallback() : null;
+            if (indicatorBack == null) _text.StopWaitIndicatorForCallback();
             int sentinel = _cur.CallStack.Count;
             _cur.CallStack.Add(HotspotReturnMarker);
             RunWaitCallback(pc);
+            indicatorBack?.Invoke();
             // A malformed callback must not leave its sentinel in the page's ordinary local-call stack. The text view's
             // callbacks run inside another's, whose sentinel is below.
             if (_cur.CallStack.Count > sentinel && _cur.CallStack[sentinel] == HotspotReturnMarker)
