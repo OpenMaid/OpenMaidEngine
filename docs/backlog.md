@@ -971,8 +971,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   reason. The first step is a design spec for games without an AGE install.
 - **Onboard 魔法が世界を救います！ (mahosuku, AGE 3.32A, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "go ahead and
   bring mahosuku up to the same level" (the other SYS3 games' P3 and M3). The seventh SYS3 game and the first of the Anastasia brand.
-  The work is on `feature/mahosuku`, from `feature/sys3`, and stays off `develop` with it. It stands at **P3** and **M3** since
-  2026-12-28.
+  The work is on `feature/sys3` (merged there 2026-12-28) and stays off `develop` until the user says so. It stands at **P3** and
+  **M3** since 2026-12-28.
   - **Steps 1 and 2 are done (2026-12-27), P0.** Every intake check passes: 102 scripts and no append; 490,961 instructions, 171
     distinct opcodes, none without a handler and none no supported game uses; 7,217 catalog entries in five archives, 105
     placeholders beside them, and one name no archive holds, `OP.MPG`, which lies loose in the install. Saved prefix
