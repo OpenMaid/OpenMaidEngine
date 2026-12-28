@@ -998,7 +998,11 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 7 is done (2026-12-28), P3:** saves, settings, the options page and the menu are the original's, and each engine loads the
     other's save (`engine-re.md`, "Saves and settings in 3.35E"). It showed one thing that holds for nearly every build: a click on a
     control takes the wait mark off the page whatever the catalog says, which the port did not do.
-  - **Next:** step 9, the data tables, and step 8, the comparison of the battles and the other pages.
+  - **Step 9 is done (2026-12-28):** `kozukuri-data-tables.md` covers the start and the appends, the story, the town map, the
+    hero's home, the units, a battle with its field, items and skills, what a scene shows, the settings and saved state;
+    `vm-map/globals-kozukuri.toml` names 523 globals and declares 17 tables; the script index and the notes on 83 scripts are
+    there. Not declared: what the project site would publish (`vm-map/entities-kozukuri.toml`).
+  - **Next:** step 8, the comparison of the battles, the town map, the home and the other pages, then step 10, M1 and M3.
 - **Onboard 魔法が世界を救います！ (mahosuku, AGE 3.32A, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "go ahead and
   bring mahosuku up to the same level" (the other SYS3 games' P3 and M3). The seventh SYS3 game and the first of the Anastasia brand.
   The work is on `feature/sys3` (merged there 2026-12-28) and stays off `develop` until the user says so. It stands at **P3** and

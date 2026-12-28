@@ -852,11 +852,36 @@ MAHOSUKU: dict[str, Leader] = {
     "CGINIT": Leader("G", 0x9a1f, 1000, stride=2),   # pictures of the gallery
 }
 
+KOZUKURI: dict[str, Leader] = {
+    "AMINIT": Leader("GS", 0x1c7, 100),   # the town's places, from 1
+    "MPINIT": Leader("GS", 0x22b, 300, group=5),   # battle maps, five versions of each
+    "ESINIT": Leader("G", 0x13b29, 300, stride=20, arrays=(("G", 0x137a5, 3), ("G", 0x13b29, 20))),   # by the map's id
+    "ISINIT": Leader("G", 0x15299, 300, stride=20, arrays=(("G", 0x15299, 20), ("G", 0x16a09, 20))),   # the same ids
+    "EMINIT": Leader("G", 0xa87d, 50),   # emotions, from 0; no strings
+    "EBINIT": Leader("GS", 0x357, 500),   # units
+    "ITINIT": Leader("G", 0x21f4a, 100),   # items of a battle
+    "SKINIT": Leader("G", 0x22d5b, 500),   # skills
+    "OPINIT": Leader("G", 0x7c5cb, 200),   # the help of the options, three lines each
+    "TRINIT": Leader("G", 0x25084, 100),   # what a day at home can be spent on
+    "CAINIT": Leader("G", 0x2f65, 1000),   # portraits; no strings
+    "CGINIT": Leader("G", 0xb115, 1000),   # pictures of the gallery
+    "SPINIT": Leader("G", 0xbd95, 100),
+    "VAINIT": Leader("G", 0xbed6, 100),   # whose voice the options page can turn off
+    "SCINIT": Leader("G", 0x26bdd, 2000),   # sections of the story, from 0; no strings
+    "LAINIT": Leader("G", 0x18435, 100, also=(0x1836d, 0x183d1, 0x18499, 0x184fd, 0x18561, 0x185c5),
+                     arrays=tuple(("G", 0x1836d + 100 * k, 1) for k in range(7))),   # the lands' shapes; no name
+    "OBINIT": Leader("G", 0x18755, 100),   # what stands on a battle map
+    "BTANINIT": Leader("G", 0x62d97, 500),   # battle animations; no strings
+    "BTANINIT2": Leader("G", 0x628e7, 100, stride=5, arrays=(("G", 0x624ff, 5), ("G", 0x626f3, 5), ("G", 0x628e7, 5),
+                                                            ("G", 0x62adb, 5))),   # what the animations are put together to
+}
+
 LEADERS: dict[str, Leader] = {"arterial": ARTERIAL, "verita": VERITA, "bg0": BG0, "koukaku": KOUKAKU,
                                "ladea": LADEA, "rhapsody": RHAPSODY, "sankai": SANKAI,
                                "amayui": AMAYUI, "fuukan": FUUKAN, "tenmei": TENMEI,
                                "labyrinth": LABYRINTH, "bg2": BG2, "pg2": PG2, "kuutei": KUUTEI,
-                               "reiki": REIKI, "tayuuta": TAYUUTA, "mahosuku": MAHOSUKU}.get(paths.CONTEXT.profile_id, {})
+                               "reiki": REIKI, "tayuuta": TAYUUTA, "mahosuku": MAHOSUKU,
+                               "kozukuri": KOZUKURI}.get(paths.CONTEXT.profile_id, {})
 AREA: AreaRule | None = AREAS.get(paths.CONTEXT.profile_id)
 
 

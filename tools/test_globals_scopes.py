@@ -102,6 +102,7 @@ def test_scopes_lint():
                                  ("loot_list", 1, 67, {"entry": "loot"}),
                                  ("animation_shown", 1, 5999, {"clip": "clip"})],
         "globals-mahosuku.toml": [("animation_shown", 1, 999, {"clip": "clip"})],
+        "globals-kozukuri.toml": [],
         "globals-bg2.toml": [("field", 0, 199, {"chip": "chip", "object": "map_object"}),
                              ("shop", 1, 239, {"page": "shop_page", "row": "shop_row"}),
                              ("crystal", 210, 239, {"fusion": "fusion"})],

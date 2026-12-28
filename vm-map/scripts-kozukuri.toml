@@ -1,0 +1,477 @@
+# What みんな大好き子づくりばんちょう's scripts do, in words (game data export spec §8.2): hand-written notes that
+# tools/reference_bundle.py merges with the committed script index, docs/script-index-kozukuri.json, into the
+# reference bundle's games/kozukuri/scripts.json. The format is vm-map/scripts-kamidori.toml's. Every note here
+# comes from docs/kozukuri-data-tables.md. The scenes (SC…, SP…), the fields (MP…, FL…, ST…) and the skills (SK…) have
+# none: that document says how each kind of them is found.
+
+# ----------------------------------------------------------------------------------------------------- the start
+
+[[script]]
+name = "SYSTEM3"
+summary = "The first script the engine runs. It reads the settings, maps the keys, runs INIT2 with the tables of the boot, shows LOGO and OP once, then INIT and TITLE. After that it runs what system_mode says: a scene, the town map, a battle or the hero's home."
+source = "docs/kozukuri-data-tables.md (The start)"
+
+[[script]]
+name = "INITCONFIG"
+summary = "Stores the settings' defaults in the shared profile, on the first start."
+source = "docs/kozukuri-data-tables.md (The start)"
+
+[[script]]
+name = "LOADCONFIG"
+summary = "Reads the settings from the shared profile."
+source = "docs/kozukuri-data-tables.md (The start)"
+
+[[script]]
+name = "INIT2"
+summary = "Runs the 23 table scripts of the boot and sets the first extra talk."
+source = "docs/kozukuri-data-tables.md (The start)"
+
+[[script]]
+name = "INIT"
+summary = "The start of a new play before the title: the first two places count as visited."
+source = "docs/kozukuri-data-tables.md (The start)"
+
+[[script]]
+name = "LOGO"
+summary = "Shows the logo, with the voice of one of the units already met."
+source = "docs/kozukuri-data-tables.md (The start)"
+
+[[script]]
+name = "OP"
+summary = "Plays the opening movie."
+source = "docs/kozukuri-data-tables.md (The start)"
+
+[[script]]
+name = "TITLE"
+summary = "The title page: a new play, the saves, the extras and the exit, with figures of units already met."
+source = "docs/kozukuri-data-tables.md (The start)"
+
+[[script]]
+name = "GAMESTART"
+summary = "Begins a new play: asks for the difficulty and, once a play was won, what to take over."
+source = "docs/kozukuri-data-tables.md (The start)"
+
+[[script]]
+name = "GAMECLEAR"
+summary = "Marks the play as won in the shared profile and stores what a new play can take over."
+source = "docs/kozukuri-data-tables.md (The start)"
+
+[[script]]
+name = "$1$AUTORUN"
+summary = "The first append: runs its table scripts and sets the scripts of its skills, an opening and its extra talk."
+source = "docs/kozukuri-data-tables.md (The start)"
+
+[[script]]
+name = "$2$AUTORUN"
+summary = "The second append: runs its table scripts and sets the scripts of its skills, an opening and its extra talk."
+source = "docs/kozukuri-data-tables.md (The start)"
+
+[[script]]
+name = "$3$AUTORUN"
+summary = "The third append: runs its table scripts and sets the scripts of its skills, an opening and its extra talk."
+source = "docs/kozukuri-data-tables.md (The start)"
+
+# ---------------------------------------------------------------------------------------------------- the tables
+
+[[script]]
+name = "AMINIT"
+summary = "Fills the places of the town map."
+source = "docs/kozukuri-data-tables.md (The town map)"
+
+[[script]]
+name = "MPINIT"
+summary = "Fills the battles: the field, the time, enemies, items, how it is won and lost, the reward."
+source = "docs/kozukuri-data-tables.md (A battle)"
+
+[[script]]
+name = "MPINIT2"
+summary = "Fills the scripts that show a battle's field before the fight."
+source = "docs/kozukuri-data-tables.md (A battle)"
+
+[[script]]
+name = "ESINIT"
+summary = "Fills the sets of enemies, with their number for each difficulty."
+source = "docs/kozukuri-data-tables.md (A battle)"
+
+[[script]]
+name = "ISINIT"
+summary = "Fills the sets of items that can appear in a battle, with their weights."
+source = "docs/kozukuri-data-tables.md (The items)"
+
+[[script]]
+name = "EBINIT"
+summary = "Fills the units: names, pictures, voices, the five numbers, skill, partner and routines."
+source = "docs/kozukuri-data-tables.md (The units)"
+
+[[script]]
+name = "EBINIT2"
+summary = "Sets the large portraits of two units."
+source = "docs/kozukuri-data-tables.md (The units)"
+
+[[script]]
+name = "ITINIT"
+summary = "Fills the 48 items."
+source = "docs/kozukuri-data-tables.md (The items)"
+
+[[script]]
+name = "SKINIT"
+summary = "Fills the skills: texts, pictures, voice, reach and animation."
+source = "docs/kozukuri-data-tables.md (The skills)"
+
+[[script]]
+name = "SKINIT2"
+summary = "Fills the scripts of the skills."
+source = "docs/kozukuri-data-tables.md (The skills)"
+
+[[script]]
+name = "TRINIT"
+summary = "Fills what HOME needs of a unit: pictures, voices, texts, the limits and prices of its training, its flags."
+source = "docs/kozukuri-data-tables.md (At home)"
+
+[[script]]
+name = "LAINIT"
+summary = "Fills the kinds of ground."
+source = "docs/kozukuri-data-tables.md (The field)"
+
+[[script]]
+name = "OBINIT"
+summary = "Fills the objects of a field."
+source = "docs/kozukuri-data-tables.md (The field)"
+
+[[script]]
+name = "SCINIT"
+summary = "Fills the sections of the story: script, kind and conditions."
+source = "docs/kozukuri-data-tables.md (The story)"
+
+[[script]]
+name = "CAINIT"
+summary = "Fills the portraits that blink and speak: where the eyes and the mouth are, and their frames."
+source = "docs/kozukuri-data-tables.md (What a scene shows)"
+
+[[script]]
+name = "CAINIT2"
+summary = "Sets where the first two portraits stand and the name of the hero's thoughts."
+source = "docs/kozukuri-data-tables.md (What a scene shows)"
+
+[[script]]
+name = "EMINIT"
+summary = "Fills the speech balloons."
+source = "docs/kozukuri-data-tables.md (What a scene shows)"
+
+[[script]]
+name = "BTANINIT"
+summary = "Fills the clips of the skills' animations."
+source = "docs/kozukuri-data-tables.md (The skills)"
+
+[[script]]
+name = "BTANINIT2"
+summary = "Fills the animations: which clips, when and where."
+source = "docs/kozukuri-data-tables.md (The skills)"
+
+[[script]]
+name = "CGINIT"
+summary = "Fills the pictures of the gallery."
+source = "docs/kozukuri-data-tables.md (Where the data is)"
+
+[[script]]
+name = "SPINIT"
+summary = "Fills the scenes the gallery can show again."
+source = "docs/kozukuri-data-tables.md (Where the data is)"
+
+[[script]]
+name = "VAINIT"
+summary = "Fills CONFIG's page of voices."
+source = "docs/kozukuri-data-tables.md (Where the data is)"
+
+[[script]]
+name = "OPINIT"
+summary = "Fills the help of CONFIG and GAMESTART."
+source = "docs/kozukuri-data-tables.md (Where the data is)"
+
+# ------------------------------------------------------------------------------------ the story and the town map
+
+[[script]]
+name = "SCJUMP"
+summary = "Looks for a scene before the town map or on going home. The conditions are in its code, and the first that holds sets story_section."
+source = "docs/kozukuri-data-tables.md (The story)"
+[script.arguments]
+scene_search_kind = "The kind of section to look for."
+
+[[script]]
+name = "CHECKSCCOND"
+summary = "Says in scene_allowed whether every condition of a section is met."
+source = "docs/kozukuri-data-tables.md (The story)"
+[script.arguments]
+scene_search_kind = "The kind of section to look for."
+scene_candidate = "The section asked about."
+
+[[script]]
+name = "SETADVFLAG"
+summary = "Works out the flags that stand for a state: rival schools beaten, any child, the difficulty."
+source = "docs/kozukuri-data-tables.md (The story)"
+
+[[script]]
+name = "SETCHSTATE"
+summary = "Sets or clears a bit of a unit's state and counts the allies and the children again."
+source = "docs/kozukuri-data-tables.md (What a play has)"
+[script.arguments]
+call_arguments = "The first cell is the unit, the second the bit, the third 1 to set it and 0 to clear it."
+
+[[script]]
+name = "CHECKCHSTATE"
+summary = "Brings back the units whose event is over and takes units that are not there out of the pairs."
+source = "docs/kozukuri-data-tables.md (What a play has)"
+
+[[script]]
+name = "ALLMAP"
+summary = "The town map: looks for a scene first, then lets the player choose a place."
+source = "docs/kozukuri-data-tables.md (The town map)"
+
+[[script]]
+name = "HOME"
+summary = "The hero's home: training, visits and talks, paid with 番長ポイント."
+source = "docs/kozukuri-data-tables.md (At home)"
+
+[[script]]
+name = "STATUS"
+summary = "The page of the units, with their numbers, training and skills."
+source = "docs/kozukuri-data-tables.md (The units)"
+
+[[script]]
+name = "MENU"
+summary = "The row of buttons of the town map, the home and a battle; menu_answer says which one was used."
+source = "docs/kozukuri-data-tables.md (The town map)"
+[script.arguments]
+menu_buttons_enabled = "1 for each button that answers."
+
+[[script]]
+name = "MENUMOVE"
+summary = "Moves that row in or out."
+source = "docs/kozukuri-data-tables.md (The town map)"
+[script.arguments]
+choice_closing = "0 opens, 1 closes."
+
+# ------------------------------------------------------------------------------------------------------ a battle
+
+[[script]]
+name = "BTL"
+summary = "A battle from the choice of the pairs to its result."
+source = "docs/kozukuri-data-tables.md (A battle)"
+[script.arguments]
+battle_map = "The battle, MPINIT's row."
+
+[[script]]
+name = "SETORDER"
+summary = "Asks for the pairs that fight, and for their order."
+source = "docs/kozukuri-data-tables.md (A battle)"
+
+[[script]]
+name = "VERSUS"
+summary = "Shows the pair and the enemy's leader before a battle."
+source = "docs/kozukuri-data-tables.md (A battle)"
+
+[[script]]
+name = "READYGO"
+summary = "Shows the start of the fight, with a voice."
+source = "docs/kozukuri-data-tables.md (A battle)"
+
+[[script]]
+name = "PAUSE"
+summary = "The page of a battle that is paused."
+source = "docs/kozukuri-data-tables.md (A battle)"
+
+[[script]]
+name = "JUDGE"
+summary = "Shows that the battle is won or lost."
+source = "docs/kozukuri-data-tables.md (A battle)"
+[script.arguments]
+battle_result = "0 won, 1 lost."
+
+[[script]]
+name = "RESULT"
+summary = "Adds up the points of a won battle."
+source = "docs/kozukuri-data-tables.md (A battle)"
+
+[[script]]
+name = "CONTINUE"
+summary = "Asks after a lost battle whether to try again."
+source = "docs/kozukuri-data-tables.md (A battle)"
+
+[[script]]
+name = "SKILL"
+summary = "Runs a skill: its reach, its animation, its effect."
+source = "docs/kozukuri-data-tables.md (The skills)"
+[script.arguments]
+skill_running = "The skill."
+
+[[script]]
+name = "ANIME"
+summary = "Shows the cut-in and the animation of a skill, or an animation in the opening of a field."
+source = "docs/kozukuri-data-tables.md (The skills)"
+[script.arguments]
+skill_running = "The skill, or -1 in skill_target_count for an animation without one."
+battle_fighter = "The place on the field of the one who uses it."
+
+# ------------------------------------------------------------------------------------------------------- a scene
+
+[[script]]
+name = "BUNKI"
+summary = "Asks a question and leaves the value of the answer in choice_result."
+source = "docs/kozukuri-data-tables.md (What a scene shows)"
+[script.arguments]
+choice_count = "How many answers there are. Their texts are in choice_texts."
+choice_values = "What choice_result becomes for each answer."
+
+[[script]]
+name = "BUNKIMOVE"
+summary = "Moves the window of a question in or out."
+source = "docs/kozukuri-data-tables.md (What a scene shows)"
+[script.arguments]
+choice_closing = "0 opens, 1 closes."
+
+[[script]]
+name = "SBUNKI"
+summary = "Shows a question with buttons and leaves the one used in question_result."
+source = "docs/kozukuri-data-tables.md (What a scene shows)"
+[script.arguments]
+question_count = "How many buttons there are. Their texts are in question_texts."
+
+[[script]]
+name = "SBUNKIMOVE"
+summary = "Moves the window of such a question in or out."
+source = "docs/kozukuri-data-tables.md (What a scene shows)"
+[script.arguments]
+choice_closing = "0 opens, 1 closes."
+
+[[script]]
+name = "FANIME"
+summary = "Runs one frame of the portraits' eyes and mouths and of the balloons."
+source = "docs/kozukuri-data-tables.md (What a scene shows)"
+
+[[script]]
+name = "SETCA"
+summary = "Copies the eyes and the mouth of a portrait from CAINIT's row."
+source = "docs/kozukuri-data-tables.md (What a scene shows)"
+[script.arguments]
+portrait_asked = "The place of the portrait, 0 to 3."
+picture_asked = "The picture shown there."
+
+[[script]]
+name = "SETEM"
+summary = "Copies the place, frames and sound of a balloon from EMINIT's row."
+source = "docs/kozukuri-data-tables.md (What a scene shows)"
+[script.arguments]
+portrait_asked = "The place of the portrait, 0 to 3."
+picture_asked = "The picture shown there."
+
+[[script]]
+name = "SLIDECA"
+summary = "Moves the portraits to where portrait_slide_x and the cells beside it say."
+source = "docs/kozukuri-data-tables.md (What a scene shows)"
+[script.arguments]
+call_arguments = "What the caller passes, by place."
+
+[[script]]
+name = "SLIDEEC"
+summary = "Moves the event picture to event_slide_x and event_slide_y."
+source = "docs/kozukuri-data-tables.md (What a scene shows)"
+
+[[script]]
+name = "SHOWBN"
+summary = "Shows the name of the place as its picture appears."
+source = "docs/kozukuri-data-tables.md (What a scene shows)"
+[script.arguments]
+call_arguments = "What the caller passes, by place."
+
+[[script]]
+name = "HIDEWIN"
+summary = "Hides the message window and lets the player scroll an event picture that is larger than the screen."
+source = "docs/kozukuri-data-tables.md (What a scene shows)"
+
+[[script]]
+name = "HISTORY"
+summary = "The page of what was said."
+source = "docs/kozukuri-data-tables.md (What a scene shows)"
+
+[[script]]
+name = "RELOAD"
+summary = "Loads the pictures of a scene again after a load."
+source = "docs/kozukuri-data-tables.md (What a scene shows)"
+
+[[script]]
+name = "CALLBACK_LOAD"
+summary = "Runs after a load: brings the text, the pictures and the music of the scene back."
+source = "docs/kozukuri-data-tables.md (Saved state)"
+
+[[script]]
+name = "CALLBACK_TEXT"
+summary = "Runs when the player moves through the text shown before: draws the message window for that message."
+source = "docs/kozukuri-data-tables.md (What a scene shows)"
+
+[[script]]
+name = "CALLBACK_SETTING"
+summary = "Runs when the engine's 設定 was changed: draws the message window again."
+source = "docs/kozukuri-data-tables.md (What a scene shows)"
+
+[[script]]
+name = "CALLBACK_WINDOW"
+summary = "Runs when the game changes between a window and the full screen: draws the picture again."
+source = "docs/kozukuri-data-tables.md (What a scene shows)"
+
+[[script]]
+name = "ENTRYCG"
+summary = "Marks the event picture as seen in the gallery."
+source = "docs/kozukuri-data-tables.md (Where the data is)"
+[script.arguments]
+event_picture = "The picture."
+
+[[script]]
+name = "ENTRYSP"
+summary = "Marks a scene as seen in the gallery."
+source = "docs/kozukuri-data-tables.md (Where the data is)"
+[script.arguments]
+recollection_script = "The scene's script."
+
+# ----------------------------------------------------------------------------------------------------- the pages
+
+[[script]]
+name = "CONFIG"
+summary = "The game's page of options: general, battle, sound, voices and the pad."
+source = "docs/kozukuri-data-tables.md (The settings)"
+
+[[script]]
+name = "SAVE"
+summary = "The page of the saves: twelve pages of five slots."
+source = "docs/kozukuri-data-tables.md (Saved state)"
+[script.arguments]
+save_mode = "0 to save, 1 to load."
+
+[[script]]
+name = "ROOM"
+summary = "The page that leads to the gallery, the music, the staff's comments and the extra talks."
+source = "docs/kozukuri-data-tables.md (The start)"
+
+[[script]]
+name = "MMODE"
+summary = "The music."
+source = "docs/kozukuri-data-tables.md (The start)"
+
+[[script]]
+name = "HMODE"
+summary = "The gallery: the pictures and the scenes that were seen."
+source = "docs/kozukuri-data-tables.md (The start)"
+
+[[script]]
+name = "STAFFSELECT"
+summary = "The list of the staff's comments; choice_result says which one was taken."
+source = "docs/kozukuri-data-tables.md (The start)"
+
+[[script]]
+name = "STAFF"
+summary = "The staff's comments."
+source = "docs/kozukuri-data-tables.md (The start)"
+
+[[script]]
+name = "HOSOKU"
+summary = "The list of the extra talks, which runs the one taken."
+source = "docs/kozukuri-data-tables.md (The start)"

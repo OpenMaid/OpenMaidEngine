@@ -210,9 +210,9 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Boot script | `SYSTEM3.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/kozukuri/` beside the repository by default |
 | Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/kozukuri/` of the engine's data folder) |
-| OMS modules | `kozukuri.scripts` (generated; no `kozukuri.globals`, the game has no registry yet) |
+| OMS modules | `kozukuri.globals`, `kozukuri.scripts` (generated) |
 | Speakers | no dialogue prelude yet |
-| Tables | none yet |
+| Tables | `unit[500]` (27 fields), `unit_at_home[100]` (27 fields), `skill[500]` (6 fields), `item[100]` (17 fields), `place[100]` (19 fields), `battle[300]` (17 fields), `enemy_set[300]` (2 fields), `item_set[300]` (3 fields), `ground[100]` (9 fields), `object[100]` (9 fields), `section[2000]` (13 fields), `portrait[1000]` (14 fields), `balloon[50]` (4 fields), `gallery_picture[1000]` (4 fields), `voice[100]` (3 fields), `animation[100]` (6 fields), `clip[500]` (9 fields) ([reference](../../global-reference-kozukuri.md)) |
 | Named patch points | none yet (fragments use offsets) |
 | Publisher's page | none |
 | Guide | [Minna Daisuki Kozukuri Banchou's guide](kozukuri.md) |
