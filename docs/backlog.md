@@ -876,12 +876,17 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   programs can embed the engine without a rewrite in another language. The user wants to discuss forms of embedding in
   a thread of its own (2026-12-23), and holds a Rust rewrite until the main functionality is done. Done when that
   discussion has chosen a form, with a design, or dropped it.
-- **Four SYS4 games nobody here has looked at.** A downstream project says it runs 戦女神VERITA外伝 and 永焔の戦姫 (AGE
-  4.24N), 蒼海のヴァルキュリア (4.24J) and 蒼海の皇女たち (4.13C) on this engine; its word alone, not checked. The first
-  three would be builds the engine already declares, and so cheap to try with `intake` (`adding-a-game.md`) once there
-  is an install. 4.13C would be older than any build declared (4.15D). That project also makes the asset catalog accept
-  two files of one name, which `Sys4AssetCatalog` refuses with an exception as it loads. Done when each has been through
-  `intake`, or the user decides against it.
+- **Four SYS4 games nobody here has looked at.** Eushully's mainline games come first (the user, 2026-12-27). The builds below
+  are a downstream project's word, which says it runs all four on this engine; none is checked. Each is cheap to try with
+  `intake` (`adding-a-game.md`) once there is an install.
+  - **戦女神VERITA外伝 and 永焔の戦姫** (AGE 4.24N): standalone games that relate to 戦女神VERITA, which the user wants to look into
+    first. 4.24N is VERITA's own build, so the engine declares it already.
+  - **蒼海のヴァルキュリア (4.24J) and 蒼海の皇女たち (4.13C):** games of the Anastasia brand, whose installs the user is preparing.
+    4.24J is Himegari's build. 4.13C would be older than any SYS4 build declared (4.15D).
+  - That project also makes the asset catalog accept two files of one name, which `Sys4AssetCatalog` refuses with an exception
+    as it loads.
+
+  Done when each has been through `intake`, or the user decides against it.
 - **Portability gates** listed in `remake-architecture-and-roadmap.md` ("The open portability gates remain separate
   follow-ups"): fresh-profile writes, native Linux desktop and the movie preroll recheck.
 - **Data beside the program.** Since 2026-11-18 the engine ships as one NativeAOT library (`platform-portability.md`,
