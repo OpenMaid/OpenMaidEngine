@@ -75,7 +75,7 @@ public sealed class EngineBuildTests
     {
         static IEnumerable<string> Of(TextRedrawStyle style)
             => EngineBuilds.All.Where(build => build.Rules.Text.Redraw == style).Select(build => build.Id);
-        Assert.Equal(["4.24J", "4.15D", "4.24N", "3.37C", "3.30D", "3.32I"], Of(TextRedrawStyle.RecordMode));
+        Assert.Equal(["4.24J", "4.15D", "4.24N", "3.37C", "3.30D", "3.32I", "3.32A"], Of(TextRedrawStyle.RecordMode));
         Assert.Equal(["3.09H", "3.21F"], Of(TextRedrawStyle.RecordChanges));
     }
 

@@ -203,7 +203,7 @@ revision changes; a sweep then checks the rows that matter. Twenty builds have d
 | `kuutei` | 空帝戦騎 (SYS3) | 3.21F | `0x402ef0` | `ctx+0x62420` | 285 | `0x468520` |
 | `reiki` | 冥色の隷姫 (SYS3) | 3.30D | `0x40d7d0` | `ctx+0x624b8` | 288 | `0x4624e0` |
 | `tayuuta` | 峰深き瀬にたゆたう唄 (SYS3) | 3.32I | `0x40da90` | `ctx+0x624c4` | 290 | `0x4633d0` |
-| `mahosuku` | 魔法が世界を救います！ (SYS3), being added | 3.32A | `0x40d8a0` | `ctx+0x624c0` | 290 | `0x4630e0` |
+| `mahosuku` | 魔法が世界を救います！ (SYS3) | 3.32A | `0x40d8a0` | `ctx+0x624c0` | 290 | `0x4630e0` |
 
 0.87D (`maidinbunny`, SYS3) is pinned too, with a table of another shape; it has no near build to be compared with
 ("ARCGameEngine 0.87D"). bg2's is in "AGE 3.37C", pg2's in "AGE 3.09H", kuutei's in "AGE 3.21F", reiki's in
@@ -5586,7 +5586,8 @@ and kuutei agree on those they have.
 `/reiki/3.30D`. The import table at `0x473000` is labelled (197 slots), and the junk byte after the calls into the packer's stub
 page is blanked as in that image.
 
-**One opcode table for two engines.** The games share the ABI layer `SYS3324`, which holds what either game's scripts use. An
+**One opcode table for three engines.** This game, 冥色の隷姫 and 魔法が世界を救います！ share the ABI layer `SYS3324`, which holds what
+any of their scripts use. An
 engine build names the opcodes of its layer that it lacks (`EngineBuild.AbsentOpcodes`): 3.30D lacks `0x10f` and `0x1cf`, whose
 slots there hold the default handler (`0x410080`), which stops the game. The port takes them out of that build's table, so neither
 a script nor a mod for 冥色の隷姫 can use them.

@@ -1,0 +1,33 @@
+{
+  "id": "mahosuku",
+  "displayTitle": "Mahou ga Sekai o Sukuimasu!",
+  "catalogIdentities": [
+    {
+      "catalogRevision": "S3IC324",
+      "title": "魔法が世界を救います！"
+    }
+  ],
+  "scriptRevisions": ["SYS3324"],
+  "sysGenerationId": "SYS3",
+  "engineBuild": "3.32A",
+  "engineAbiId": "SYS3324",
+  "naturalBootScript": "SYSTEM3.BIN",
+  "support": { "play": "P1", "modding": "none" },
+  "metadataReferences": {},
+  "persistence": {
+    "storageNamespace": "mahosuku",
+    "writesEnabled": false,
+    "readOnlyReason": "the port does not write AGE 3.32A's saves yet",
+    "magic": "S3SD",
+    "gameId": "魔法が世界を救います！",
+    "expectedPackedSaveVersion": 210,
+    "bankDimensions": {
+      "integerGlobals": 3248,
+      "floatGlobals": 1,
+      "stringGlobals": 102,
+      "pointerGlobals": 1,
+      "floatPointers": 1,
+      "stringPointers": 1
+    }
+  }
+}

@@ -607,6 +607,39 @@ public sealed class GameProfileSelectionTests
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("tayuuta");
     }
 
+    /// <summary>魔法が世界を救います！, the seventh SYS3 game and the first of the Anastasia brand, is being added
+    /// (docs/adding-a-game.md): it is recognized (P1) and its saves are not written yet. Two games have its catalog's
+    /// revision, so the title tells the three apart.</summary>
+    [Fact]
+    public void MahouGaSekaiOSukuimasuIsAddedBesideTheGamesOfItsRevision()
+    {
+        GameProfileManifest mahosuku = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("mahosuku"));
+
+        Assert.Equal(("SYS3", "3.32A", "SYS3324", "SYSTEM3.BIN"),
+                     (mahosuku.SysGenerationId, mahosuku.EngineBuildId, mahosuku.EngineAbiId, mahosuku.NaturalBootScript));
+        Assert.Equal(["SYS3324"], mahosuku.ScriptRevisions);
+        var identity = new GameCatalogIdentity("S3IC324", "魔法が世界を救います！");
+        Assert.Equal(["mahosuku"], GameProfileRegistry.BuiltIn.Profiles.Where(profile => profile.Matches(identity)).Select(profile => profile.Id));
+        Assert.False(mahosuku.Matches(new GameCatalogIdentity("S3IC324", "峰深き瀬にたゆたう唄")));
+        Assert.Equal(("P1", "none"), (mahosuku.Support.PlayId, mahosuku.Support.ModdingId));
+        Assert.False(mahosuku.Support.IsPlayable);
+        Assert.False(mahosuku.PersistenceWritesEnabled);
+        Assert.True(mahosuku.Persistence.CatalogStatesSaveVersion);
+        Assert.Equal(210, mahosuku.Persistence.ExpectedPackedSaveVersion);
+        Assert.Equal([3248, 1, 102, 1, 1, 1], mahosuku.Persistence.BankDimensions.ToArray());
+        Assert.Same(Ome.Engine.Vm.EngineBuilds.Age332A, Ome.Engine.Vm.EngineBuilds.ForProfile(mahosuku));
+    }
+
+    /// <summary>魔法が世界を救います！'s workspace gate, as the other games'.</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "mahosuku")]
+    public void InstalledMahouGaSekaiOSukuimasuSelectsItsProfileWithItsBankDimensions()
+    {
+        InstalledCatalogAutoSelectsExpectedProfile("mahosuku");
+        InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("mahosuku");
+    }
+
     [Fact]
     public void NormalKamidoriProfileInjectsNoHimegariState()
     {

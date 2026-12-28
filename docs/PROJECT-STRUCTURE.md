@@ -18,7 +18,8 @@ then name those folders. Himegari's legacy extracted archive tree is `extracted/
 `extracted-rhapsody/`, 珊海王の円環's `extracted-sankai/`, 天結いキャッスルマイスター's `extracted-amayui/`, 封緘のグラセスタ's
 `extracted-fuukan/`, 天冥のコンキスタ's `extracted-tenmei/`, 天結いラビリンスマイスター's `extracted-labyrinth/`,
 めいどいんばに～'s `extracted-maidinbunny/`, 戦女神2's `extracted-bg2/`, 幻燐の姫将軍2's `extracted-pg2/`,
-空帝戦騎's `extracted-kuutei/`, 冥色の隷姫's `extracted-reiki/` and 峰深き瀬にたゆたう唄's `extracted-tayuuta/` (needed by
+空帝戦騎's `extracted-kuutei/`, 冥色の隷姫's `extracted-reiki/`, 峰深き瀬にたゆたう唄's `extracted-tayuuta/` and
+魔法が世界を救います！'s `extracted-mahosuku/` (needed by
 the Python data-table tooling; production catalog
 scans read archives directly).
 Additional extracted roots may be selected explicitly.
@@ -145,8 +146,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                         packages of its update 1.01 that no tool runs (`TAYUUTA_101.exe`,
 │   │                                         `TAYUUTA_101M.EXE`) and `SYS3REG.INI`. Its `AGE.EXE` is packed.
 │   ├── mahosuku/                             魔法が世界を救います！ (AGE 3.32A, catalog `S3IC324`), the seventh SYS3 game and
-│   │                                         the first of the Anastasia brand, being added (backlog "Onboard
-│   │                                         魔法が世界を救います！"). Three loose .BIN scripts, `SYS3INI.BIN` and the engine's
+│   │                                         the first of the Anastasia brand, the `mahosuku` profile's install
+│   │                                         (backlog "Onboard 魔法が世界を救います！"). Three loose .BIN scripts, `SYS3INI.BIN` and the engine's
 │   │                                         own `SYS3AB.BIN` and `SYS3RK.BIN` sit in its root, beside `DATA1.ALF`
 │   │                                         to `DATA5.ALF`, the opening (`OP.mpg`), an image of a disc
 │   │                                         (`MAHOSUKU.ISO`), two packages of its update 1.01 that no tool runs
@@ -227,6 +228,9 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │                                               `DATA5/`
 ├── extracted-tayuuta/                       ← DERIVED — 峰深き瀬にたゆたう唄's archives (2.7 GB), regenerable the same way: `DATA1/`
 │                                               to `DATA5/`
+│
+├── extracted-mahosuku/                      ← DERIVED — 魔法が世界を救います！'s archives (1.2 GB), regenerable the same way:
+│                                               `DATA1/` to `DATA5/`
 │
 └── age-reimpl/                              ← OUR WORK (everything we made lives here)
     │

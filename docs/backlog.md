@@ -983,6 +983,9 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     the archives: a few lines of text differ, and `SC240` ends the page's button wait and suspends Skip around a movie (ops `0x93`,
     `0x19b`, `0x19c`). `DATA3.ALF` and `DATA4.ALF` are dated 17 July 2007 where the rest is of 2006, and are byte for byte those of
     the disc image beside them; every record of the catalog still opens on a file of its kind in them. Which disc that image was made from is not known.
+  - **Step 3 is done (2026-12-27), P1:** the profile, the engine build 3.32A (3.32I's child) and the ABI layer `SYS3324`, which is
+    now observed in three games. The catalog scan agrees with the intake. No script passes an operand its handler does not read, but
+    for op `0x1a7`'s, the compiler's comment.
 - **Onboard 峰深き瀬にたゆたう唄 (tayuuta, AGE 3.32I, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "let's get
   started on tayuuta". The sixth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until
   the user says so. It stands at **P3** and **M3** since 2026-12-27.
