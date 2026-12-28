@@ -77,7 +77,8 @@ scripts are scenes a section calls, named by the section's number.
 
 **The flags.** `story_flags` `G[0x6f5]` holds 1,100. Flag s is set once section s has begun, so a later chapter can ask which
 way the player came. Flags 900 to 999 last for a scene: `scene_cover` sets 898 + its own number. Flags 1000 to 1099 last for a
-chapter.
+chapter. Flag 1, whose number no section has, is a switch: with it, the sections of `SC020` to `SC260` leave their scene out
+and set what comes next at once. No script sets it.
 
 **The heroines.** `affections` `G[0xb53]` counts how close クロイツ is to each: 2 フローラ, 3 ティーア, 4 マリア, 5 リカ, 6 ミーツ,
 7 アンジェラ. A choice or a scene adds 5. `SC180` looks for the first of アンジェラ, マリア, ミーツ, リカ and ティーア who has at
@@ -154,6 +155,11 @@ combatant with higher levels:
 `combatant_levels` are its stars, `combatant_affinities` how well it bears each colour, and `combatant_attack_seconds` how long
 it waits between two attacks, 2 to 6 seconds. Six battles have a time limit (`combatant_time_limits`): 2 and 16 30 seconds, 6
 and 10 40, 9 60 and 13 100.
+
+**Its pictures.** `combatant_pictures` has one for waiting, one for acting and one for a hit. The upper 32 rows of each are the
+plate with the name, which comes from nowhere else, and the figure stands below. A battle opens and ends with both faces: `BTL`
+cuts them out of the picture 866 (`SO019`), 400 × 300 each and four in a row, by the combatant's id from 1. The sheet has 24
+places, and those of 22 to 24 are plain green.
 
 ## A battle
 

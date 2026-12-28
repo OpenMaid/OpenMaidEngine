@@ -1,0 +1,9 @@
+omp = 1
+id = "example.mahosuku-test-start"
+name = "Test start in a battle (魔法が世界を救います！)"
+version = "1.0.0"
+description = "The title's last button starts a play with the battle against 猛悪なる牙, the first of the second chapter, with フローラ at level 7 in each colour and one of each item for a battle, for testing a battle, an enemy or an item without the story before it. Start is as before."
+
+[game]
+profile = "mahosuku"
+target = "native"

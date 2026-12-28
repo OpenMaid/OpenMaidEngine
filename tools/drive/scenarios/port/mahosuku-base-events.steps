@@ -1,0 +1,168 @@
+# Port only (scenarios/port/): 魔法が世界を救います！'s base mod in play (docs/adding-a-game.md, M3), every one of its events,
+# its helpers for the bag, the levels, an affection and the stars, and its data kind. Three example mods:
+# example.mahosuku-event-log lists every event of mahosuku-base, and at mahosuku.game.started gives items 6 and 20, a level
+# in blue and 5 of マリア's affection; example.mahosuku-new-enemy adds combatant 22, its routine 21 and its item 25 by a data
+# file, stands it in for combatant 3, and makes the item give stars back; example.mahosuku-test-start turns the title's Quit
+# into a play that begins with a battle against combatant 3. A play begins, is saved and loaded; the new enemy is met, uses
+# its item and is beaten; one round is trained; and the last section leads to the end of the game, whose carry-over a new
+# play takes. The console picks the two sections that follow, with the story flag (1) that has them leave out their scenes.
+# Run on a fresh sandbox:
+#   py -3.11 -X utf8 tools/drive.py --game mahosuku port start --mod oms/examples/mods/example.mahosuku-test-start --mod oms/examples/mods/example.mahosuku-event-log --mod oms/examples/mods/example.mahosuku-new-enemy
+#   py -3.11 -X utf8 tools/drive.py --game mahosuku port run tools/drive/scenarios/port/mahosuku-base-events.steps
+#   py -3.11 -X utf8 tools/drive.py --game mahosuku port stop
+
+rand-seed 13
+wait-state script=OP timeout=90 click=adv.next every=2      # LOGO plays a movie too
+wait 1
+click adv.next                             # ends the movie
+wait-state script=TITLE timeout=60
+wait 4                                     # it comes in
+lua mod=example.mahosuku-event-log local log = table.concat(seen, "; ") assert(log == "mahosuku.data.layered; mahosuku.item.added item=1 count=1 held=1; mahosuku.start.written", log) return log
+lua local t = maid.names.table local s = table.concat({ t("combatant_names")[22], t("item_names")[25], t("routine_actions")[21][0], t("combatant_levels")[22][2] }, " ") assert(s == "月影の牙 月の雫 23 8", s) return s
+
+# ---- a new play, with what the helpers gave
+move title.start
+wait 0.5
+click title.start hold=200
+wait-state top=SC000@0x3659 timeout=60     # the prologue's first page
+settle timeout=20
+lua mod=example.mahosuku-event-log local log = table.concat(seen, "; ", 4) assert(log == "mahosuku.game.started carried_over=0 given=2 blue=4 maria=5; mahosuku.section.chosen section=0", log) return log
+lua local t = maid.names.table local s = table.concat({ t("item_counts")[6], t("item_counts")[20], t("levels")[0], t("levels")[2], t("affections")[4] }, " ") assert(s == "1 1 3 4 5", s) return s
+
+# ---- a save, and its load: the boot's tables are written again with the mod's changes in them, and the rest is the save's
+move bar.save
+wait 0.4
+click bar.save hold=200
+wait-state script=SAVE timeout=20
+settle timeout=20
+move slot.0
+wait 0.4
+click slot.0 hold=200
+wait-state script=SBUNKI timeout=20
+settle timeout=20
+move save.yes
+wait 0.4
+click save.yes hold=200
+wait-state script=SC000 timeout=30
+settle timeout=20
+lua local t = maid.names.table t("item_counts")[6], t("levels")[2], t("combatant_names")[22] = 9, 9, "?" return "changed after the save"
+move bar.load
+wait 0.4
+click bar.load hold=200
+wait-state script=SAVE timeout=20
+settle timeout=20
+move slot.0
+wait 0.4
+click slot.0 hold=200
+wait-state script=SBUNKI timeout=20
+settle timeout=20
+move save.yes
+wait 0.4
+click save.yes hold=200
+wait 2
+wait-state top=SC000@0x3659 timeout=60
+settle timeout=20
+lua local t = maid.names.table local s = table.concat({ t("item_counts")[6], t("levels")[2], t("combatant_names")[22] }, " ") assert(s == "1 4 月影の牙", s) return s
+lua mod=example.mahosuku-event-log assert(table.concat(seen, "; ") == "mahosuku.data.layered", seen[#seen]) return seen[1]
+move bar.title
+wait 0.4
+click bar.title hold=200
+wait-state script=BUNKI timeout=20
+settle timeout=20
+move save.yes
+wait 0.4
+click save.yes hold=200
+wait-state script=TITLE timeout=60
+wait 4
+
+# ---- the test start: 猛悪なる牙 is chosen, and 月影の牙 is there
+move title.quit
+wait 0.5
+click title.quit hold=200
+wait-state script=BTL timeout=30
+wait 5
+shot mahosuku-events-faces                 # the enemy's face is not the sheet's green
+wait-state top=BTL@0x171 waiting=menu timeout=30
+lua mod=example.mahosuku-event-log local log = table.concat(seen, "; ", 4) assert(log == "mahosuku.battle.chosen enemy=3; mahosuku.battle.began enemy=22", log) return log
+move 32 389
+wait 0.3
+click 32 389 hold=150                      # the list of items
+wait-state top=ITEM waiting=menu timeout=20
+wait 1
+shot mahosuku-events-items
+move 167 178
+wait 0.3
+click 167 178 hold=150                     # 紅蓮の秘文紙, an attack
+wait 1
+wait-state top=BTL@0x171 waiting=menu timeout=30
+# Eight stars are left to it, so that it uses its item when its gauge is full, which takes five seconds. The clock stands
+# while an attack is shown.
+lua local s = maid.names.table("battle_stars") s[1][0], s[1][1], s[1][2] = 2, 3, 3 return "eight"
+wait 8
+wait-state top=BTL@0x171 waiting=menu timeout=30
+lua mod=example.mahosuku-event-log local log = table.concat(seen, "; ", 6) assert(log:find("mahosuku.stars.counted; mahosuku.battle.item_used side=0 item=2 damage=0; mahosuku.animation.filled animation=145; ", 1, true) == 1, log) assert(log:find("mahosuku.enemy.decided enemy=22 routine=21 special=0 item=25 attack=1", 1, true), log) assert(counts["mahosuku.battle.item_used"] == 2, log) return log
+shot mahosuku-events-battle
+# One star is left to it. A click on the roulette starts it, and the next one stops it
+point battle.roulette 216 500
+lua local t = maid.names.table t("battle_result_sections")[0], t("story_flags")[1] = 40, 1 local s = t("battle_stars") s[1][0], s[1][1], s[1][2] = 0, 1, 0 return t("battle_result_sections")[1]
+wait-state script=TRAIN timeout=90 click=battle.roulette every=1
+wait 2
+wait-state top=TRAIN@0x18c waiting=menu timeout=20
+lua mod=example.mahosuku-event-log local log = table.concat(seen, "; ", #seen - 2) assert(log == "mahosuku.battle.done enemy=22 result=0 next=40; mahosuku.section.chosen section=40; mahosuku.training.began days=30", log) return log
+lua mod=example.mahosuku-event-log assert(counts["mahosuku.attack.reckoned"] >= 1) return counts["mahosuku.attack.reckoned"]
+
+# ---- the training: a round, and its end. The console picks the last section
+move 120 344
+wait 0.4
+click 120 344 hold=150                     # START
+wait 1.5
+click 120 344 hold=150                     # STOP
+wait 5
+wait-state top=TRAIN@0x18c waiting=menu timeout=20
+shot mahosuku-events-training
+lua mod=example.mahosuku-event-log local log = seen[#seen] assert(log == "mahosuku.training.level_gained colour=0 level=8", log) return log
+lua local g, t = maid.names.g, maid.names.table g.story_section = 260 local s = t("levels")[0] .. " " .. t("stars")[0][1] assert(s == "8 8", s) return s
+move 742 540
+wait 0.4
+click 742 540 hold=150                     # EXIT
+wait-state script=BUNKI timeout=20
+wait 0.5
+move save.no
+wait 0.3
+move save.yes
+wait 0.4
+click save.yes hold=150
+
+# ---- the end of the game: what フローラ has is kept for the next play
+wait-state script=GAMECLEAR timeout=30
+wait-state script=BUNKI timeout=30
+settle timeout=20
+lua mod=example.mahosuku-event-log assert(seen[#seen] == "mahosuku.training.done section=260", seen[#seen]) return seen[#seen]
+move save.no
+wait 0.3
+move save.yes
+wait 0.4
+click save.yes hold=150
+wait-state top=GAMECLEAR waiting=transition timeout=20      # the message window closes
+lua mod=example.mahosuku-event-log assert(seen[#seen] == "mahosuku.game.cleared stored=1", seen[#seen]) return seen[#seen]
+wait-state script=TITLE timeout=30
+wait 4
+
+# ---- the next play, which asks first whether it takes over what the last one left: the levels, red with the round's
+# one more, and the items (2 was used). The helpers' gifts come on top: item 6 and the level in blue
+move title.start
+wait 0.5
+click title.start hold=200
+wait-state script=GAMESTART timeout=20
+wait-state script=BUNKI timeout=20
+settle timeout=20
+shot mahosuku-events-carry-over
+move save.no
+wait 0.3
+move save.yes
+wait 0.4
+click save.yes hold=150
+wait-state top=SC000@0x3659 timeout=60
+settle timeout=20
+lua mod=example.mahosuku-event-log local log = table.concat(seen, "; ", 4) assert(log == "mahosuku.game.started carried_over=1 given=2 blue=8 maria=5; mahosuku.section.chosen section=0", log) return log
+lua local t = maid.names.table local s = table.concat({ t("levels")[0], t("levels")[1], t("levels")[2], t("item_counts")[2], t("item_counts")[6] }, " ") assert(s == "8 7 8 0 2", s) return s

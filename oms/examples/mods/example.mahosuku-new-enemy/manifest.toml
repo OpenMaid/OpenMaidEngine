@@ -1,0 +1,28 @@
+omp = 4
+id = "example.mahosuku-new-enemy"
+name = "A new enemy (魔法が世界を救います！)"
+version = "1.0.0"
+description = "Adds an enemy, 月影の牙 (combatant 22), with a routine of its own and an item only it carries, 月の雫 (item 25), by a data file. By Lua handlers it stands in for 猛悪なる牙, the first enemy of the second chapter, and its item gives it stars back."
+
+[game]
+profile = "mahosuku"
+target = "extended"
+
+[lua]
+api = 1
+
+[[requires]]
+id = "mahosuku-base"
+version = ">=1.0, <2"
+
+[[data]]
+kind = "mahosuku.tables"
+file = "enemy.toml"
+
+[[hooks]]
+event = "mahosuku.battle.chosen"
+handler = "enemy.lua:on_battle"
+
+[[hooks]]
+event = "mahosuku.battle.item_used"
+handler = "enemy.lua:on_item"

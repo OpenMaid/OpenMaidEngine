@@ -1,0 +1,23 @@
+oms 1
+// 魔法が世界を救います！'s title has the exit at its lower right (TITLE@0x2e9). Here that button starts a play in the middle:
+// with a battle, and what the scene before it would have set (SC040, section 41). INIT has written what a new play begins
+// with, so フローラ gets more than that here. Start is as ever.
+patch "TITLE.BIN" fingerprint "sha256:52c2bc82b897b0ea1408c43cbd3b753eab3e00e098fa820aa1acd4a1a6686386"
+use mahosuku.globals
+
+replace site 0x2f1 through 0x2f4 {      // a second's pause and the exit request
+    levels[0x0] = 0x7
+    levels[0x1] = 0x7
+    levels[0x2] = 0x7
+    L[0x0] = 0x2
+    while L[0x0] <= 0x8 {               // the items for a battle; item 1 she has
+        item_counts[L[0x0]] = 0x1
+        item_seen[L[0x0]] = 0x1
+        L[0x0] += 0x1
+    }
+    system_mode = 0x4                   // SYSTEM3 runs the battle next
+    battle_enemy = 0x3                  // 猛悪なる牙
+    battle_result_sections[0x0] = 0x2a  // won: section 42, as in the story
+    battle_result_sections[0x1] = 0x2b  // lost: section 43
+    L[0xd] = 0x1                        // the title is over
+}

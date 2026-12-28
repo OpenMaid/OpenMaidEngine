@@ -171,6 +171,7 @@
       "patch_points": {
         "mahosuku.battle.item_used": "0xb7d",
         "mahosuku.attack.reckoned": "0x1065",
+        "mahosuku.battle.pictures_loaded": "0x1b85",
         "mahosuku.battle.done": "0x3c4e"
       },
       "waits": {

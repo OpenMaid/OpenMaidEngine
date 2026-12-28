@@ -3,8 +3,9 @@
 魔法が世界を救います！-specific facts for the generic guides. The identity block (game id, engine ABI) is generated on
 [the games page](README.md#mahou-ga-sekai-o-sukuimasu).
 
-Script mods, new scripts and scenes, and text packages work for this game (modding level M1), and a fragment can change its
-data tables. Its base mod, `mahosuku-base`, carries the script toolchain. The generated page says which level it is at.
+Script mods, new scripts and scenes, text packages, data files and Lua mods work for this game (modding level M3). Its base
+mod, `mahosuku-base`, carries the script toolchain, seventeen game events, four helpers and the data kind `mahosuku.tables`.
+The generated page says which level it is at.
 
 The engine has every instruction the game's scripts use, and saves and loads. Its comparison with the original covers the
 opening, pages of most chapters, five battles, the training, and the item and status pages. The story has not been played on
@@ -31,7 +32,7 @@ a record before it reads the record from the archive, and so does the port. The 
 
 **Update 1.01 changed three scripts:** `SC240`, `SP254` and `SP263`. A fragment names one revision by its fingerprint, so one
 written for the update's `SC240` does not fit the first version's, and the link stops and says so. No
-[patch point](#patch-points) lies in the three, and neither does the first mod below.
+[patch point](#patch-points-and-events) lies in the three, and neither does the first mod below.
 
 ## First mod values
 
@@ -166,17 +167,180 @@ and a long line breaks between words, which the original's window cannot do. Not
 
 ## Data edits
 
-A fragment can read and write the game's tables (`use mahosuku.globals`, `combatant[2].levels[0] = 1`). Data files
-([data files](../data-files.md)) are not there yet for this game. The tables and their fields are in
-[the global reference](../../global-reference-mahosuku.md), and what they hold is in
-[魔法が世界を救います！'s data tables](../../mahosuku-data-tables.md).
+A data file ([data files](../data-files.md)) changes the game's record tables with no Lua and no script. `mahosuku-base`
+accepts the kind `mahosuku.tables`. This one changes an enemy, what フローラ begins with, and an item; the comments give the
+game's own values:
 
-## Patch points
+```toml
+# data/change.toml; the manifest names it with [[data]] kind = "mahosuku.tables", file = "change.toml"
+[combatant.3]                           # 猛悪なる牙, the first enemy of the second chapter
+levels = { 0 = 5, 1 = 5, 2 = 9 }        # 3, 3 and 7: its stars in red, green and blue
+attack_seconds = 4                      # 6
 
-[The point reference](../../patch-point-reference-mahosuku.md) names 17 places for a fragment, and says what holds at each: the
-tables written, a new game's values, a play begun and a play won, the next section chosen, フローラ's stars counted, an item
-added; an enemy chosen for a battle, the battle laid out, an enemy's move decided, an attack reckoned, an item used in a battle
-and a battle over; a training begun, a level gained in it and its end; and a battle animation's clips filled.
+[combatant.1]                           # フローラ, as a new game starts
+levels.0 = 5                            # 3
+items.4 = 6                             # a fifth item to begin with: 輪命の聖杯
+
+[item.17]                               # 魔力増幅の杖
+level_bonuses.0 = 3                     # 2: how much higher red is with it
+```
+
+A fragment can read and write the same tables (`use mahosuku.globals`, `combatant[3].levels[0] = 5`).
+
+**What a file can edit.** The fields are in [the global reference](../../global-reference-mahosuku.md), "Tables", and what they
+hold is in [魔法が世界を救います！'s data tables](../../mahosuku-data-tables.md). A value that has a place for each colour counts 0
+red, 1 green and 2 blue.
+
+| In the file | Records | Written at |
+|---|---|---|
+| `combatant`, `routine` | フローラ as she begins and her enemies, and the steps an enemy goes by | `mahosuku.data.layered` |
+| `item` | the items: names, texts, kinds, what an accessory adds, and the animations | `mahosuku.data.layered` |
+| `roulette` | the ten cells of each roulette of a battle | `mahosuku.data.layered` |
+| `battle_line` | what the two sides say in a battle, and when | `mahosuku.data.layered` |
+| `animation`, `gallery_picture` | the battle animations, and the pictures of the gallery | `mahosuku.data.layered` |
+| `animation_shown.<animation>.clip` | the three layers of an animation, by its id | `mahosuku.animation.filled` |
+
+- **What an old save keeps.** The tables are in no save, so an edit reaches old saves too. フローラ's own record is the start of
+  a new play only: a save has her levels and her items.
+- **What an item does** beyond an accessory's `level_bonuses` is in the game's scripts (`BTL`, `TRAIN`), by its id. So a new
+  item does nothing until a Lua mod or a fragment says what.
+- **A `battle_line` counts by its place:** the first line that fits is said, so one added after another that fits as well is
+  never heard. The words are on the picture of the balloon, not in the table.
+
+## A new enemy
+
+[example.mahosuku-new-enemy](../../../oms/examples/mods/example.mahosuku-new-enemy/) adds 月影の牙, an enemy with a routine and an
+item of its own, by a data file, a small fragment and a few lines of Lua.
+
+1. **Take a free id.** 22 to 29 have no record, and 22 to 24 have a place for a face, too (step 5).
+2. **Write its record**, `[combatant.22]`. Start from the values of an enemy like it. `levels` are its stars, 1 to 20 for each
+   colour. `affinities` say how well it bears a colour (-1 badly, 1 well), `colour_weights` how often it attacks in one, and
+   `attack_seconds` how long its gauge takes to fill.
+3. **Give it pictures.** `pictures` has three: waiting, acting and hit. The upper 32 rows of such a picture are the plate with
+   the name, 208 wide, and the figure stands below. The game shows `name` nowhere. The example borrows 猛悪なる牙's pictures, so
+   that name stands on its plate.
+4. **Say how it acts.** `routine` names one of the game's, or your own as `[routine.21]` (21 to 29 are free). It has up to twenty
+   steps. The first whose chance and condition fit is taken, and the first attack ends the turn. [The data
+   tables](../../mahosuku-data-tables.md), "The routines", list the actions. `items` are what it can use, up to ten.
+5. **Give it a face.** A battle opens and ends with both faces, which it cuts out of one sheet by the combatant's id. The places
+   of 22 to 24 are plain green there. The example's fragment, at the point `mahosuku.battle.pictures_loaded`, copies another
+   face into its place:
+
+   ```text
+   before site mahosuku.battle.pictures_loaded {
+       copy_picture_rect(0x30, 0x30, 2 * 400, 0, 400, 300, 1 * 400, 5 * 300, 0x1)
+   }
+   ```
+
+   The faces are 400 by 300, four in a row from id 1. For a picture of your own, load it into a surface that is free
+   (`load_picture(picture, surface)`) and copy from that one.
+6. **Have フローラ meet it.** A scene names its enemy with `next_battle(22, won, lost)`. To put it in the place of one of the
+   game's, change the enemy as the battle begins:
+
+   ```lua
+   function on_battle(event)                    -- a hook on mahosuku.battle.chosen
+     if event.enemy == 3 then event.enemy = 22 end
+   end
+   ```
+
+`enemies_beaten` remembers a victory by the enemy's id, so one over 月影の牙 does not count as one over 猛悪なる牙.
+
+## A new item
+
+The same example adds 月の雫, which 月影の牙 uses when it is down to nine stars.
+
+1. **Take a free id:** 25 to 99 have no record.
+2. **Write its record.** `kind` is 1 for a battle, 2 for the training and 3 for an accessory. `animations` are two, for a use by
+   フローラ and by her enemy.
+3. **Say what it does,** at `mahosuku.battle.item_used`:
+
+   ```lua
+   local game = require("mahosuku-base")
+   function on_item(event)
+     if event.item == 25 then game.restore_stars(event.side, 0, 2) end   -- two red stars back
+   end
+   ```
+
+**The player cannot use a new item yet.** The item page has places for the game's 24 alone, and `ADDITEM`, which the scenes give
+items with, keeps none of a higher number. So a new item is one for enemies, or for your own scripts, which can read
+`item_counts[25]`. For the player, change one of the 24.
+
+## Patch points and events
+
+`mahosuku-base` declares seventeen game events ([the Lua guide](../lua.md), "Game events"). Each has a patch point at the same
+place for a fragment. [The point reference](../../patch-point-reference-mahosuku.md) says what holds at each. All have the point's
+name but two: `mahosuku.data.layered` is at `mahosuku.boot.data_layered`, and `mahosuku.battle.began` at
+`mahosuku.battle.laid_out`. An eighteenth point, `mahosuku.battle.pictures_loaded`, has no event.
+
+| Event | Fields | When |
+|---|---|---|
+| `mahosuku.data.layered` | none | the tables are written, at each start of the game and each load |
+| `mahosuku.start.written` | none | the values for a new game are written, before each title |
+| `mahosuku.game.started` | `carried_over` | a play begins, before the prologue |
+| `mahosuku.game.cleared` | `stored` | a play is won, and the title comes next |
+| `mahosuku.section.chosen` | `section` (rw) | the next section of the story is about to begin |
+| `mahosuku.item.added` | `item`, `count`, `held` (rw) | an item went into the bag or out of it |
+| `mahosuku.stars.counted` | none | a page has worked out フローラ's stars to show them |
+| `mahosuku.battle.chosen` | `enemy` (rw) | a battle begins, and nothing is laid out yet |
+| `mahosuku.battle.began` | `enemy` | both sides are laid out, and nothing is drawn yet |
+| `mahosuku.enemy.decided` | `enemy`, `routine`, `special` (rw), `item` (rw), `attack` (rw) | the enemy has chosen what to do |
+| `mahosuku.attack.reckoned` | `attacker`, `damage` (rw) | a roulette has stopped |
+| `mahosuku.battle.item_used` | `side`, `item`, `damage` (rw) | a side uses an item |
+| `mahosuku.battle.done` | `enemy`, `result`, `next` (rw) | a battle is over |
+| `mahosuku.animation.filled` | `animation` | a battle animation is about to play |
+| `mahosuku.training.began` | `days` (rw) | the training begins |
+| `mahosuku.training.level_gained` | `colour`, `level` (rw) | a round of it went well |
+| `mahosuku.training.done` | `section` (rw) | it is over, and the story goes on with `section` |
+
+**What the numbers mean:** a `section` is the chapter × 20 and its place in the chapter, the prologue being chapter 0. A `side` or
+an `attacker` is 0 for フローラ and 1 for her enemy. `result` is 0 won, 1 lost, and 2 when the time ran out. `damage` is in stars,
+0 for a miss to 5.
+
+- **A load** raises `mahosuku.data.layered` alone. The save's own values are back by then, so a handler that writes a level there
+  takes the save's away.
+- **To change what an enemy does,** write `attack` in `mahosuku.enemy.decided`: the stars it stakes, 1 to 3, and 65536 × (colour +
+  1) more to name the colour. `special` and `item` come before the attack, 0 for none.
+- **To send the story elsewhere,** write `section` in `mahosuku.section.chosen`. A section that no chapter has leaves the game with
+  an empty screen.
+- **What you give at the start** belongs into `mahosuku.game.started`. What `mahosuku.start.written` gives is gone again when the
+  player takes over an earlier play's values.
+
+**The helpers** change the game as it does itself:
+
+```lua
+local game = require("mahosuku-base")
+game.give_item(6, 1)            -- an 輪命の聖杯 into the bag; returns how many went in. Takes some away with a number below 0
+game.raise_level(2, 1)          -- フローラ's level in blue goes up by one for good; returns the level, 1 to 20
+game.raise_affection(4, 5)      -- クロイツ and マリア come closer; a choice of the game gives 5
+game.restore_stars(1, 0, 2)     -- in a battle: her enemy gets two red stars back, as far as it has lost some
+```
+
+- `give_item` keeps the game's limits: 9 of an item, and 1 of ガブキチ召喚 and of each accessory. It does not raise
+  `mahosuku.item.added`.
+- None of the four runs a script of the game, so they work in the driver's console too.
+
+All seventeen were raised in a run of the port (the
+[mahosuku-base-events](../../../tools/drive/scenarios/port/mahosuku-base-events.steps) scenario, 2026-12-28), with a data file, a
+save and its load, a battle, a round of the training, the end of the game and a second play. `ModLuaLinkTests` checks that each
+has its place in the installed scripts.
+
+## A test start
+
+[example.mahosuku-test-start](../../../oms/examples/mods/example.mahosuku-test-start/) turns the title's Quit into a start in the
+second chapter, with the battle against 猛悪なる牙. フローラ has level 7 in each colour and one of each item for a battle. It works
+in the original too: exported, it opens the same battle there (the
+[mahosuku-test-start](../../../tools/drive/scenarios/mahosuku-test-start.steps) scenario, 2026-12-28).
+
+The driver's console can send the game on from there, with a mod in the stack that requires `mahosuku-base`. This one picks the
+section after the battle and leaves the enemy one star:
+
+```lua
+local t = maid.names.table
+t("battle_result_sections")[0] = 40
+t("battle_stars")[1][0], t("battle_stars")[1][1], t("battle_stars")[1][2] = 0, 1, 0
+```
+
+`story_flags[1] = 1` is a switch the chapters themselves ask for: a section begins at its end then, without its scene.
 
 ## Saves and settings
 
@@ -212,3 +376,8 @@ locator and the driver. An exported script that update 1.01 changed takes the pl
   prologue's first.
 - [example.mahosuku-new-scene](../../../oms/examples/mods/example.mahosuku-new-scene/): a scene of its own and a startup script
   that renames an item. The scene's second page shows the new name.
+- [example.mahosuku-new-enemy](../../../oms/examples/mods/example.mahosuku-new-enemy/): a new enemy with a routine and an item, by a
+  data file, its face by a fragment, and from Lua where フローラ meets it and what the item does.
+- [example.mahosuku-event-log](../../../oms/examples/mods/example.mahosuku-event-log/): a Lua mod that logs the events of
+  `mahosuku-base` with their fields, and gives フローラ something when a play begins.
+- [example.mahosuku-test-start](../../../oms/examples/mods/example.mahosuku-test-start/): the test start above.

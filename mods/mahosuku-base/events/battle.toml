@@ -1,0 +1,141 @@
+# A battle (Lua scripting spec §9.2). Hand-written: each event names its point and gives each field's cell, by the names
+# layout/globals.json exports. A side is 0 for フローラ and 1 for her enemy, a colour 0 red, 1 green, 2 blue.
+
+[[event]]
+name = "mahosuku.battle.chosen"
+point = "mahosuku.battle.chosen"
+description = """
+A battle begins, against the combatant in enemy. Writing it changes whom フローラ meets; the sections that follow the battle \
+stay the scene's. Raised again when a lost battle begins anew."""
+
+[[event.field]]
+name = "enemy"
+at = "battle_enemy"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "mahosuku.battle.began"
+point = "mahosuku.battle.laid_out"
+description = """
+Both sides of a battle are laid out: battle_stars and battle_max_stars, battle_affinities and battle_attack_seconds, by side. \
+Nothing is drawn yet, so what a handler writes there is what the battle begins with."""
+
+[[event.field]]
+name = "enemy"
+at = "battle_enemy"
+type = "int"
+
+[[event]]
+name = "mahosuku.enemy.decided"
+point = "mahosuku.enemy.decided"
+description = """
+The enemy has gone through its routine. special is a special action, item an item it uses and attack its attack, 0 for each it \
+does not do; it does them in this order. attack is the number of stars it stakes, 1 to 3, and + 65536 x (colour + 1) when it \
+names a colour. Writing them changes what it does."""
+
+[[event.field]]
+name = "enemy"
+at = "battle_enemy"
+type = "int"
+
+[[event.field]]
+name = "routine"
+at = "current_routine"
+type = "int"
+
+[[event.field]]
+name = "special"
+at = "routine_special"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "item"
+at = "item_chosen"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "attack"
+at = "routine_attack"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "mahosuku.attack.reckoned"
+point = "mahosuku.attack.reckoned"
+description = """
+A roulette has stopped, and damage is how many stars the attack takes from the other side, 0 for a miss to 5. Writing it \
+changes the attack and the animation that shows it. The stars go next, or the attacker's own where a mirror stands \
+(battle_shields 7). A special attack does not raise this."""
+
+[[event.field]]
+name = "attacker"
+at = "acting_side"
+type = "int"
+
+[[event.field]]
+name = "damage"
+at = "battle_damage"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "mahosuku.battle.item_used"
+point = "mahosuku.battle.item_used"
+description = """
+A side uses an item. The effect of items 1 to 8 comes next. An item of a mod shows its animation and does nothing else by \
+itself: its handler here gives it an effect. Writing damage, 1 to 5, makes it an attack that takes so many stars from the \
+other side (items 1 to 4 write their own over it), and the base mod's restore_stars gives some back. Raised for the enemy's \
+items too, and as item 6 when item 24 saves フローラ from a defeat."""
+
+[[event.field]]
+name = "side"
+at = "acting_side"
+type = "int"
+
+[[event.field]]
+name = "item"
+at = "item_chosen"
+type = "int"
+
+[[event.field]]
+name = "damage"
+at = "battle_damage"            # 0 here
+type = "int"
+access = "rw"
+
+[[event]]
+name = "mahosuku.battle.done"
+point = "mahosuku.battle.done"
+description = """
+A battle is over. next is the section the story goes on with, 0 for the same battle once more, and writing it changes that."""
+
+[[event.field]]
+name = "enemy"
+at = "battle_enemy"
+type = "int"
+
+[[event.field]]
+name = "result"
+at = "battle_result"            # 0 won, 1 lost, 2 out of time
+type = "int"
+
+[[event.field]]
+name = "next"
+at = "battle_result_sections[battle_result]"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "mahosuku.animation.filled"
+point = "mahosuku.animation.filled"
+description = """
+The clips of the battle animation that comes next are there (clip), one for each of its three layers. A handler that writes \
+a clip changes what is shown. The data files of mahosuku.tables write their animation_shown here."""
+
+[[event.field]]
+name = "animation"
+at = "battle_animation"
+type = "int"

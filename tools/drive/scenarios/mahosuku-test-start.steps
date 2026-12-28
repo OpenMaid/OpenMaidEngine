@@ -1,0 +1,37 @@
+# 魔法が世界を救います！'s first battle of the second chapter, by oms/examples/mods/example.mahosuku-test-start: the title's Quit
+# begins a play there, at level 7 in each colour and with items 1 to 8. Native AGE takes the exported files in a scratch copy
+# of its own:
+#   Ome.Cli omp export --game mahosuku --output-dir build/games/mahosuku/export-test-start --mod oms/examples/mods/example.mahosuku-test-start
+#   py -3.11 -X utf8 tools/native_scratch.py --game mahosuku --name teststart --replace (--overlay FILE for each file exported)
+#   py -3.11 -X utf8 tools/drive.py --game mahosuku native start --exe build/games/mahosuku/native-scratch-teststart/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game mahosuku port start --mod oms/examples/mods/example.mahosuku-test-start
+#   py -3.11 -X utf8 tools/drive.py --game mahosuku <target> run tools/drive/scenarios/mahosuku-test-start.steps
+# Both targets pass, and the shots are the same to the pixel but for the hand of the enemy's clock, which stands where it was
+# when the list opened (2026-12-28).
+
+rand-seed 13
+wait-state script=OP timeout=90 click=adv.next every=2      # LOGO plays a movie too
+wait 1
+click adv.next                             # ends the movie
+wait-state script=TITLE timeout=60
+wait 4                                     # it comes in
+move title.quit
+wait 0.5
+click title.quit hold=200
+wait-state script=BTL timeout=60
+wait 8                                     # the opening
+move 32 389
+wait 0.3
+click 32 389 hold=150                      # the list of items; the battle stands
+wait-state top=ITEM timeout=20
+move 700 20
+wait 1.5
+shot mahosuku-test-start-items
+move 122 178
+wait 0.5
+shot mahosuku-test-start-item-1            # its name and what it does
+move 257 222
+wait 0.5
+shot mahosuku-test-start-item-8
+rclick 700 20 hold=150                     # leaves the list
+wait-state script=BTL timeout=20

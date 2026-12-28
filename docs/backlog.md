@@ -1001,10 +1001,11 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 8 is done (2026-12-28):** five battles, the training, the item and status pages, the extras room, what a won game hands on
     and 75 pages of the story run on both as the original has them (`engine-re.md`, "Battles, the training and the pages against the
     original"). No fault of the port came up.
-  - **Step 10 is at M1 (2026-12-28):** every script rebuilds from Open Maid Script at the three levels, `mahosuku-base` carries
-    the toolchain (`oms/adv.oms`) and 16 patch points, and two examples play on both targets. The guide is
-    `modding/games/mahosuku.md`.
-  - **Next:** M3, the base mod's events, helpers and data files.
+  - **Step 10 is done (2026-12-28), M3:** every script rebuilds from Open Maid Script at the three levels, and `mahosuku-base`
+    carries the toolchain, seventeen events, eighteen patch points, four helpers and the data kind `mahosuku.tables`. Five
+    examples play in the port, three of them on both targets. The guide is `modding/games/mahosuku.md`. The round trip showed a
+    fault of the decompiler, which is fixed: library subs whose bodies are the same took each other's names.
+  - **Next:** step 11, the closeout, and then the play to the ending (P4), which is the user's.
 - **Onboard 峰深き瀬にたゆたう唄 (tayuuta, AGE 3.32I, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "let's get
   started on tayuuta". The sixth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until
   the user says so. It stands at **P3** and **M3** since 2026-12-27.

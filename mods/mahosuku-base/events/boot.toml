@@ -1,0 +1,94 @@
+# The boot's data, a play's start and end, and what the story does next (Lua scripting spec §9.2). Hand-written: each event
+# names its point and gives each field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "mahosuku.data.layered"
+point = "mahosuku.boot.data_layered"
+description = """
+At boot, once INIT2 and the seven table scripts have written the game's tables (items, combatants, routines, roulettes, the \
+lines said in a battle, the battle animations, the gallery's pictures) and every mod's startup script has run after them. \
+Nothing has used the tables yet. A handler that edits a table changes it until the tables are built again. The tables are \
+not saved: a load builds them again and raises this again while it restores (maid.session.restoring is true), so the \
+handler makes its edit again. The save's own cells are back by then, so a handler that writes one, a level for example, \
+takes the save's value away. The data files of mahosuku.tables write their boot tables here, among this event's handlers in \
+the mods' load order."""
+
+[[event]]
+name = "mahosuku.start.written"
+point = "mahosuku.start.written"
+description = """
+The values a new game starts with are written: levels, from combatant 1, and the four items the bag holds (item_counts). \
+Raised before each title, at a boot and each time the title comes back. A load does not raise it: it brings the save's \
+values. The base mod's give_item and raise_level work here, and the player who takes over a finished play's values loses \
+what they wrote."""
+
+[[event]]
+name = "mahosuku.game.started"
+point = "mahosuku.game.started"
+description = """
+A play begins, and the prologue waits. A load does not raise this. carried_over is 1 when the player took over a finished \
+play's levels, items and accessory; they are in place already."""
+
+[[event.field]]
+name = "carried_over"
+at = "carry_over_used"
+type = "int"
+
+[[event]]
+name = "mahosuku.game.cleared"
+point = "mahosuku.game.cleared"
+description = """
+A play is won, after its ending and the names of the staff. stored is 1 when a later play may take over from a finished one: \
+from this one, when the player has just said yes. The title comes next."""
+
+[[event.field]]
+name = "stored"
+at = "carry_over_stored"
+type = "int"
+
+[[event]]
+name = "mahosuku.section.chosen"
+point = "mahosuku.section.chosen"
+description = """
+The section of the story that comes next: section / 20 is the chapter, from 0, and the rest its place in the chapter. Raised \
+before every section, after a battle and after the training too. Writing it sends the story to another section, in another \
+chapter too; one that no chapter has leaves the game with an empty screen. A load does not raise it: the engine goes on \
+within the section."""
+
+[[event.field]]
+name = "section"
+at = "story_section"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "mahosuku.item.added"
+point = "mahosuku.item.added"
+description = """
+An item went into the bag, or out of it with a count below 0. count is what was asked for, and held what the bag has now: \
+at most 9, and 1 of item 1 and of each accessory. Raised for each of the items a new game starts with too, before each \
+title. An item that is used up in a battle or in the training does not raise it."""
+
+[[event.field]]
+name = "item"
+at = "item_chosen"
+type = "int"
+
+[[event.field]]
+name = "count"
+at = "item_amount"
+type = "int"
+
+[[event.field]]
+name = "held"
+at = "item_counts[item_chosen]"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "mahosuku.stars.counted"
+point = "mahosuku.stars.counted"
+description = """
+フローラ's stars are counted for a page or for a scene that asks for them (stars): by colour, part 0 what she has, up to 20, \
+and parts 1 to 4 where it comes from. A battle counts its own: mahosuku.battle.began. Raised each time a page is drawn that \
+shows them."""

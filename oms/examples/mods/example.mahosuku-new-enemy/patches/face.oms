@@ -1,0 +1,10 @@
+oms 1
+// A battle opens and ends with both faces, which BTL cuts out of one sheet by the combatant's id: 400 by 300 each, four in a
+// row from id 1. The game's sheet has places for 22 to 24, and they are plain green. So 月影の牙 gets its face there: this
+// one borrows 猛悪なる牙's, and an enemy with a picture of its own would load that into a spare surface and copy from it.
+patch "BTL.BIN" fingerprint "sha256:f0ed69ca91b8733b840594f8d86eca78b9521a93b65f5be65d79668f8ba4e3d2"
+use mahosuku.globals
+
+before site mahosuku.battle.pictures_loaded {
+    copy_picture_rect(0x30, 0x30, 2 * 400, 0, 400, 300, 1 * 400, 5 * 300, 0x1)      // 3's cell over 22's
+}

@@ -1748,6 +1748,8 @@ same but for the mark that turns at the window's lower right (2026-12-26 to 28).
 page, the first two the same to the pixel on both targets and the third but for two arrows that pulse (2026-12-27).
 `tayuuta-test-start.steps` plays `example.tayuuta-test-start`: 峰深き瀬にたゆたう唄's page of settings, its first floor and a step
 on it, the same to the pixel on both targets but for the settings page's background, which moves (2026-12-27).
+`mahosuku-test-start.steps` plays `example.mahosuku-test-start`: 魔法が世界を救います！'s first battle of the second chapter, up to
+its list of items, the same to the pixel on both targets but for the hand of the enemy's clock (2026-12-28).
 `maidinbunny-prologue-line.steps` does the same for めいどいんばに～'s prologue, S_001, with
 `oms/examples/mods/example.maidinbunny-prologue-line`, and both pages are the same on both targets in every pixel.
 `maidinbunny-signpost.steps` loads a save made in the first room, walks up to the post of `example.maidinbunny-signpost` and reads
@@ -1992,6 +1994,9 @@ base, the shop, a save and its load, and the end of the week (about two and a ha
 `tayuuta-base-events.steps` does it for 峰深き瀬にたゆたう唄's three and every event of `tayuuta-base`: a test start on the first
 floor, a battle with the example's new enemy, a save at a crystal and its load, and in the town a purchase and a night (about
 three minutes, 2026-12-27).
+`mahosuku-base-events.steps` does it for 魔法が世界を救います！'s three and every event of `mahosuku-base`: a new play with a save and
+its load, a battle with the example's new enemy, a round of the training, the end of the game and a second play that takes over
+from it (about two minutes, 2026-12-28).
 `maidinbunny-base-events.steps` checks every event of
 `maidinbunny-base` the same way, from a new game (its opening at eight times the speed, about two minutes) to the load of the
 save it makes in the first room (2026-12-26). `fuukan-base-events-play.steps`,

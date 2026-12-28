@@ -49,7 +49,7 @@ The battle is over and the screen is black: battle_result is 0 for a victory, 1 
 
 Script: `BTL.BIN`
 
-acting_side uses the item in item_chosen: 1 to 8 in the game, and ITEM has taken it out of the bag. The effect comes next, for the numbers BTL knows. An item of a mod does nothing by itself here, so its effect is the mod's to write: battle_stars and battle_max_stars, battle_affinities and battle_attack_seconds by side. The enemy's items come here too, and the one that saves フローラ from a defeat.
+acting_side uses the item in item_chosen: 1 to 8 in the game, and ITEM has taken it out of the bag. The effect comes next, for the numbers BTL knows. An item of a mod shows its animation and does nothing else by itself, so its effect is the mod's to write: battle_damage, 1 to 5, makes it an attack that takes so many stars, and battle_stars gives some back. The enemy's items come here too, and the one that saves フローラ from a defeat.
 
 | Revision | Site |
 |---|---|
@@ -64,6 +64,16 @@ SETENP's exit: a battle begins, and what each side brings is set: battle_combata
 | Revision | Site |
 |---|---|
 | `sha256:752fd092d98df0dc18907c8ccceeee108b55b7bfbdd2adf20f2060a94e5a7ec2` | `0x17f` |
+
+## `mahosuku.battle.pictures_loaded`
+
+Script: `BTL.BIN`
+
+A battle's pictures are loaded, and nothing is drawn yet: surface 0x31 has the background, 0x32 to 0x34 フローラ and 0x35 to 0x37 the enemy (waiting, acting, hit), and 0x38 and 0x39 their balloons. 0x30 is one sheet with the faces the battle opens and ends with, 400 by 300 each and four in a row, by combatant id from 1. The cells of 22 to 24 are plain green there: an enemy of a mod draws its face into its own here.
+
+| Revision | Site |
+|---|---|
+| `sha256:f0ed69ca91b8733b840594f8d86eca78b9521a93b65f5be65d79668f8ba4e3d2` | `0x1b85` |
 
 ## `mahosuku.boot.data_layered`
 

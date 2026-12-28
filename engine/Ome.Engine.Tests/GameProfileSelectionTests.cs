@@ -610,7 +610,8 @@ public sealed class GameProfileSelectionTests
 
     /// <summary>魔法が世界を救います！, the seventh SYS3 game and the first of the Anastasia brand
     /// (docs/adding-a-game.md): it plays, saves and loads (P3), its scripts rebuild from Open Maid Script, and its base
-    /// mod carries their toolchain (M1). Two games have its catalog's revision, so the title tells the three apart.</summary>
+    /// mod carries their toolchain, events, helpers and data kind (M3). Two games have its catalog's revision, so the
+    /// title tells the three apart.</summary>
     [Fact]
     public void MahouGaSekaiOSukuimasuIsAddedBesideTheGamesOfItsRevision()
     {
@@ -622,7 +623,7 @@ public sealed class GameProfileSelectionTests
         var identity = new GameCatalogIdentity("S3IC324", "魔法が世界を救います！");
         Assert.Equal(["mahosuku"], GameProfileRegistry.BuiltIn.Profiles.Where(profile => profile.Matches(identity)).Select(profile => profile.Id));
         Assert.False(mahosuku.Matches(new GameCatalogIdentity("S3IC324", "峰深き瀬にたゆたう唄")));
-        Assert.Equal(("P3", "M1"), (mahosuku.Support.PlayId, mahosuku.Support.ModdingId));
+        Assert.Equal(("P3", "M3"), (mahosuku.Support.PlayId, mahosuku.Support.ModdingId));
         Assert.Equal("https://www.eukleia.co.jp/eushully/itm/andv001.png", mahosuku.Launcher!.Cover!.Url.ToString());
         Assert.Null(mahosuku.Launcher.Banner);
         Assert.True(mahosuku.Support.IsPlayable);

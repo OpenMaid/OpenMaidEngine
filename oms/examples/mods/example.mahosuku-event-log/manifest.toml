@@ -1,0 +1,84 @@
+omp = 3
+id = "example.mahosuku-event-log"
+name = "Event log (魔法が世界を救います！)"
+version = "1.0.0"
+description = "Logs every event 魔法が世界を救います！'s base mod raises, with its fields, to diagnostics/lua.log and to a list the console reads, and at the start of a play gives an 輪命の聖杯 (item 6), a 結界のローブ (item 20), a level in blue and マリア's affection through the base mod's helpers."
+
+[game]
+profile = "mahosuku"
+target = "extended"
+
+[lua]
+api = 1
+
+[[requires]]
+id = "mahosuku-base"
+version = ">=1.0, <2"
+
+[[hooks]]
+event = "mahosuku.data.layered"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "mahosuku.start.written"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "mahosuku.game.started"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "mahosuku.game.cleared"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "mahosuku.section.chosen"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "mahosuku.item.added"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "mahosuku.stars.counted"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "mahosuku.battle.chosen"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "mahosuku.battle.began"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "mahosuku.enemy.decided"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "mahosuku.attack.reckoned"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "mahosuku.battle.item_used"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "mahosuku.battle.done"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "mahosuku.animation.filled"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "mahosuku.training.began"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "mahosuku.training.level_gained"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "mahosuku.training.done"
+handler = "event_log.lua:on_event"

@@ -1842,6 +1842,8 @@ public sealed class ModLuaLinkTests : IDisposable
         new("reiki", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3324"), EngineBuilds.Age330D, "SYS3INI.BIN");
     private static readonly InstalledGame Tayuuta =
         new("tayuuta", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3324"), EngineBuilds.Age332I, "SYS3INI.BIN");
+    private static readonly InstalledGame Mahosuku =
+        new("mahosuku", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3324"), EngineBuilds.Age332A, "SYS3INI.BIN");
     private static readonly InstalledGame MaidInBunny =
         new("maidinbunny", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS3087"), EngineBuilds.Age087D, "SYS3INI.BIN");
 
@@ -3041,6 +3043,162 @@ public sealed class ModLuaLinkTests : IDisposable
         RunInstalled(Tayuuta, session, linked, scripts, "ENINIT.BIN");
         Assert.Equal((30, 137), (session.Globals[LayoutAddress(Tayuuta, "encounter_weights") + 11 * 2],
                                  session.Globals[LayoutAddress(Tayuuta, "encounter_units") + 11 * 8]));
+    }
+
+    // ------------------------------------------------------------------------------------------- 魔法が世界を救います！
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "mahosuku")]
+    public void MahouGaSekaiOSukuimasusBaseModRaisesEachOfItsEventsAtTheInstalledScripts()
+    {
+        // The M3 gate (docs/adding-a-game.md): each event binds on the install the guide lists, with update 1.01.
+        var (linkBase, _) = InstallBase(Mahosuku);
+        string[] events = ["data.layered", "start.written", "game.started", "game.cleared", "section.chosen", "item.added",
+                           "stars.counted", "battle.chosen", "battle.began", "enemy.decided", "attack.reckoned",
+                           "battle.item_used", "battle.done", "animation.filled", "training.began", "training.level_gained",
+                           "training.done"];
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Mahosuku, events, "maid.log.info(e.event)"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        Assert.DoesNotContain(linked.Report.Lines, line => line.Message.Contains("not raised in this install", StringComparison.Ordinal));
+        Assert.Equal([0xf9], Offsets(linked, "SYSTEM3"));
+        Assert.Equal([0x5e], Offsets(linked, "INIT"));
+        Assert.Equal([0x2da], Offsets(linked, "GAMESTART"));
+        Assert.Equal([0x2b8], Offsets(linked, "GAMECLEAR"));
+        Assert.Equal([0x4b], Offsets(linked, "SCSELECT"));
+        Assert.Equal([0x79], Offsets(linked, "ADDITEM"));
+        Assert.Equal([0x1dd], Offsets(linked, "SETSTAR"));
+        Assert.Equal([0x0, 0x17f], Offsets(linked, "SETENP").Order());
+        Assert.Equal([0x1e5], Offsets(linked, "RTN"));
+        Assert.Equal([0xb7d, 0x1065, 0x3c4e], Offsets(linked, "BTL").Order());
+        Assert.Equal([0xc421], Offsets(linked, "BTANINIT"));
+        Assert.Equal([0x13, 0xce7, 0x190a], Offsets(linked, "TRAIN").Order());
+
+        string[] Fields(string name) => [.. linked.Lua.Stack.Event($"mahosuku.{name}")!.Fields.Select(field => field.Name)];
+        string[] Writable(string name) => [.. linked.Lua.Stack.Event($"mahosuku.{name}")!.Fields.Where(field => field.Writable)
+                                                    .Select(field => field.Name)];
+        Assert.Equal(["section"], Writable("section.chosen"));
+        Assert.Equal(["enemy"], Writable("battle.chosen"));
+        Assert.Equal(["enemy", "routine", "special", "item", "attack"], Fields("enemy.decided"));
+        Assert.Equal(["special", "item", "attack"], Writable("enemy.decided"));
+        Assert.Equal(["attacker", "damage"], Fields("attack.reckoned"));
+        Assert.Equal(["side", "item", "damage"], Fields("battle.item_used"));
+        Assert.Equal(["damage"], Writable("battle.item_used"));
+        Assert.Equal(["next"], Writable("battle.done"));
+        Assert.Equal(["days"], Writable("training.began"));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "mahosuku")]
+    public void MahouGaSekaiOSukuimasusTablesAreWrittenWhenTheGameFillsThem()
+    {
+        // SYSTEM3 runs the table scripts, and INIT with the values of a new game out of フローラ's own record, and stops in
+        // the title at the step budget. A load restarts SYSTEM3, so what the boot writes comes back the same way. BTANINIT
+        // fills the clips of battle_animation, when a battle asks for them: a file's part for another animation stays out.
+        var (linkBase, scripts) = InstallBase(Mahosuku);
+        ModPackage file = DataFile(Mahosuku, """
+            [combatant.1]
+            levels.0 = 6
+            items.1 = 6
+            [combatant.3]
+            routine = 21
+            [routine.21]
+            actions.0 = 23
+            values_a.0 = 25
+            [item.25]
+            name = "[MOD] drop"
+            [animation_shown.901.clip.0]
+            length = 99
+            [animation_shown.902.clip.0]
+            length = 98
+            """);
+        ModLinkResult linked = ModLinker.Link(linkBase, [file, .. Subscriber(Mahosuku,
+            ["data.layered", "start.written", "animation.filled"], """
+            local t = game.table
+            maid.log.info(table.concat({ e.event, t("combatant_routines")[3], t("routine_actions")[21][0], t("item_names")[25],
+                          t("levels")[0], t("item_counts")[1], t("item_counts")[6], t("clip_lengths")[0] }, " "))
+            """)], []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+
+        var session = new GameSession();
+        string[] Events(string[] log) => [.. log.Where(text => text.StartsWith("mahosuku.", StringComparison.Ordinal))];
+        Assert.Equal(["mahosuku.data.layered 21 23 [MOD] drop 0 0 0 0", "mahosuku.start.written 21 23 [MOD] drop 6 1 1 0"],
+                     Events(RunInstalled(Mahosuku, session, linked, scripts, "SYSTEM3.BIN")));
+        session.Globals[LayoutAddress(Mahosuku, "battle_animation")] = 901;
+        Assert.Equal(["mahosuku.animation.filled 21 23 [MOD] drop 6 1 1 99"],
+                     Events(RunInstalled(Mahosuku, session, linked, scripts, "BTANINIT.BIN")));
+        session.Globals[LayoutAddress(Mahosuku, "battle_animation")] = 902;
+        Assert.Equal(["mahosuku.animation.filled 21 23 [MOD] drop 6 1 1 98"],
+                     Events(RunInstalled(Mahosuku, session, linked, scripts, "BTANINIT.BIN")));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "mahosuku")]
+    public void MahouGaSekaiOSukuimasusHelpersChangeWhatFloraHasAsTheGameDoes()
+    {
+        // SETSTAR ends at once, and its end is an event, so a handler there can call the helpers once the tables stand.
+        // フローラ begins with one ガブキチ召喚, which she can have one of, like each accessory, and level 3 in each colour.
+        var (linkBase, scripts) = InstallBase(Mahosuku);
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Mahosuku, ["stars.counted"], """
+            local t = game.table
+            local held, levels, stars, most = t("item_counts"), t("levels"), t("battle_stars"), t("battle_max_stars")
+            maid.log.info("items " .. game.give_item(1) .. " " .. game.give_item(7, 9) .. " " .. game.give_item(7) .. " " .. held[7] .. " " ..
+                          t("item_seen")[7] .. " " .. game.give_item(7, -4) .. " " .. held[7] .. " " .. game.give_item(25, 3) .. " " .. held[25])
+            game.give_item(17, 2)
+            game.g.accessory = 17
+            maid.log.info("accessory " .. held[17] .. " " .. game.give_item(17, -5) .. " " .. held[17] .. " " .. game.g.accessory)
+            maid.log.info("levels " .. game.raise_level(0) .. " " .. game.raise_level(1, 19) .. " " .. game.raise_level(2, -19) .. " " .. levels[1])
+            maid.log.info("affection " .. game.raise_affection(4) .. " " .. game.raise_affection(4, 40) .. " " .. game.raise_affection(4, -100))
+            stars[1][0], stars[1][1], most[1][0], most[1][1] = 2, 5, 5, 4
+            maid.log.info("stars " .. game.restore_stars(1, 0, 2) .. " " .. game.restore_stars(1, 0, 9) .. " " .. stars[1][0] .. " " ..
+                          game.restore_stars(1, 1, 1) .. " " .. stars[1][1])
+            maid.log.info("refused " .. tostring(pcall(game.give_item, 100)) .. " " .. tostring(pcall(game.raise_level, 3)) .. " " ..
+                          tostring(pcall(game.raise_affection, 1)) .. " " .. tostring(pcall(game.restore_stars, 2, 0, 1)) .. " " ..
+                          tostring(pcall(game.restore_stars, 0, 0, 0)))
+            """, "accessory", "battle_stars", "battle_max_stars"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        var session = new GameSession();
+        RunInstalled(Mahosuku, session, linked, scripts, "SYSTEM3.BIN");                // the tables and a new game's values
+        string[] log = RunInstalled(Mahosuku, session, linked, scripts, "SETSTAR.BIN");
+        Assert.Contains("items 0 9 0 9 1 4 5 3 3", log);
+        Assert.Contains("accessory 1 1 0 0", log);
+        Assert.Contains("levels 4 20 1 20", log);
+        Assert.Contains("affection 5 45 0", log);
+        Assert.Contains("stars 2 1 5 0 5", log);
+        Assert.Contains("refused false false false false false", log.Select(text => string.Join(' ', text.Split(' ').Where(word => word is "refused" or "true" or "false"))));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "mahosuku")]
+    public void MahouGaSekaiOSukuimasusExamplesLinkTogetherAndChangeTheirRecords()
+    {
+        // The three base mod examples on the install, the fragments of TITLE and BTL included: the new enemy, its routine
+        // and its item have their records at the boot, and SETENP has フローラ meet it where the story names 猛悪なる牙. The
+        // rest is played by tools/drive/scenarios/port/mahosuku-base-events.steps.
+        var (linkBase, scripts) = InstallBase(Mahosuku);
+        string examples = Path.Combine(Paths.Repo, "oms", "examples", "mods");
+        ModPackage[] mods = [.. new[] { "example.mahosuku-test-start", "example.mahosuku-new-enemy", "example.mahosuku-event-log" }
+                                .Select(id => ModPackage.Open(Path.Combine(examples, id)))];
+        _opened.AddRange(mods);
+        IReadOnlyList<ModPackage> shipped = ShippedPackages.Required(mods, new ModLinkReport());
+        _opened.AddRange(shipped);
+        ModLinkResult linked = ModLinker.Link(linkBase, [.. mods, .. shipped], []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+
+        var session = new GameSession();
+        string[] boot = RunInstalled(Mahosuku, session, linked, scripts, "SYSTEM3.BIN");
+        Assert.Equal(["mahosuku.data.layered", "mahosuku.item.added item=1 count=1 held=1", "mahosuku.start.written"],
+                     boot.Where(text => text.StartsWith("mahosuku.", StringComparison.Ordinal)));
+        Assert.Equal("月影の牙", session.GlobalStrings[LayoutAddress(Mahosuku, "combatant_names") + 22]);
+        Assert.Equal("月の雫", session.GlobalStrings[LayoutAddress(Mahosuku, "item_names") + 25]);
+        session.Globals[LayoutAddress(Mahosuku, "battle_enemy")] = 3;
+        RunInstalled(Mahosuku, session, linked, scripts, "SETENP.BIN");
+        Assert.Equal((22, 2, 8), (session.Globals[LayoutAddress(Mahosuku, "battle_combatants") + 1],
+                                  session.Globals[LayoutAddress(Mahosuku, "battle_stars") + 3],
+                                  session.Globals[LayoutAddress(Mahosuku, "battle_stars") + 5]));
     }
 
     // ------------------------------------------------------------------------------------------------ めいどいんばに～

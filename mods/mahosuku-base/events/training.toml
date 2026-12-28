@@ -1,0 +1,44 @@
+# The training (Lua scripting spec §9.2). Hand-written: each event names its point and gives each field's cell, by the names
+# layout/globals.json exports.
+
+[[event]]
+name = "mahosuku.training.began"
+point = "mahosuku.training.began"
+description = """
+The training begins, with so many days, 30 where the scene asked for none. Writing days changes how long it lasts."""
+
+[[event.field]]
+name = "days"
+at = "training_length"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "mahosuku.training.level_gained"
+point = "mahosuku.training.level_gained"
+description = """
+A round of the training went well, and level is the new level of the colour. The page shows what came in next, what a handler \
+writes to level among it. A round that fails does not raise this."""
+
+[[event.field]]
+name = "colour"
+at = "training_colour"          # 0 red, 1 green, 2 blue
+type = "int"
+
+[[event.field]]
+name = "level"
+at = "levels[training_colour]"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "mahosuku.training.done"
+point = "mahosuku.training.done"
+description = """
+The training is over, and the story goes on with section, which the scene set before it."""
+
+[[event.field]]
+name = "section"
+at = "story_section"
+type = "int"
+access = "rw"
