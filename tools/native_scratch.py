@@ -24,6 +24,7 @@ import argparse
 import json
 import os
 import shutil
+import stat
 import sys
 from pathlib import Path
 
@@ -84,6 +85,9 @@ def build(overlays: list[Path], replace: bool) -> int:
             linked += 1
         else:
             shutil.copy2(source, target)
+            # copy2 takes a read-only mark along, which would stop --replace. Only a copy loses it: a hard link shares
+            # its marks with the install's own file.
+            target.chmod(target.stat().st_mode | stat.S_IWRITE)
             copied += 1
     for overlay in overlays:
         target = scratch / overlay.name

@@ -8,6 +8,7 @@ from __future__ import annotations
 import contextlib
 import io
 import os
+import stat
 import sys
 import tempfile
 import unittest
@@ -73,6 +74,18 @@ class ScratchBuildTests(unittest.TestCase):
             self.assertFalse(os.path.samefile(install / "APPEND01.ALF", scratch / "APPEND01.ALF"))
             self.assertTrue(os.path.samefile(install / "DATA1.ALF", scratch / "DATA1.ALF"))
             self.assertEqual(0, quietly(native_scratch.check))
+
+    def test_replace_rebuilds_a_copy_of_read_only_files(self) -> None:
+        with synthetic_install() as (_, install, scratch):
+            script = install / "SC0000.BIN"
+            script.chmod(stat.S_IREAD)
+            try:
+                self.assertEqual(0, quietly(native_scratch.build, [], False))
+                self.assertEqual(0, quietly(native_scratch.build, [], True))
+                self.assertEqual(b"pristine script", (scratch / "SC0000.BIN").read_bytes())
+                self.assertFalse(script.stat().st_mode & stat.S_IWRITE)     # the install's own mark stays
+            finally:
+                script.chmod(stat.S_IREAD | stat.S_IWRITE)                  # so that the folder can go
 
     def test_rebuild_with_replace_keeps_the_install(self) -> None:
         with synthetic_install() as (root, install, scratch):
