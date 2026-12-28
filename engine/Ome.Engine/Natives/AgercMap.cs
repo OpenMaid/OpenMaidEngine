@@ -34,8 +34,13 @@ public readonly record struct AgercCallResult(AgercCallStatus Status, int Value 
 /// arithmetic, as SSE's cvtsi2ss does, where the x87 loads them exact.</param>
 /// <param name="InitRectResetsBoxes">Whether _InitRect resets a box's maxima as well as its minimums. No query's
 /// answer shows it: a box only culls before the exact tests.</param>
+/// <param name="LandClashes">Whether the DLL is AGE 3.35E's: its ten exports know lands alone, which a move clashes with
+/// (<see cref="AgercMap"/>'s remarks), and it has none of the 17.</param>
+/// <param name="DoubleNearestPoint">Whether _FindClash's nearest point is computed at the x87's double precision: an
+/// engine that draws with DirectDraw makes no Direct3D device, which would set the x87 to single precision.</param>
 public sealed record AgercMapRules(int WallPolygons = 100, int EventPolygons = 100, bool SymbolExports = false,
-                                   bool SseNearestPoint = false, bool InitRectResetsBoxes = false)
+                                   bool SseNearestPoint = false, bool InitRectResetsBoxes = false,
+                                   bool LandClashes = false, bool DoubleNearestPoint = false)
 {
     /// <summary>The map of every DLL before AGE 4.72's: 100 polygons a set, 17 functions, x87 arithmetic.</summary>
     public static AgercMapRules Classic { get; } = new();
@@ -45,6 +50,10 @@ public sealed record AgercMapRules(int WallPolygons = 100, int EventPolygons = 1
     public static AgercMapRules Symbols { get; } =
         new(WallPolygons: 1000, EventPolygons: 200, SymbolExports: true, SseNearestPoint: true,
             InitRectResetsBoxes: true);
+
+    /// <summary>AGE 3.35E's: a battle's lands, which stop a move or let it fall (docs/engine-re.md, "The battle's land in
+    /// 3.35E").</summary>
+    public static AgercMapRules Lands { get; } = new(LandClashes: true, DoubleNearestPoint: true);
 }
 
 /// <summary>
@@ -55,7 +64,8 @@ public sealed record AgercMapRules(int WallPolygons = 100, int EventPolygons = 1
 /// adds 19 exports for the field's symbols: <c>_CalcSymParams</c> moves one, and its setters fill its scout kinds, hint
 /// routes and symbols (docs/engine-re.md, "AGE 4.72's AGERC map"). Every table here is its native size, so an index
 /// past one is native reading or writing the statics beside it, which the port refuses
-/// (<see cref="AgercCallStatus.OutsideTable"/>).
+/// (<see cref="AgercCallStatus.OutsideTable"/>). AGE 3.35E's (<see cref="AgercMapRules.Lands"/>) is an older form with
+/// ten exports: up to 100 lands that a move clashes with, and a question whether a point falls.
 /// </summary>
 /// <remarks>
 /// <para>AGE loads AGERC.DLL for its menus at start, so op 0x14b's FreeLibrary never unloads it: the map lives as long as
@@ -125,6 +135,22 @@ public sealed class AgercMap
             ["_CalcSymParams@20"] = static (map, cells) => map.CalcSymParams(cells),
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
+    // AGE 3.35E's ten (/kozukuri/3.35E/AGERC.DLL), which BTL.BIN binds.
+    private static readonly FrozenDictionary<string, Export> LandFunctions =
+        new Dictionary<string, Export>(StringComparer.Ordinal)
+        {
+            ["_FindClash@20"] = static (map, cells) => map.FindLandClash(cells),
+            ["_IsFall@20"] = static (map, cells) => map.IsFall(cells),
+            ["_InitMapLandRect@20"] = static (map, _) => map.InitLandRect(),
+            ["_SetMapParams@20"] = static (map, cells) => map.SetLandMapParams(cells),
+            ["_SetMapLandPX@20"] = static (map, cells) => Copy(cells, map._lands.X),
+            ["_SetMapLandPY@20"] = static (map, cells) => Copy(cells, map._lands.Y),
+            ["_SetMapLandPN@20"] = static (map, cells) => Copy(cells, map._lands.PointCounts),
+            ["_SetMapLandCr@20"] = static (map, cells) => Copy(cells, map._landCollides),
+            ["_SetMapLandIdx@20"] = static (map, cells) => Copy(cells, map._landIndices),
+            ["_SetEnParams@20"] = static (map, cells) => map.SetChParams(cells),
+        }.ToFrozenDictionary(StringComparer.Ordinal);
+
     private static readonly FrozenSet<string> ShellExports =
         new[] { "_GetInstance@0", "_OperateMenu@16", "_ShowDialog@12" }.ToFrozenSet(StringComparer.Ordinal);
 
@@ -157,6 +183,8 @@ public sealed class AgercMap
     private PolygonSet _events = new(Polygons);
     private int[] _wallCollides = new int[Polygons];            // _SetMapWallCr: a wall stops a move when its entry is 1
     private readonly int[] _landIndices = new int[Polygons];    // _SetMapLandIdx: what _GetLand returns for each land
+    private readonly int[] _landCollides = new int[Polygons];   // _SetMapLandCr (3.35E): a line that stops a move; 0 an area
+    private int _mapWidth, _mapHeight;                          // _SetMapParams (3.35E)
     private int _fromX, _fromY, _toX, _toY, _radius, _radiusSquared;   // _SetChParams
 
     // ---- AGE 4.72's field symbols (agerc472_* in /fuukan/4.72/AGERC.DLL) ----
@@ -210,15 +238,26 @@ public sealed class AgercMap
     /// shell's three, in a DLL that has it (<paramref name="nameLengthExport"/>) <see cref="NameLengthExportName"/>, and
     /// in one whose <paramref name="map"/> has them the field symbols' functions.</summary>
     public static bool HasExport(string name, bool nameLengthExport = false, AgercMapRules? map = null)
-        => MapExports.ContainsKey(name) || ShellExports.Contains(name)
+        => ShellExports.Contains(name)
            || (nameLengthExport && string.Equals(name, NameLengthExportName, StringComparison.Ordinal))
-           || ((map ?? AgercMapRules.Classic).SymbolExports && SymbolFunctions.ContainsKey(name));
+           || Find(name, map ?? AgercMapRules.Classic) != null;
+
+    // The map function a DLL of these rules exports by that name, or null.
+    private static Export? Find(string name, AgercMapRules rules)
+    {
+        if (rules.LandClashes) return LandFunctions.GetValueOrDefault(name);
+        return MapExports.GetValueOrDefault(name)
+               ?? (rules.SymbolExports ? SymbolFunctions.GetValueOrDefault(name) : null);
+    }
 
     /// <summary>The map exports' names, as a script binds them (FIELD.BIN binds all 17).</summary>
     public static IEnumerable<string> MapExportNames => MapExports.Keys;
 
     /// <summary>The field symbols' exports of AGE 4.72's DLL, which its FIELD.BIN binds after the 17.</summary>
     public static IEnumerable<string> SymbolExportNames => SymbolFunctions.Keys;
+
+    /// <summary>The map exports of AGE 3.35E's DLL, which its BTL.BIN binds.</summary>
+    public static IEnumerable<string> LandExportNames => LandFunctions.Keys;
 
     /// <summary>Call an export with the script's cells, as op 0x14d does: the export reads them and may change them in
     /// place. Native also passes the owner window, the count, a cell's address and a value, which no map function reads.
@@ -237,8 +276,7 @@ public sealed class AgercMap
             NameLengthMax = cells[0];
             return new(AgercCallStatus.Done);
         }
-        if (!MapExports.TryGetValue(export, out Export? run)
-            && !(rules.SymbolExports && SymbolFunctions.TryGetValue(export, out run)))
+        if (Find(export, rules) is not { } run)
             throw new ArgumentException($"AGERC has no export {export}.", nameof(export));
         Shape(rules);
         try
@@ -287,7 +325,16 @@ public sealed class AgercMap
         return 0;
     }
 
-    // _SetChParams: the move (from x, from y, to x, to y) and the radius, whose square the DLL keeps.
+    // AGE 3.35E's _SetMapParams (0x100011f0): the land count, and the map's width and height.
+    private int SetLandMapParams(Cells cells)
+    {
+        _lands.Count = cells[0];
+        _mapWidth = cells[1];
+        _mapHeight = cells[2];
+        return 0;
+    }
+
+    // _SetChParams, 3.35E's _SetEnParams: the move (from x, from y, to x, to y) and the radius, whose square the DLL keeps.
     private int SetChParams(Cells cells)
     {
         SetMove(cells[0], cells[1], cells[2], cells[3], cells[4]);
@@ -315,6 +362,13 @@ public sealed class AgercMap
         InitRects(_walls, resetsMaxima);
         InitRects(_lands, resetsMaxima);
         InitRects(_events, resetsMaxima);
+        return 0;
+    }
+
+    // AGE 3.35E's _InitMapLandRect (0x10001220): the older DLLs' code for the lands alone.
+    private int InitLandRect()
+    {
+        InitRects(_lands, resetsMaxima: false);
         return 0;
     }
 
@@ -373,40 +427,60 @@ public sealed class AgercMap
         return 0;
     }
 
+    // AGE 3.35E's _IsFall (0x10001790) of (x, y): 1 outside the map, a point on its far edges being inside; else the
+    // index (_SetMapLandIdx) of the first area (Cr 0) that holds the point; 0 for none.
+    private int IsFall(Cells cells)
+    {
+        int x = cells[0], y = cells[1];
+        if (x < 0 || x > _mapWidth || y < 0 || y > _mapHeight) return 1;
+        for (int i = 0; i < _lands.Count; i++)
+            if (_landCollides[i] == 0 && _lands.BoxHolds(i, x, y) && PointInPolygon(_lands, i, x, y))
+                return _landIndices[i];
+        return 0;
+    }
+
+    // Which walls a move is tested against, and how many edges each has (see FindClash below).
+    private int FindClash(Cells cells) => FindClash(_walls, p => _wallCollides[p] == 1 ? 1 : null, cells);
+
+    // AGE 3.35E's _FindClash (0x10001360): the same walk over the lands. A line (Cr not 0) is open. An area (Cr 0) counts
+    // only with 1 in cell 7 and the index 1, one that a point falls into, and then its closing edge is tested too.
+    private int FindLandClash(Cells cells)
+        => FindClash(_lands, p => _landCollides[p] != 0 ? 1 : cells[7] == 1 && _landIndices[p] == 1 ? 0 : null, cells);
+
     // _FindClash (polygon, edge; out: polygon, edge, contact x, y, move end x, y, at an end): from the polygon and the
-    // edge the cells name, the first wall edge the move crosses, or whose distance from the move's end is at most the
-    // radius. A wall is tested when its Cr entry is 1 and the move's box, grown by the radius, reaches its box. Every
-    // polygon's edges start at the cells' edge, not only the first's, and its closing edge (last point to first) is never
-    // tested. A crossing moves the move's end to the contact point and writes 0 for "at an end"; a near edge writes the
+    // edge the cells name, the first edge of a set the move crosses, or whose distance from the move's end is at most the
+    // radius. A polygon is tested when `untested` gives the number of its edges, at the end, that are left out (null skips
+    // it), and the move's box, grown by the radius, reaches its box. A wall is tested when its Cr entry is 1, without its
+    // closing edge (last point to first). Every polygon's edges start at the cells' edge, not only the first's. A crossing moves the move's end to the contact point and writes 0 for "at an end"; a near edge writes the
     // nearest point and 1 when that is one of the edge's ends.
-    private int FindClash(Cells cells)
+    private int FindClash(PolygonSet set, Func<int, int?> untested, Cells cells)
     {
         unchecked
         {
             // The segment test reads the move as the call found it; the arithmetic reads the statics.
             int fromX = _fromX, fromY = _fromY, toX = _toX, toY = _toY;
-            for (int p = cells[0]; p < _walls.Count; p++)
+            for (int p = cells[0]; p < set.Count; p++)
             {
-                if (_wallCollides[p] != 1) continue;
+                if (untested(p) is not { } left) continue;
                 int box = 4 * p;
                 int r = _radius;
-                if (!((_fromX + r >= _walls.Boxes[box] || _toX + r >= _walls.Boxes[box])
-                      && (_fromX - r <= _walls.Boxes[box + 2] || _toX - r <= _walls.Boxes[box + 2])
-                      && (_fromY + r >= _walls.Boxes[box + 1] || _toY + r >= _walls.Boxes[box + 1])
-                      && (_fromY - r <= _walls.Boxes[box + 3] || _toY - r <= _walls.Boxes[box + 3])))
+                if (!((_fromX + r >= set.Boxes[box] || _toX + r >= set.Boxes[box])
+                      && (_fromX - r <= set.Boxes[box + 2] || _toX - r <= set.Boxes[box + 2])
+                      && (_fromY + r >= set.Boxes[box + 1] || _toY + r >= set.Boxes[box + 1])
+                      && (_fromY - r <= set.Boxes[box + 3] || _toY - r <= set.Boxes[box + 3])))
                     continue;
-                int count = _walls.PointCounts[p];
-                for (int k = cells[1]; k < count - 1; k++)
+                int count = set.PointCounts[p];
+                for (int k = cells[1]; k < count - left; k++)
                 {
                     int j = (k + 1) % count;
                     int first = PointsPerPolygon * p + k, second = PointsPerPolygon * p + j;
-                    int x1 = _walls.X[first], y1 = _walls.Y[first], x2 = _walls.X[second], y2 = _walls.Y[second];
+                    int x1 = set.X[first], y1 = set.Y[first], x2 = set.X[second], y2 = set.Y[second];
                     int dx = x2 - x1, dy = y2 - y1;
                     int denominator = (_toX - _fromX) * dy - (_toY - _fromY) * dx;
                     if (denominator == 0) continue;
                     if (SegmentsCross(fromX, fromY, toX, toY,
-                                      _walls.Points[2 * first], _walls.Points[2 * first + 1],
-                                      _walls.Points[2 * second], _walls.Points[2 * second + 1]))
+                                      set.Points[2 * first], set.Points[2 * first + 1],
+                                      set.Points[2 * second], set.Points[2 * second + 1]))
                     {
                         int numerator = (_fromY - y1) * dx - (_fromX - x1) * dy;
                         int contactX = (_toX - _fromX) * numerator / denominator + _fromX;
@@ -440,6 +514,13 @@ public sealed class AgercMap
                         float ratio = along / lengthSquared;
                         nearX = TruncateToInt((float)x1 - (float)((float)dx * ratio));
                         nearY = TruncateToInt((float)y1 - (float)((float)dy * ratio));
+                        atEnd = 0;
+                    }
+                    else if (_rules.DoubleNearestPoint)
+                    {
+                        double ratio = (double)along / lengthSquared;
+                        nearX = TruncateToInt(x1 - dx * ratio);
+                        nearY = TruncateToInt(y1 - ratio * dy);
                         atEnd = 0;
                     }
                     else
@@ -842,7 +923,7 @@ public sealed class AgercMap
     }
 
     // _ftol2 on an SSE2 processor: cvttsd2si, which truncates, and gives -2^31 for a value outside the int range.
-    private static int TruncateToInt(float value)
+    private static int TruncateToInt(double value)
     {
         double truncated = Math.Truncate(value);
         return truncated >= int.MinValue && truncated <= int.MaxValue ? (int)truncated : int.MinValue;

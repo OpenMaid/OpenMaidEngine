@@ -4003,6 +4003,7 @@ Op `0x144` opens AGERC command 10: a modal dialog with one edit box (id `0x3ee`)
 | 天結いキャッスルマイスター | コメント編集, its prompt written at init: "コメントを入力してください。(最大全角%d文字)" with what `_SetNameLenMax@20` stored | 珊海王の円環's widths, 18 and 9, at most 18 times the stored number, 18 at the DLL's load (`+0x2200`, `0x70672200` in the running game) | `SAVE@0x896`, a save's comment; `SAVE@0x0` stores 18 first |
 | 戦女神ZERO | コメントの入力 | not read | no script |
 | 魔法が世界を救います！ | 峰深き瀬にたゆたう唄's, the same resource | The same, but for where it splits a text with half-width characters ("Where the port differs from AGE 3.32A on purpose") | no script |
+| みんな大好き子づくりばんちょう | 峰深き瀬にたゆたう唄's, the same resource | The same (`agerc_comment_dialog_proc@0x10001e40`) | no script |
 | 峰深き瀬にたゆたう唄 | コメントの入力: "コメントを入力してください。(最大全角30文字)" | The box opens with the op's two strings one after the other. OK splits the text into two strings of at most 30 bytes on whole characters, the first as long as it can be; where the second would be longer, 字数オーバーです and the dialog stays open. Both of the op's strings are written (`agerc_comment_dialog_proc@0x100016d0`) | `SAVE@0x615`, a save's comment in two lines |
 
 **How it was read.** 魔導巧殻's and 創刻のアテリアル's `AGERC.DLL` are packed (unnamed sections, `.adata`, a raw
@@ -5881,6 +5882,80 @@ beside it). `ghidra_port_names.py` carried 483 names and plates over from `/bg2/
 accessors). The import table at `0x477000` is labelled (212 of 213 slots; `0x4770fc` holds the protector's `GetProcAddress`
 hook), and the junk byte after the 157 calls into the packer's stub page (`0x2e90000`) is blanked as in the other images.
 
+### 3.37C against 3.35E, triaged (2026-12-28)
+
+Every one of the report's 17 opcodes that differ and 3 with a weak difference has a disposition (`adding-a-game.md`, step 4), and so
+have its helpers. Both images were decompiled afresh and all code that pairs (1,164 functions) was compared statement by statement:
+1,023 are equal, and the rest were read. Addresses are 3.35E's, or `3.37C=3.35E`. **3.35E is 3.37C** but for a field less in two
+places, so its real differences lie outside the report: in the window procedure, in the catalog's settings and in `AGERC.DLL`.
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| The wheel | none (the window procedure `0x451260`) | real, built: `InputRules.ReadsWheel`. It has 3.32I's case for `WM_MOUSEWHEEL`, which 3.37C's lacks |
+| Functions of `AGERC.DLL` | op `0x14d` (`0x41b3c0`=`0x41adb0`), a moved field | real, built: the handler is the same, and the DLL has functions of its own ("The battle's land in 3.35E") |
+| The menu's commands | none (`AGERC.DLL`) | real, built: 3.32I's `ShellRules` ("The menu bar and the dialogs of 3.35E") |
+| Text: no set:AutoLineFeed | ops `0x6e`, `0x7d`, `0x82`, `0x89`, `0x8a`, `0x196`, `0x1d1` (`0x43f6a0`=`0x43f050`) | the same in practice. The text object is a field shorter, and the wrap, the ruby and the records are 3.37C's with that setting at its default |
+| Loading a numbered save | ops `0xab`, `0x190`, `0x19f`, `0x1a1` (`0x40ba10`=`0x40ba80`) | the same: moved fields |
+| Saving | ops `0xaa`, `0x19e`; the message boxes `0x40acb0`=`0x40acf0` and `0x405e10`=`0x405e20`, and `save_root_path` (`0x40c420`=`0x40c4a0`) | the same: calls through the packer's stubs, whose junk byte the decompiler read as code |
+| Leaving a script | op `0x9` (`0x41b6e0`=`0x41b0d0`) | the same code, a moved field |
+| A picture's region, a formatted number | ops `0x104` (`0x410aa0`=`0x4105b0`), `0x13b` (`0x41a770`=`0x41a160`) | the same code in another order |
+| Three ops with a weak difference | ops `0x85`, `0x8e`, `0x95` | the same code, moved fields |
+| The script launcher | helper `0x407970`=`0x407970` | the same code |
+| No set:RegSubKey | none (the settings' loader) | the same in practice: no catalog has the key |
+
+**An opcode no game before used**: op `0xda` (`op_0xda_get_local_time@0x411880`, 3.37C's `0x411dc0` the same code) writes the
+computer's year, month, day, hour, minute and second. `TITLE@0xa21` has the one site, and the title draws the hour and the minute,
+so two pictures of the title differ by the clock. The port reads its own clock (`VmOptions.LocalTime`).
+
+### Sound in 3.35E
+
+`KEEPMUSICVOLUME` is 1, for the first time in a catalog. A voice takes the music down to
+sound:MusicFadeOnVoicePlayingVolume, and op `0xbf` starts a track at full. With the setting, `op_0xbf_play_bgm@0x417da0` then sets the
+music to that level if sound:MusicFadeOnVoicePlaying is 1 and a voice still holds it down (`ctx+0x47010` is 0): so a track that
+starts while somebody speaks starts quietly, and rises when op `0x1bf` has let the music go. It does so too when the track asked for
+plays already. `voice_bgm_duck_begin@0x404df0` clears the field; op `0x1bf`, the tick after a delayed voice and a scene reset set it, and
+a stop of the music leaves it. A volume of 0 is silence here, where the duck itself reads it as one percent. 4.24J's code is the
+same, so the port has the setting for every build.
+
+### Saves and settings in 3.35E
+
+- **The numbered saves** (`0x40d430`, read by `0x40ba80`), the shared `SAVE.DAT` and `RT.DAT` are 3.37C's, with the stamp `335E`.
+  `SAVEVERSION` is 210.
+- **The folder** is `%LOCALAPPDATA%\Anastasia\みんな大好き子づくりばんちょう\SAVE` (`USEAPPDATAFOLDER`, `SAVEPATH`), with
+  `SYS3REG.INI` beside it (`REGFILEPATH`), as the later SYS4 games keep theirs (`save_root_path@0x40c4a0`).
+- **`SYS3REG.INI`** has 3.37C's keys (writer `0x448700`, the same code).
+- **A picture of the screen** (`0x406890`) goes to system:SaveBMPPath, and to the desktop when that is empty, as 3.37C's does.
+
+### The menu bar and the dialogs of 3.35E
+
+`/kozukuri/3.35E/AGERC.DLL` (dated 2007-04-20, 118,784 bytes) has 3.32I's menu 110, item for item. Its refresh (`0x10002bc0`) and its
+commands (`0x100030a0`) are 3.32I's in what they do, so ﾒｯｾｰｼﾞｽｷｯﾌﾟ, 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ and ｵｰﾄﾓｰﾄﾞ launch
+`CALLBACK_SETTING.BIN`, and the build has 3.32I's `ShellRules`. The settings' dialogs are the same resources; ﾊﾞｰｼﾞｮﾝ情報 has more room
+for the game's name, and its years are 1999-2007. **Dialog 10** is 3.32I's too, a comment in two strings (`0x10001e40`), and no
+script opens it.
+
+### The battle's land in 3.35E
+
+The same DLL has ten functions that the later games' DLLs do not have in this form ("Comparing engine builds", Verita, has theirs). `BTL@0x4a2` binds them
+to slots 1 to 10, and 20 sites call them: the characters of a battle slide over a field with holes and barriers in it, and the
+functions say what one runs into and whether it falls. The DLL holds up to 100 lands of up to 100 points.
+
+| Export | Cells | What it does |
+|---|---|---|
+| `_SetMapLandPX@20`, `PY` | 10,000 | Keep the points, point k of land p at 100p + k |
+| `_SetMapLandPN@20`, `Cr`, `Idx` | 100 | Keep each land's number of points, whether it is a line (not 0) or an area (0), and its index |
+| `_SetMapParams@20` | 3 | Keeps the number of lands and the map's width and height |
+| `_InitMapLandRect@20` | none | Copies the points and works out each land's box, as the later `_InitRect` does |
+| `_SetEnParams@20` | 5 | Keeps a move: from x, y, to x, y, and a radius |
+| `_IsFall@20` | 2 | 1 for a point outside the map; else the index of the first area that holds it; 0 for none |
+| `_FindClash@20` | 7 or 8 | The first edge the move crosses, or whose distance from the move's end is at most the radius |
+
+`_FindClash` (`0x10001360`) is Himegari's walk (`agerc_FindClash`), compared instruction by instruction, with two changes. It walks
+the lands, not walls: a line is tested without its closing edge, as a wall is there, and an area is tested only when cell 7 is 1 and
+its index is 1, with its closing edge too. And the nearest point is worked out at the x87's double precision: this engine draws with
+DirectDraw and makes no Direct3D device, which is what sets the x87 to single precision in SYS4 ("The x87 runs at single
+precision"). The port has both as `AgercMapRules.Lands` in `AgercMap`.
+
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 
 This image is the English fan translation's 4.33F build (see "Kamidori engine builds" above), and the addresses
@@ -6161,7 +6236,7 @@ The meaningful consumer catalog is:
 | `COEXISTMESSKIP` | Value 1 lets Auto and all-message Skip remain simultaneously enabled. With zero, `adv_toggle_auto_mode@0x406b70` clears Skip and `adv_toggle_skip_mode@0x406c20` clears Auto. Their only callers are IAGEService `+0x84`/`+0x88` (vtable `0x578034`, global object `0x5c5f10`), which the menu bar's ｵｰﾄﾒｯｾｰｼﾞ and ﾒｯｾｰｼﾞｽｷｯﾌﾟ call ("Native menu bar"); no opcode reaches them, and the script menus' ops `0x88`/`0x1b7` ignore the setting. | Modelled for the menu toggles (`SkipAndAutoSettings.CoexistMessageSkip`); inert on the script path (both shipped games have 1) |
 | `EffectSkipOnClick` (`SYS4REG.INI` `[system]`) | The registered default is 0, which a new profile writes; the 設定 dialog's その他 page sets it ("Native menu bar"). When it is 1, the effect services (run-state bits `0x8`, `0x10`, `0x80` and `0x100`, and `0x400` unless service-flags bit 0 is set) poll the input latch; logical action 4 forces the effect to its terminal frame (delta `0x10000000`, or the force-complete worker for `0x400`). With 0 nothing polls during the effect, and the click stays latched for the next service ("Effect skipping and the input latch"). | Active visual-effect input policy; the port reads it live from `SYS4REG.INI` and matches native on both settings |
 | `REDRAWTEXTONKEY` | Value 1 lets a wheel action at an ADV text wait step the text view (`FUN_00453520` ±1, serviced by `adv_text_view_service_tick@0x410d30`) and launch `CALLBACK_TEXT.BIN` under run-state `0x100000`. | Inert: both games set 0. 戦女神2, whose catalog leaves the key out, runs with the registered default 1 ("The text view of 3.37C"); the port has it (`Sys4StartupSettings.RedrawTextOnKey`, 2026-12-26) |
-| `KEEPMUSICVOLUME` | Imported as `set:KeepMusicVolume` (`engine_settings_import_sys4ini_pairs`, 4.24J `0x46e204`). Op `0xbf` reads it after its start in all three builds: with 1, `sound:MusicFadeOnVoicePlaying` 1 and no duck release armed, it sets the BGM level to `sound:MusicFadeOnVoicePlayingVolume` × 100 (4.24J `bgm_apply_volume`). | Inert: no game's trailer has the key, and the port does not model it (2026-11-20) |
+| `KEEPMUSICVOLUME` | Imported as `set:KeepMusicVolume` (`engine_settings_import_sys4ini_pairs`, 4.24J `0x46e204`). Op `0xbf` reads it after its start in all three builds: with 1, `sound:MusicFadeOnVoicePlaying` 1 and no duck release armed, it sets the BGM level to `sound:MusicFadeOnVoicePlayingVolume` × 100 (4.24J `bgm_apply_volume`). | みんな大好き子づくりばんちょう's catalog is the first with the key, set to 1. The port has it (`Sys4StartupSettings.KeepMusicVolume`, 2026-12-28; "Sound in 3.35E") |
 | `WHEELKEYUP`, `WHEELKEYDOWN` | Rebinds the registry action bits from generic defaults 3/1 to 8/9. While an ADV text wait polls, a wheel turn raises that action instead of feeding op `0x10d`; every scene binds action 8 to History ("Mouse wheel at an ADV text wait"). The `message:WheelKey*OnTW` copies have no reader. | Active ADV input binding; port implemented (`Sys4StartupSettings.WheelKeyUpAction`, 2026-11-04) |
 | `USEAPPDATAFOLDER`, `SAVEPATH` | Selects `%LOCALAPPDATA%\Eushully\姫狩りダンジョンマイスター\SAVE` as the native save root. | Active native path policy; the port redirects it through the shared profile-root policy |
 | `REGFILEPATH` | Supplies the Eushully/product-relative directory for native `SYS4REG.INI`. With Himegari's `USEAPPDATAFOLDER=1`, AGE resolves `%LOCALAPPDATA%\Eushully\姫狩りダンジョンマイスター\SYS4REG.INI`. | Active native engine-options path; redirected with saves while retaining the native format |

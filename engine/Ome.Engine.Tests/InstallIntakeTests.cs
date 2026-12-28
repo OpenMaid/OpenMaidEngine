@@ -307,7 +307,7 @@ public sealed class InstallIntakeTests : IDisposable
     [Fact]
     [Trait("Category", "Workspace")]
     [Trait("Profile", "kozukuri")]
-    public void InstalledMinnaDaisukiKozukuriBanchouReadsAsItsObservationRecordsIt() => AssertInstalled("kozukuri", complete: false);
+    public void InstalledMinnaDaisukiKozukuriBanchouReadsAsItsObservationRecordsIt() => AssertInstalled("kozukuri");
 
     /// <summary>A game's install: the intake names its profile, finds nothing new, and counts what the registry's
     /// observation counts (vm-map/opcodes.toml), though it decodes with the whole catalog. A game whose scripts still

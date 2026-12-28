@@ -404,6 +404,19 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
+    // 0xda: GetLocalTime's year, month, day, hour, minute and second (3.35E 0x411880, 3.37C 0x411dc0)
+    private StepResult OpGetLocalTime(Instruction ins, int pc)
+    {
+        DateTime now = _o.LocalTime();
+        Write(ins.Args[0], now.Year);
+        Write(ins.Args[1], now.Month);
+        Write(ins.Args[2], now.Day);
+        Write(ins.Args[3], now.Hour);
+        Write(ins.Args[4], now.Minute);
+        Write(ins.Args[5], now.Second);
+        return StepResult.Next;
+    }
+
     // 0x60: native CRT rand() % bound
     private StepResult OpRandomModulo(Instruction ins, int pc)
     {

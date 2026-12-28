@@ -3327,7 +3327,7 @@ abi_source = "kelebek+decode-validated"
 name = "play-bgm"
 category = "audio"
 summary = "Play background music by id. BGM is addressed by DIRECT LITERAL NAME: id -> BGM{id:03d}.OGG (in DATA3), unlike ordinary resource operands, which are universal packed SYS4INI/AAI ids. E.g. play-bgm 5 -> BGM005. Reasserting the facade's current track id is idempotent and preserves playback position; a different id starts the new track, while fade-to-zero clears the current id so a later request can start it again."
-details = "Implemented in the audio native (Audio.PlayBgm). Track 0 starts the retained track again, and with none releases the source: bgm_play_track's zero branch (創刻のアテリアル's DEBUGADV2 has the one site). 4.33G and 4.38D keep the stream only when the retained start mode is also 1, so a track op 0xb9 played once, or one a scene reset left, starts again; 4.24J compares the track alone (the build rule AudioRules.PlayComparesStartMode). A scene reset (op 0x9) zeroes the retained track, the pause flag and the start mode without stopping the stream, so a title's play of the track that plays starts it again. With set:KeepMusicVolume 1 (the SYS4INI key KEEPMUSICVOLUME), sound:MusicFadeOnVoicePlaying 1 and no duck release armed, the op then sets the BGM level to sound:MusicFadeOnVoicePlayingVolume x 100 in all three builds; no game sets the key, and the port does not model it."
+details = "Implemented in the audio native (Audio.PlayBgm). Track 0 starts the retained track again, and with none releases the source: bgm_play_track's zero branch (創刻のアテリアル's DEBUGADV2 has the one site). 4.33G and 4.38D keep the stream only when the retained start mode is also 1, so a track op 0xb9 played once, or one a scene reset left, starts again; 4.24J compares the track alone (the build rule AudioRules.PlayComparesStartMode). A scene reset (op 0x9) zeroes the retained track, the pause flag and the start mode without stopping the stream, so a title's play of the track that plays starts it again. With set:KeepMusicVolume 1 (the SYS4INI key KEEPMUSICVOLUME), sound:MusicFadeOnVoicePlaying 1 and no duck release armed, the op then sets the BGM level to sound:MusicFadeOnVoicePlayingVolume x 100, in every build read, with 0 as 0. Only みんな大好き子づくりばんちょう sets the key; the port models it for all (docs/engine-re.md, 'Sound in 3.35E')."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -12636,48 +12636,53 @@ argc = 6
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u004158B0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "get-local-time"
+category = "compute"
+summary = "(year)(month)(day)(hour)(minute)(second) - writes the computer's local date and time."
+details = "The day of the week and the milliseconds, which GetLocalTime also gives, stay out. みんな大好き子づくりばんちょう's title shows the hour and the minute with it."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "みんな大好き子づくりばんちょう AGE.EXE Ghidra /kozukuri/3.35E and decoded script corpus", scope = "op_0xda_get_local_time@0x411880; the one site is TITLE@0xa21, which draws its cells 4 and 5 with op 0x13b", profile_ids = ["kozukuri"], engine_revisions = ["SYS3335"], confidence = "high", text = "GetLocalTime fills a SYSTEMTIME, whose words 0, 1, 3, 4, 5 and 6 go to operands 1 to 6; word 2, the day of the week, is passed over. 3.37C's handler (0x411dc0) is the same code." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "year"
 observed_types = ["l-int"]
 access = ["write"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "month"
 observed_types = ["l-int"]
 access = ["write"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "day of the month"
 observed_types = ["l-int"]
 access = ["write"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "hour"
 observed_types = ["l-int"]
 access = ["write"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "minute"
 observed_types = ["l-int"]
 access = ["write"]
 
 [[opcode.semantics.args]]
 i = 6
-role = ""
+role = "second"
 observed_types = ["l-int"]
 access = ["write"]
 
@@ -13448,14 +13453,14 @@ abi_source = "kelebek"
 [opcode.semantics]
 name = "call-agerc-export"
 category = "compute"
-summary = "(slot, result, cells, count, ref, value) - calls the AGERC.DLL export bound to slot with count integer cells from cells' address as an array, the address of ref's cell and value; the export may change the cells, and its return goes to result. The port runs AGERC's 17 map functions, as native's code does them, and halts on an unbound slot, an export that runs past the cells or the DLL's tables, and a shell export."
+summary = "(slot, result, cells, count, ref, value) - calls the AGERC.DLL export bound to slot with count integer cells from cells' address as an array, the address of ref's cell and value; the export may change the cells, and its return goes to result. The port runs the map functions of the build's AGERC.DLL, as native's code does them (17, 4.72's 19 more, or 3.35E's ten for a battle's land), and halts on an unbound slot, an export that runs past the cells or the DLL's tables, and a shell export."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = [0x14c]
-evidence = "Native read 2026-11-24: Himegari /v2 op_0x14d_call_agerc_export@0x429ee0 and Verita 4.24N @0x42aa70, the same code (revision diff same). Length 13 words. Copies operand-4 cells from operand 3's address into a new int array, decoding each (rol 11, xor anti_tamper_a, rol 7), calls ctx+0x6dc1c[operand 1] (Verita +0x6dc80) as __stdcall fn(owner window, array, count, &operand-5 cell, operand 6), encodes the array back into the cells and writes the return to operand 2. Operand 5's cell address is passed as is, not decoded. Only Verita's FIELD.BIN uses it, 19 sites (docs/engine-re.md, Comparing engine builds, Verita). Port 2026-11-24: VirtualMachine.Agerc.cs over AgercMap, the map functions read instruction for instruction in Himegari's AGERC.DLL and compared with Verita's; it writes back only the cells the export changed, which leaves memory as native's write-back does."
+evidence = "Native read 2026-11-24: Himegari /v2 op_0x14d_call_agerc_export@0x429ee0 and Verita 4.24N @0x42aa70, the same code (revision diff same). Length 13 words. Copies operand-4 cells from operand 3's address into a new int array, decoding each (rol 11, xor anti_tamper_a, rol 7), calls ctx+0x6dc1c[operand 1] (Verita +0x6dc80) as __stdcall fn(owner window, array, count, &operand-5 cell, operand 6), encodes the array back into the cells and writes the return to operand 2. Operand 5's cell address is passed as is, not decoded. Verita's FIELD.BIN uses it, 19 sites (docs/engine-re.md, Comparing engine builds, Verita), and so do later games' and みんな大好き子づくりばんちょう's BTL.BIN, 20 sites, on a DLL of its own (3.35E op_0x14d@0x41adb0, 'The battle's land in 3.35E'). Port 2026-11-24: VirtualMachine.Agerc.cs over AgercMap, the map functions read instruction for instruction in Himegari's AGERC.DLL and compared with Verita's; it writes back only the cells the export changed, which leaves memory as native's write-back does."
 
 [[opcode.semantics.args]]
 i = 1

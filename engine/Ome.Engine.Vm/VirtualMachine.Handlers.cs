@@ -277,6 +277,7 @@ public sealed partial class VirtualMachine
             ["set-live2d-part-opacity"] = static (vm, ins, pc) => vm.OpSetLive2DPartOpacity(ins, pc),
             ["set-live2d-fade-override"] = static (vm, ins, pc) => vm.OpSetLive2DFadeOverride(ins, pc),
             // VirtualMachine.MemoryCollections.cs
+            ["get-local-time"] = static (vm, ins, pc) => vm.OpGetLocalTime(ins, pc),
             ["random-modulo"] = static (vm, ins, pc) => vm.OpRandomModulo(ins, pc),
             ["lookup-array"] = static (vm, ins, pc) => vm.OpLookupArray(ins, pc),
             ["bind-vector-element"] = static (vm, ins, pc) => vm.OpBindVectorElement(ins, pc),

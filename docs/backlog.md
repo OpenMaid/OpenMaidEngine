@@ -988,6 +988,9 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     `operand_access.py --check-corpus` finds no literal-in-store and no operand without native access except op `0x1a7`'s
     compiler comment. `extract_phase2.py` (361/361 base scripts decode-clean) and `compiler_census.py` (0 unknown jump or
     block shapes) pass. `validate.py --level workspace --game kozukuri` passes.
+  - **Step 4 is done (2026-12-28).** Every differing row is triaged (`engine-re.md`, "3.37C against 3.35E, triaged"). Built: the
+    wheel, op `0xda` (the local time), set:KeepMusicVolume, 3.32I's menu rules, and the ten functions of a battle's land in the
+    game's own `AGERC.DLL` (`AgercMapRules.Lands`). Every opcode of the scripts has a handler.
 - **Onboard 魔法が世界を救います！ (mahosuku, AGE 3.32A, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "go ahead and
   bring mahosuku up to the same level" (the other SYS3 games' P3 and M3). The seventh SYS3 game and the first of the Anastasia brand.
   The work is on `feature/sys3` (merged there 2026-12-28) and stays off `develop` until the user says so. It stands at **P3** and

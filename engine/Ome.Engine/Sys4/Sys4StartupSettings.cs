@@ -157,6 +157,10 @@ public sealed class Sys4StartupSettings
     /// far and 2 from the old target (<c>Audio.FadeBgm</c>). 魔導巧殻 sets 1. Missing or non-numeric means 0.</summary>
     public int TransferMusicVolume => ReadInt("TRANSFERMUSICVOLUME", 0);
 
+    /// <summary>KEEPMUSICVOLUME (set:KeepMusicVolume, registered default 0): with 1, op 0xbf plays its track at the level
+    /// under a voice while a voice has the music down (<c>Audio.PlayBgm</c>). みんな大好き子づくりばんちょう sets 1.</summary>
+    public bool KeepMusicVolume => ReadInt("KEEPMUSICVOLUME", 0) == 1;
+
     /// <summary>FONTLINESPACE (set:FontLineSpacePer, registered default 0 by 0x4a95c6; AGE 4.82J, whose SYS4INI reader
     /// stores it through atoi at 0x4abe0e): where op 0x387's uniform line spacing puts the baseline, that percent of the
     /// line's height, or 80% when it is 0 (d2d_create_text_format@0x4bda70). 天冥のコンキスタ sets 80. Missing or

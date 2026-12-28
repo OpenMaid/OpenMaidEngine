@@ -10,10 +10,11 @@ public sealed partial class VirtualMachine
     private readonly Audio _audio;
     private readonly EngineTick _tick;
 
-    // 0xbf: an identical request keeps the stream; the build says whether the start mode must match too
+    // 0xbf: an identical request keeps the stream; the build says whether the start mode must match too. Under
+    // set:KeepMusicVolume the music stays down while a voice holds it (3.35E 0x417da0, 4.24J the same).
     private StepResult OpPlayBgm(Instruction ins, int pc)
     {
-        _audio.PlayBgm(Read(ins.Args[0]), _rules.Audio.PlayComparesStartMode);
+        _audio.PlayBgm(Read(ins.Args[0]), _rules.Audio.PlayComparesStartMode, _o.KeepMusicVolume);
         return StepResult.Next;
     }
 

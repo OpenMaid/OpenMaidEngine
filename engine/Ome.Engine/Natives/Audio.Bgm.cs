@@ -37,9 +37,11 @@ public sealed partial class Audio
     /// stage BGM after every unit's action (docs/engine-re.md, "Forced BGM lifecycle siblings"). Where
     /// <paramref name="comparesStartMode"/> (the build's <see cref="AudioRules.PlayComparesStartMode"/>) it does so only
     /// with the retained start mode 1, so a track op 0xb9 played once, or one a scene reset left, starts again. Another
-    /// track starts; zero starts the retained track again, and with none releases the source.
+    /// track starts; zero starts the retained track again, and with none releases the source. With
+    /// <paramref name="keepsVoiceLevel"/> (set:KeepMusicVolume) the music goes to the level under a voice at once while a
+    /// voice has it down, whether the track started or played on.
     /// </summary>
-    public void PlayBgm(long trackId, bool comparesStartMode = false)
+    public void PlayBgm(long trackId, bool comparesStartMode = false, bool keepsVoiceLevel = false)
     {
         const int loop = 1;
         CompleteScriptFade();
@@ -48,6 +50,12 @@ public sealed partial class Audio
         // Every path leaves the start mode at 1: 4.24J stores it before its check, and 4.33G's check keeps only a 1.
         _scene.BgmStartMode = loop;
         if (!keeps) StartOrRelease(trackId, loop, forced: false);
+        if (keepsVoiceLevel && _scene.VoiceHoldsBgmLevel)
+        {
+            // The volume as it is, 0 for 0, where the duck itself reads 0 as 100 basis points.
+            (bool duckOnVoice, int percent) = DuckSettings();
+            if (duckOnVoice) SetBgmLevel(percent * 100);
+        }
         UpdateTimedWork();
     }
 
@@ -489,6 +497,7 @@ public sealed partial class Audio
         if (!_duckActive) _duckRestoreLevel = _bgmLevel;
         _duckActive = true;
         _duckReleaseArmed = false;
+        _scene.VoiceHoldsBgmLevel = true;
         RestartRetainedTrackForFade();
         int target = percent * 100;
         SetBgmLevel(target == 0 ? 100 : target);
@@ -509,6 +518,7 @@ public sealed partial class Audio
         if ((_scene.DuckControl & 0x10000) != 0) _scene.DuckControl = 0;
         if ((_scene.DuckControl & 1) != 0) return;
         _duckReleaseArmed = true;
+        _scene.VoiceHoldsBgmLevel = false;
     }
 
     // engine_main_tick@0x411e12: with BGM ducked, once the voice has ended (4.45D: every voice but a background one,

@@ -759,14 +759,19 @@ public static class EngineBuilds
     };
 
     /// <summary>AGE 3.35E, みんな大好き子づくりばんちょう's (its version resource; docs/engine-re.md, "AGE 3.35E"), a SYS3 build
-    /// directly beside 3.37C (280 of 300 shared opcodes and 60 of 63 helpers are the same code). Its own rules wait for
-    /// step 4's triage.</summary>
+    /// of 2007. It is a child of 3.37C, whose code nearly all of it is. Its changes are the real rows of the revision diff's
+    /// triage, and an AGERC.DLL of its own.</summary>
     public static EngineBuild Age335E { get; } = Age337C with
     {
         Id = "3.35E",
         AbiId = "SYS3335",
         Rules = Age337C.Rules with
         {
+            // The window procedure (0x451260) reads the wheel, which 3.37C's does not.
+            Input = Age337C.Rules.Input with { ReadsWheel = true },
+            // Its AGERC.DLL's menu, refresh (0x10002bc0) and commands (0x100030a0) are 3.32I's, and it has the functions
+            // of a battle's land, which BTL calls.
+            Shell = Age332I.Rules.Shell with { Map = AgercMapRules.Lands },
             // The stamp follows the version.
             Saves = SaveRules.PictureScene("335E"),
         },

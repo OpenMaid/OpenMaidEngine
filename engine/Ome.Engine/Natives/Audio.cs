@@ -75,6 +75,9 @@ public sealed partial class Audio : IFastForwardListener
     private sealed class Scene
     {
         public int DuckControl;                // op 0x1cf: bit 0 suppresses the duck and its release; 0x10000 one-shot
+        // 3.35E's ctx+0x47010 at 0: a voice took the music down and nothing has armed its release since. A stop of the
+        // music leaves it, and only op 0xbf under set:KeepMusicVolume reads it.
+        public bool VoiceHoldsBgmLevel;
         public readonly DelayedStart?[] DelayedStarts;
         public readonly int[] VoiceMuteFlags = new int[MaxVoices];
         // AGE 4.48I's per-voice volume (ctx+0x14cb8[N] and +0x14cc4[N]): op 0x2ff arms the voice's next play at a scale

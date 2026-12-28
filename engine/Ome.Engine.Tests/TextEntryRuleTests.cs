@@ -97,6 +97,7 @@ public class TextEntryRuleTests
     [Theory]
     [InlineData("tayuuta")]
     [InlineData("mahosuku")]    // the same dialog in 3.32A's AGERC, which no script opens
+    [InlineData("kozukuri")]    // and in 3.35E's
     public void ACommentOfTwoStringsHasThirtyBytesInEach(string game)
     {
         // 3.32I's AGERC, 0x100016d0: "%s%s" of the op's two strings, then as many whole characters as fit in 30 bytes in the

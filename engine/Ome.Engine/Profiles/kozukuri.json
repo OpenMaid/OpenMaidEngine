@@ -14,6 +14,21 @@
   "naturalBootScript": "SYSTEM3.BIN",
   "support": { "play": "P1", "modding": "none" },
   "metadataReferences": {},
+  "textEntry": {
+    "limit": "two-strings",
+    "maxBytes": 30,
+    "text": {
+      "ja": {
+        "name-entry.title": "コメントの入力",
+        "name-entry.prompt": "コメントを入力してください。(最大全角30文字)"
+      },
+      "en": {
+        "name-entry.title": "Enter a comment",
+        "name-entry.prompt": "Enter a comment (at most 30 full-width characters).",
+        "name-entry.too-long": "The comment is too long."
+      }
+    }
+  },
   "persistence": {
     "storageNamespace": "kozukuri",
     "writesEnabled": false,

@@ -38,6 +38,8 @@ namespace Ome.Engine.Vm;
 /// <param name="RedrawTextOnKey">Native set:ReDrawTextOnKey (REDRAWTEXTONKEY, registered default 1): actions 3 and 1 at
 /// a text wait page through the messages shown before (<see cref="VirtualMachine.TryRequestTextView"/>). Every SYS4
 /// catalog sets 0, and 戦女神2's leaves it out.</param>
+/// <param name="KeepMusicVolume">Native set:KeepMusicVolume (KEEPMUSICVOLUME, registered default 0): op 0xbf plays its
+/// track at the level under a voice while a voice has the music down.</param>
 /// <remarks>CancelMesSkipOnClick, CoexistMesSkip and the fast-forward pace are the skip and auto native's
 /// (<c>Ome.Engine.Natives.SkipAndAutoSettings</c>), and NoSaveDat is the save and settings native's
 /// (<c>Ome.Engine.Natives.SavesAndSettings</c>).</remarks>
@@ -49,11 +51,14 @@ public sealed record VmOptions(int EmitCap = 2, long MaxSteps = 2_000_000, int C
                                string GameVersion = "",
                                int HWheelKeyUpAction = -1, int HWheelKeyDownAction = -1,
                                int TransferMusicVolume = 0, int FontLineSpacePer = 0,
-                               bool RedrawTextOnKey = false)
+                               bool RedrawTextOnKey = false, bool KeepMusicVolume = false)
 {
     /// <summary>The selected profile's id, which labels an unsupported-opcode diagnostic
     /// (<see cref="UnsupportedOpcodeDiagnostic.ProfileId"/>). No behaviour reads it.</summary>
     public string ProfileId { get; init; } = "unselected";
+
+    /// <summary>The computer's clock, which op 0xda reads.</summary>
+    public Func<DateTime> LocalTime { get; init; } = static () => DateTime.Now;
 
     /// <summary>Probe mode (<c>--probe</c>): an unsupported opcode is reported and skipped instead of halting the
     /// run.</summary>
