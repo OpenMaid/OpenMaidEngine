@@ -584,6 +584,23 @@ _MAHOSUKU_ACCESSORS = {
     0x40EE60: Accessor("cell", 1, "vm_operand_lvalue"),
 }
 
+# みんな大好き子づくりばんちょう's 3.35E (SYS3), from --align-accessors against bg2, tayuuta and mahosuku, every alignment
+# unanimous (2026-12-28).
+_KOZUKURI_ACCESSORS = {
+    0x4125F0: Accessor("read", 1, "vm_operand_fetch"),
+    0x412010: Accessor("read-string", 1, "vm_operand_read_string_buffer"),
+    0x41C8A0: Accessor("read-string", 2, "vm_operand_read_std_string"),
+    0x4122B0: Accessor("read-string", 1, "vm_operand_format_as_string"),
+    0x410C40: Accessor("write", 1, "vm_operand_write"),
+    0x41CBD0: Accessor("write-string", 1, "vm_operand_write_string"),
+    0x410EF0: Accessor("bind", 1, "vm_pointer_operand_bind_element"),
+    0x410E10: Accessor("bind", 1, "vm_pointer_operand_write"),
+    0x410940: Accessor("address", 1, "vm_operand_resolve_address"),
+    0x410B80: Accessor("string-cell", 1, "vm_operand_global_string_cell"),
+    0x410A70: Accessor("ref-slot", 1, "vm_pointer_operand_slot"),
+    0x410AE0: Accessor("cell", 1, "vm_operand_lvalue"),
+}
+
 REFERENCE_PROFILE = "himegari"
 ENGINES: dict[str, EngineFacts] = {
     "himegari": EngineFacts(0x413860, 0x9B24C, _HIMEGARI_ACCESSORS, runtime_start=0x54F3DE, version="4.24J"),
@@ -691,6 +708,7 @@ ENGINES: dict[str, EngineFacts] = {
     # runtime starts at the operator new thunk 0x4633d0, as 3.30D's does.
     "tayuuta": EngineFacts(0x40DA90, 0x624C4, _TAYUUTA_ACCESSORS, runtime_start=0x4633D0, version="3.32I", table_slots=0x200),
     "mahosuku": EngineFacts(0x40D8A0, 0x624C0, _MAHOSUKU_ACCESSORS, runtime_start=0x4630E0, version="3.32A", table_slots=0x200),
+    "kozukuri": EngineFacts(0x40E6D0, 0x62690, _KOZUKURI_ACCESSORS, runtime_start=0x466A10, version="3.35E", table_slots=0x200),
 }
 
 

@@ -969,6 +969,19 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 
   Done when the sample game ships and runs in CI, and bg1 and pg1 are each playable from the player's own copy or dropped with a
   reason. The first step is a design spec for games without an AGE install.
+- **Onboard みんな大好き子づくりばんちょう (kozukuri, AGE 3.35E, catalog `S3IC335`, scripts `SYS3335`).** The eighth SYS3 game and the
+  second of the Anastasia brand. The work is on `feature/kozukuri`, from `feature/sys3`, and stays off `develop` with it.
+  - **Steps 1 and 2 are done (2026-12-28), P0.** Every intake check passes: 474 scripts (361 base, 113 append across three
+    official appends `APPEND01.AAI` 437 entries, `APPEND02.AAI` 440, `APPEND03.AAI` 409); 1,649,635 instructions, 203
+    distinct opcodes, 1 without a handler (`0xda`, 1 site in `TITLE.BIN`, also the only opcode no supported game uses);
+    7,552 base catalog entries in five archives, 0 placeholders, 0 without a file. Saved prefix `[9045, 1, 103, 1, 1, 1]`,
+    full banks `[509695, 2, 5256, 2, 2, 2]`. 32 settings pairs, one key no compared install has (`KEEPMUSICVOLUME=1`), and
+    `USEAPPDATAFOLDER=1` (`SAVEPATH=Anastasia\みんな大好き子づくりばんちょう\SAVE`, `REGFILEPATH=Anastasia\みんな大好き子づくりばんちょう`),
+    `SAVEVERSION=210`, `RCVERSION=17`. No file type the other games lack. Op `0x143` is called once natively. The engine is
+    pinned and compared with 3.37C, 3.32I and 3.32A (`engine-re.md`, "AGE 3.35E").
+  - **The install is at the game's update 1.01.** Its five loose files (`ALLMAP.BIN`, `MP023H.AGF`, `SAVE.BIN`,
+    `SC0000.BIN`, `SC0070.BIN`, dated 4 June 2007) are byte for byte the files of `KOZUKURI_101M.EXE` beside them (listed
+    and unpacked with 7-Zip, not run).
 - **Onboard 魔法が世界を救います！ (mahosuku, AGE 3.32A, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "go ahead and
   bring mahosuku up to the same level" (the other SYS3 games' P3 and M3). The seventh SYS3 game and the first of the Anastasia brand.
   The work is on `feature/sys3` (merged there 2026-12-28) and stays off `develop` until the user says so. It stands at **P3** and
