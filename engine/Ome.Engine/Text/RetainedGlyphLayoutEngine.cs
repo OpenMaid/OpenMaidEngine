@@ -11,6 +11,9 @@ namespace Ome.Engine.Text;
 /// <paramref name="LineOriginX"/> for the rest), by row; a row past the list's end is not shifted. Presented text an
 /// entry aligns sets it (localization spec §7.2).</param>
 /// <param name="Backdrop">What puts back the ground of each cell before its glyph is drawn, or null.</param>
+/// <param name="BackdropRuns">Where <paramref name="Backdrop"/> comes back under a whole run at once instead, as a group of
+/// History's does (3.35E's 0x439c80): the length of each run, in glyphs, by its first glyph. A glyph's effect then stays on
+/// its neighbour's cell.</param>
 public readonly record struct GlyphTextLayoutOptions(
     int CursorX,
     int CursorY,
@@ -22,7 +25,8 @@ public readonly record struct GlyphTextLayoutOptions(
     IReadOnlyList<int>? LineBreaksBefore = null,
     AspectFontRealization? FontRealization = null,
     IReadOnlyList<int>? RowShiftsX = null,
-    GlyphBackdrop? Backdrop = null);
+    GlyphBackdrop? Backdrop = null,
+    IReadOnlyDictionary<int, int>? BackdropRuns = null);
 
 /// <summary>The room a glyph takes in a layout: how far it moves the pen, and the width of the cell its record keeps
 /// (<see cref="RetainedGlyphLayoutEngine.Room"/>).</summary>
@@ -242,8 +246,12 @@ public sealed class RetainedGlyphLayoutEngine
                 int shiftX = shiftByEffect ? options.Style.EffectOffsetX : 0;
                 int glyphX = checked(drawX + shiftX);
                 int glyphY = checked((shiftByEffect ? cursorY + options.Style.EffectOffsetY : cursorY) - raise);
-                options.Backdrop?.Under(destination, cursorX, cursorY, CharacterCells.HalfCells(request), fontSize,
-                                        request.WidthPercent);
+                if (options.BackdropRuns is not { } runs)
+                    options.Backdrop?.Under(destination, cursorX, cursorY, CharacterCells.HalfCells(request), fontSize,
+                                            request.WidthPercent);
+                else if (runs.TryGetValue(index, out int length))
+                    options.Backdrop?.Under(destination, cursorX, cursorY,
+                                            glyphs.Skip(index).Take(length).Sum(CharacterCells.HalfCells), fontSize);
                 AgeGlyphMaskCompositor.DrawGlyph(
                     destination, mask, glyphX, glyphY,
                     AgeGlyphMaskCompositor.CellTopToBaseline(mask, request.PixelHeight), options.Style, _coverageAlpha);

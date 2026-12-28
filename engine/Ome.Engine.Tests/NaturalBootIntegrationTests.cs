@@ -1056,6 +1056,38 @@ public class NaturalBootIntegrationTests
                      rig.Device.Commands.Where(command => command.StartsWith("play 11 ", StringComparison.Ordinal)));
     }
 
+    /// <summary>Boots みんな大好き子づくりばんちょう, starts a new game with the options as they stand and runs to that text wait
+    /// (<see cref="RunSystem3NewGame"/>).</summary>
+    private static (System3NewGame Player, Graphics Graphics, AudioRig Rig) RunMinnaDaisukiKozukuriBanchouNewGame(
+        int lastPage = 1, string? layer = null)
+        => RunSystem3NewGame("kozukuri", new System3NewGame(("TITLE.BIN", 724, 134), ("GAMESTART.BIN", 580, 362))
+                                         { LastPage = lastPage }, layer);
+
+    /// <summary>みんな大好き子づくりばんちょう's own boot and new game, to the first page of its prologue.</summary>
+    [Fact]
+    [Trait("Profile", "kozukuri")]
+    public void MinnaDaisukiKozukuriBanchouSystem3Root_NewGameSelectionNaturallyReachesTheFirstPage()
+    {
+        var (player, graphics, rig) = RunMinnaDaisukiKozukuriBanchouNewGame();
+        string[] tables = ["AMINIT", "MPINIT", "ESINIT", "ISINIT", "EMINIT", "EBINIT", "ITINIT", "SKINIT", "OPINIT", "TRINIT",
+                           "CAINIT", "CGINIT", "SPINIT", "VAINIT", "SCINIT", "LAINIT", "OBINIT", "BTANINIT", "BTANINIT2"];
+        // The base's tables, then each append's own by its AUTORUN, then the title and the new game.
+        Assert.Equal([.. new[] { "SYSTEM3", "INITCONFIG", "INIT2" }, .. tables, "EBINIT2", "CAINIT2", "SKINIT2", "MPINIT2",
+                      .. new[] { "$1$", "$2$", "$3$" }.SelectMany(append => tables.Prepend("AUTORUN").Select(name => append + name)),
+                      "LOGO", "INIT", "TITLE", "GAMESTART", "ALLMAP", "SETADVFLAG", "SCJUMP", "CHECKCHSTATE", "SC0000",
+                      "SETCHSTATE", "SHOWBN", "SLIDECS"],
+                     player.Entered.Distinct().Select(name => Path.GetFileNameWithoutExtension(name)));
+        Assert.Equal(["「お兄ちゃん、おはよう！」"], player.Lines.Select(line => line.Text));
+        // The room, the two faces' frames and the text window over the floor, as native AGE has them there.
+        Assert.Equal((800, 600), (graphics.SurfacePixels(0)!.Width, graphics.SurfacePixels(0)!.Height));
+        Assert.Equal([103, 71, 48, 255], graphics.PixelAt(0, 400, 200));
+        Assert.Equal([200, 168, 155, 255], graphics.PixelAt(0, 100, 420));
+        Assert.Equal([115, 153, 143, 255], graphics.PixelAt(0, 400, 560));
+        Assert.Equal([190, 187, 161, 255], graphics.PixelAt(0, 690, 320));
+        Assert.Equal(["play 11 BGM022.OGG loop 0.0dB", "play 11 BGM023.OGG loop 0.0dB", "play 11 BGM013.OGG loop 0.0dB"],
+                     rig.Device.Commands.Where(command => command.StartsWith("play 11 ", StringComparison.Ordinal)));
+    }
+
     /// <summary>Boots 魔法が世界を救います！, starts a new game and runs to that text wait (<see cref="RunSystem3NewGame"/>).
     /// </summary>
     private static (System3NewGame Player, Graphics Graphics, AudioRig Rig) RunMahouGaSekaiOSukuimasuNewGame(

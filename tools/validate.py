@@ -800,6 +800,23 @@ def build_gate_plan(
                     low_memory_profile_environment,
                 )
             )
+        elif context.profile_id == "kozukuri":
+            # P2 (docs/adding-a-game.md): its own boot reaches its prologue's first page with no opcode skipped.
+            gates.append(
+                Gate(
+                    "natural-boot-acceptance",
+                    f"C# natural boot/ADV acceptance ({context.profile_id})",
+                    (
+                        "dotnet", "test", "engine/Ome.Engine.Tests/Ome.Engine.Tests.csproj",
+                        "--no-restore", "--nologo", "--verbosity", "minimal",
+                        "--filter",
+                        "FullyQualifiedName=NaturalBootIntegrationTests."
+                        "MinnaDaisukiKozukuriBanchouSystem3Root_NewGameSelectionNaturallyReachesTheFirstPage",
+                    ),
+                    600,
+                    low_memory_profile_environment,
+                )
+            )
         elif context.profile_id == "mahosuku":
             # P2 (docs/adding-a-game.md): its own boot reaches its first chapter's first page with no opcode skipped.
             gates.append(

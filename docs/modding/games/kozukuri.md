@@ -3,7 +3,8 @@
 みんな大好き子づくりばんちょう-specific facts for the generic guides. The identity block (game id, engine ABI) is generated on
 [the games page](README.md#minna-daisuki-kozukuri-banchou).
 
-The engine recognizes the game and reads all its files. It does not run it yet, and nothing here can be modded.
+The engine runs the game from its logo through the title into the prologue, but not yet all of it, and it does not save.
+Nothing here can be modded yet.
 
 ## Install and options
 

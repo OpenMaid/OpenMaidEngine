@@ -164,6 +164,8 @@ public sealed partial class TextManager
     /// indices, never at the layout's edges. Native text_history_render_records@0x4526c0 checks no bounds;
     /// the surface clips what falls outside.</param>
     /// <param name="historyRuby">History's ruby runs (op 0x1d1), each drawn over its base glyphs.</param>
+    /// <param name="historyRuns">History's text records, by first glyph: what the background comes back under at once
+    /// where the glyphs are copied.</param>
     /// <param name="history">Op 0x1d1's group: no bottom bound, as native checks none, and no source layout pass.</param>
     private void PrepareRetainedTextRun(
         GfxState gfx,
@@ -174,7 +176,8 @@ public sealed partial class TextManager
         IReadOnlyList<int>? recordedLineBreaks = null,
         IReadOnlyList<AdvTextRubyAnnotation>? historyRuby = null,
         bool history = false,
-        List<(int First, int Count)>? historyRubyGlyphs = null)
+        List<(int First, int Count)>? historyRubyGlyphs = null,
+        IReadOnlyDictionary<int, int>? historyRuns = null)
     {
         presentation = null!;
         result = default;
@@ -222,7 +225,7 @@ public sealed partial class TextManager
                                              IReadOnlyList<int>? rowShifts)
             => new(run.Layout.CursorX, run.Layout.CursorY, binding.ResetCursorX, right,
                    history ? int.MaxValue : run.Layout.Bottom, WrapHorizontally: wrapRows, style, lineBreaks, realization,
-                   RowShiftsX: rowShifts, backdrop);
+                   RowShiftsX: rowShifts, backdrop, historyRuns);
 
         PresentedRunPlacement? placement = null;
         if (run.Presented is { } presented && recordedLineBreaks == null)
@@ -302,7 +305,7 @@ public sealed partial class TextManager
                     AdvRetainedGlyphRecord left = rendered.Records[firstBase], right = rendered.Records[lastBase];
                     foreach (AdvRetainedGlyphRecord record in text.Layout.RenderRubyOver(
                                  updated, left.Left, left.Top, right.Right - left.Left, annotation.Text, run.Style,
-                                 text.Policy, _textAntialias, LiveRubyRules, history: true))
+                                 text.Policy, _textAntialias, LiveRubyRules, history: true, backdrop))
                         Add(record, true, rowOf[firstBase]);
                 }
                 historyRubyGlyphs?.Add((start, ordered.Count - start));
@@ -634,6 +637,11 @@ public sealed partial class TextManager
             batch.Style,
             batch.Text,
             Array.Empty<string>()) { Presented = batch.Presented };
+        if (_copiesGlyphCells)
+        {
+            RenderHistoryGroupInPlace(gfx, binding, batch, run);
+            return true;
+        }
         if (binding.LayoutSlot != batch.LayoutSlot
             || binding.FirstObjectHandle < 0
             || binding.ObjectCapacity <= 0)

@@ -991,6 +991,11 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 4 is done (2026-12-28).** Every differing row is triaged (`engine-re.md`, "3.37C against 3.35E, triaged"). Built: the
     wheel, op `0xda` (the local time), set:KeepMusicVolume, 3.32I's menu rules, and the ten functions of a battle's land in the
     game's own `AGERC.DLL` (`AgercMapRules.Lands`). Every opcode of the scripts has a handler.
+  - **Step 5 is done (2026-12-28):** `drive.py --game kozukuri native` drives the original.
+  - **Step 6 is done (2026-12-28), P2:** the boot reaches the first page of `SC0000`, the prologue, with no opcode skipped, in the
+    natural boot test and in `kozukuri-opening.steps`, and the pages are native's to the pixel but for what moves by the clock.
+    The message history is the first to draw a recorded group where the glyphs are copied (op `0x1d1`), and that is built.
+  - **Next:** step 7, the saves, the settings and the menu.
 - **Onboard 魔法が世界を救います！ (mahosuku, AGE 3.32A, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "go ahead and
   bring mahosuku up to the same level" (the other SYS3 games' P3 and M3). The seventh SYS3 game and the first of the Anastasia brand.
   The work is on `feature/sys3` (merged there 2026-12-28) and stays off `develop` until the user says so. It stands at **P3** and

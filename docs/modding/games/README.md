@@ -23,7 +23,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Himegari Dungeon Meister | `himegari` | `SYS4422` | P3 (complete) | M3 (base mod) | [the guide](himegari.md) |
 | Kamidori Alchemy Meister | `kamidori` | `SYS4433` | P3 (complete) | M3 (base mod) | [the guide](kamidori.md) |
 | Madou Koukaku | `koukaku` | `SYS4443` | P3 (complete) | M3 (base mod) | [the guide](koukaku.md) |
-| Minna Daisuki Kozukuri Banchou | `kozukuri` | `SYS3335` | P1 (recognized) | none | [the guide](kozukuri.md) |
+| Minna Daisuki Kozukuri Banchou | `kozukuri` | `SYS3335` | P2 (boots) | none | [the guide](kozukuri.md) |
 | Kuutei Senki | `kuutei` | `SYS3321` | P3 (complete) | M3 (base mod) | [the guide](kuutei.md) |
 | Amayui Labyrinth Meister | `labyrinth` | `SYS4485` | P3 (complete) | M3 (base mod) | [the guide](labyrinth.md) |
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
@@ -203,7 +203,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `kozukuri` (`--game kozukuri`) |
 | Title | Minna Daisuki Kozukuri Banchou (みんな大好き子づくりばんちょう) |
-| Support | play P1 (recognized); modding none |
+| Support | play P2 (boots); modding none |
 | Engine build | AGE `3.35E` |
 | Engine ABI | `SYS3335` |
 | Catalog revision | `S3IC335` |

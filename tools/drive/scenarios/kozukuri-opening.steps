@@ -1,0 +1,43 @@
+# みんな大好き子づくりばんちょう's opening: the logo movie cut short, the title, the new game's options, and the first pages of SC0000,
+# the prologue. It is the scenario of the game's P2 gate (docs/adding-a-game.md, step 6).
+#   py -3.11 -X utf8 tools/drive.py --game kozukuri native|port start
+#   py -3.11 -X utf8 tools/drive.py --game kozukuri native|port run tools/drive/scenarios/kozukuri-opening.steps
+#   py -3.11 -X utf8 tools/drive.py --game kozukuri native|port stop
+# The title and the options page watch the button themselves, so the pointer has to be over the choice first and the button held.
+# Shoot native only where it waits: a picture taken while the title draws itself leaves its surface locked, and AGE stands still.
+
+rand-seed 13
+wait-state script=TITLE timeout=90 click=adv.next every=2   # LOGO plays a movie
+move 400 560
+wait 6                                     # the title comes in
+shot kozukuri-opening-title                # its clock and the figures walking by are the run's own
+move title.start
+wait 0.5
+click title.start hold=200
+wait-state script=GAMESTART timeout=30
+wait 1
+move 20 580
+wait 0.7
+shot kozukuri-opening-options
+move start.begin
+wait 0.5
+click start.begin hold=200
+wait-state top=SC0000@0x9fd4 timeout=60    # page 1
+settle timeout=20
+shot kozukuri-opening-page1
+advance 1
+wait-state top=SC0000@0xa2c1 timeout=10   # page 2
+shot kozukuri-opening-page2
+advance 1
+wait-state top=SC0000@0xa57d timeout=10   # page 3
+shot kozukuri-opening-page3
+advance 3
+wait-state top=SC0000@0xad4d timeout=10   # page 6
+shot kozukuri-opening-page6
+advance 3
+wait-state top=SC0000@0xb4b5 timeout=10   # page 9
+shot kozukuri-opening-page9
+advance 4
+wait-state top=SC0000@0xc046 timeout=10   # page 13
+shot kozukuri-opening-page13
+state

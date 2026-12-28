@@ -1,0 +1,77 @@
+# Driving facts for みんな大好き子づくりばんちょう, read by tools/drive.py for both targets (native AGE and the port).
+# Points are native client pixels of the 800x600 canvas (SYS3INI SCREENX, SCREENY). Its engine is AGE 3.35E (SYS3335),
+# whose EngineCtx is laid out differently from Himegari's 4.24J (vm-map/engine-ctx.toml describes Himegari's), so the
+# native field offsets are given here. Evidence: docs/engine-re.md, "Driving native AGE" and "AGE 3.35E".
+
+[advance]
+point = "adv.next"        # where `advance` clicks: the middle of the canvas
+
+[points]
+"adv.next" = [400, 200]
+# The title's entries, the middles of the hit rectangles TITLE@0x2e4 searches (their places are at 0xe22 and 0xe29).
+"title.start" = [724, 134]       # a new game (-> GAMESTART)
+"title.load" = [724, 178]        # load (-> SAVE)
+"title.config" = [724, 222]      # the options (-> CONFIG)
+"title.entry-3" = [724, 266]
+"title.entry-4" = [724, 310]
+"title.quit" = [724, 390]        # the exit request
+"start.begin" = [580, 362]       # GAMESTART's ゲームスタート
+# The bar on the lower edge of a scene's page, which a right click brings up and sends away (MENUMOVE2)
+"adv.auto" = [64, 590]
+"adv.read-skip" = [144, 590]
+"adv.skip" = [224, 590]
+"adv.save" = [348, 590]
+"adv.load" = [420, 590]
+"adv.config" = [492, 590]
+"adv.status" = [608, 590]
+"adv.history" = [736, 590]
+
+[sandbox]
+settings_file = "SYS3REG.INI"
+
+[sandbox.settings]
+"display.ScreenMode" = 1  # windowed; the default is the full screen
+
+[sandbox.quiet]
+"sound.Volume0" = 0
+
+# The [native.*] tables are for the install's AGE.EXE, AGE 3.35E; its unpacked image is build/games/kozukuri/engine-dump
+# (Ghidra /kozukuri/3.35E). Each value was found on 2026-12-28 from 3.37C's by its code:
+# - g_pEngineCtx is 0x496df8: WinMain calls the constructor 0x40e6d0 on its allocation at 0x452128 and stores the
+#   result there at 0x452134, and the window procedure reads the ctx through it.
+# - The frame record is 3.37C's, 0x70 bytes: vm_operand_fetch@0x4125f0 reads ctx+0x2d29c and indexes it by 0x70 to the pc
+#   at ctx+0x2d2b4 and the codebase at ctx+0x2d2b0, and op 0x9's handler (0x41b0d0) names ctx+0x2d2ec (the
+#   resource id).
+[native.engine]
+ctx_global = 0x496df8
+frame_stride = 0x70
+frame_count = 20
+cur_ctx_index = 0x2d29c
+frame_codebase = 0x2d2b0
+frame_pc = 0x2d2b4
+frame_script_resource_id = 0x2d2ec
+
+# input_set_polling_enabled is 0x442650 (input manager +0x1820, ctx+0x1c28). The window procedure calls it for WM_ACTIVATE
+# with (windowed && wParam == WA_INACTIVE), windowed being ctx+0x3bb0; the call at 0x451478 returns to 0x45147d.
+[native.keep_polling]
+setter = 0x442650
+activate_return = 0x45147d
+gate = 0x1c28
+
+# Op 0x60's handler (0x414c50) calls rand (0x467ee3, by its 0x343fd multiplier) at 0x414c88, before it fetches an operand.
+[native.rand]
+op60_rand_return = 0x414c8d
+
+[native.build."3.35E"]
+sha256 = "a6f19fa8b15b6d9276ce0ea37d98708dda22c543dd21f39dbc55ea87cf3a1ea6"   # packed, as installed
+
+# A start after a run that did not quit (its marker $$AGE.TMP is still there), as 4.72's (tools/drive/fuukan.toml).
+[[native.dialog]]
+match = "前回プログラムが正常に終了しなかったこと検知しました．"
+answer = "no"
+reason = "the check after a run that did not quit; No starts the game with its settings unchanged"
+
+[[native.dialog]]
+match = "データが壊れています．"
+answer = "yes"
+reason = "registration check (set:IsReggist == 0) on copied installs; Yes continues, No exits"

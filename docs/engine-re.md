@@ -5907,6 +5907,32 @@ places, so its real differences lie outside the report: in the window procedure,
 computer's year, month, day, hour, minute and second. `TITLE@0xa21` has the one site, and the title draws the hour and the minute,
 so two pictures of the title differ by the clock. The port reads its own clock (`VmOptions.LocalTime`).
 
+### Text in 3.35E
+
+The catalog says `ANTIFONTVERSION` 3 and `CONTROLDISIBLECURSOR` 1, and the text is 3.32I's in every rule. The game has no view of
+the messages before in the page itself (op `0x84`). Its bar on the page's lower edge has Auto, 既読 Skip, Skip, save, load, the
+settings, the status and `HISTORY`, a page of four rows, each a text layout of its own (2 to 6) that writes into surface 78.
+
+**Op `0x1d1`** (`0x416820`, its worker `text_history_render_group_copied@0x439c80`; 3.37C's `0x43a2b0`) draws a recorded group into
+a layout. No SYS3 game before this one calls it. It walks the records as op `0x82` does (`text_redraw_retained_group@0x439680`),
+with these differences:
+
+- A record is drawn at the pen, which starts at the layout's cursor, not at the rectangle it was recorded with. A record that
+  starts a line (flag 8) puts the pen at the layout's reset x and one line lower. The pen after a record is half a cell further
+  for each byte of it. The cursor itself does not move, and nothing is recorded.
+- The whole group has the current style. Flag 2 gives it the two colours of the op.
+- Each record is one string: in the third text version the background comes back under all of it before its first glyph, so a
+  glyph's effect stays on its neighbour's cell. A page's own text goes glyph by glyph and loses that column.
+- The record's rectangle is then copied from the layout's surface to the layout's target, unless flag 4 is set. A ruby run
+  is drawn over the record before it, and copied, character by character.
+
+The port drew no such group until 2026-12-28 (`TextManager.RenderHistoryGroupInPlace`): it asked for the objects a later build
+shows a history with.
+
+**Checked** on screen (2026-12-28). With `tools/drive/scenarios/kozukuri-opening.steps` and `kozukuri-history.steps` the pages of
+`SC0000` and four screens of the history are native's to the pixel in the port, but for the wait indicator and the portraits,
+which move by the clock.
+
 ### Sound in 3.35E
 
 `KEEPMUSICVOLUME` is 1, for the first time in a catalog. A voice takes the music down to

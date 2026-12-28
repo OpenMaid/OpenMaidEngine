@@ -647,7 +647,7 @@ public sealed class GameProfileSelectionTests
     }
 
     /// <summary>みんな大好き子づくりばんちょう, the eighth SYS3 game and the second of the Anastasia brand
-    /// (docs/adding-a-game.md): it is recognized (P1) and its saves are not written yet. Its build is 3.37C's child.</summary>
+    /// (docs/adding-a-game.md): it plays to its first scene (P2) and its saves are not written yet. Its build is 3.37C's child.</summary>
     [Fact]
     public void MinnaDaisukiKozukuriBanchouIsAddedBesideIkusaMegami2()
     {
@@ -657,7 +657,7 @@ public sealed class GameProfileSelectionTests
                      (kozukuri.SysGenerationId, kozukuri.EngineBuildId, kozukuri.EngineAbiId, kozukuri.NaturalBootScript));
         Assert.Equal(["SYS3335"], kozukuri.ScriptRevisions);
         Assert.True(kozukuri.Matches(new GameCatalogIdentity("S3IC335", "みんな大好き子づくりばんちょう")));
-        Assert.Equal(("P1", "none"), (kozukuri.Support.PlayId, kozukuri.Support.ModdingId));
+        Assert.Equal(("P2", "none"), (kozukuri.Support.PlayId, kozukuri.Support.ModdingId));
         Assert.False(kozukuri.Support.IsPlayable);
         Assert.False(kozukuri.PersistenceWritesEnabled);
         Assert.True(kozukuri.Persistence.CatalogStatesSaveVersion);

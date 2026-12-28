@@ -114,7 +114,8 @@ public sealed partial class TextManager
     public void RenderHistoryGroup(GfxState gfx, int layoutSlot, int firstRecordIndex, int flags,
                                    long overrideTextColor, long overrideEffectColor)
     {
-        if ((flags & 4) != 0 || !History.TryBuildHistoryRenderBatch(
+        // Flag 4 keeps the group from the screen: no objects, or, where the glyphs are copied, no copies.
+        if (((flags & 4) != 0 && !_copiesGlyphCells) || !History.TryBuildHistoryRenderBatch(
                 layoutSlot, firstRecordIndex, flags, overrideTextColor, overrideEffectColor, Style,
                 out AdvTextHistoryRenderBatch batch))
             return;

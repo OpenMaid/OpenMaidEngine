@@ -84,6 +84,39 @@ public sealed partial class TextManager
         });
     }
 
+    /// <summary>Op 0x1d1 (3.35E's 0x439c80): the group's records drawn from the layout's cursor over what the layout's
+    /// surface holds, the background back under each record at once in the third text version, and, unless flag 4 is set,
+    /// each record's rectangle copied to where the layout's text goes, a ruby run's character by character. It moves no
+    /// cursor and keeps no record of its own.</summary>
+    private void RenderHistoryGroupInPlace(GfxState gfx, AdvTextLayoutPresentationBinding binding,
+                                           AdvTextHistoryRenderBatch batch, AdvLiveTextRun run)
+    {
+        var rubyGlyphs = new List<(int First, int Count)>();
+        PrepareRetainedTextRun(
+            gfx, binding, run, out RetainedAdvTextLayoutPresentation presentation, out AdvRetainedTextRunResult result,
+            batch.Presented == null ? batch.RecordedLineBreaks : null, batch.Presented == null ? batch.Ruby : null,
+            history: true, historyRubyGlyphs: rubyGlyphs,
+            historyRuns: batch.Presented != null ? null
+                : batch.Records.Where(record => record.GlyphCount > 0)
+                       .ToDictionary(record => record.FirstGlyph, record => record.GlyphCount));
+        if ((batch.Flags & 4) == 0)
+            foreach (AdvTextRecordObject record in HistoryObjects(batch, binding, presentation, result, rubyGlyphs,
+                                                                  static _ => null))
+            {
+                if (record.GlyphCount == 0) continue;   // a line break's rectangle is empty
+                int first = result.FirstGlyphIndex + record.FirstGlyph;
+                AdvRetainedGlyphRecord left = presentation.Glyphs[first].Record;
+                AdvRetainedGlyphRecord right = presentation.Glyphs[first + record.GlyphCount - 1].Record;
+                CopyCell(batch.LayoutSlot, binding.SourceSurfaceSlot, left.Left, left.Top, right.Right - left.Left,
+                         right.Bottom - left.Top, batch.Layout.OriginX, batch.Layout.OriginY);
+            }
+        _timeline?.Event("history-render", new()
+        {
+            ["layout"] = batch.LayoutSlot, ["record"] = batch.FirstRecordIndex, ["flags"] = batch.Flags,
+            ["glyphs"] = result.GlyphCount, ["presentation"] = "copied-cells",
+        });
+    }
+
     // ---- the wait indicator (0x43ac00) ----
 
     // Where the indicator stands, and its pictures; null for a layout op 0x73 gave none.

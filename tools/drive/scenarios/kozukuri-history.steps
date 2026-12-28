@@ -1,0 +1,42 @@
+# みんな大好き子づくりばんちょう's message history from the prologue's thirteenth page: the bar on the page's lower edge, the history it
+# opens, whose messages op 0x1d1 draws in rows of their own (docs/engine-re.md, "Text in 3.35E"), paged back and forward by
+# the buttons at its right, and the way back to the page; then a right click, which hides the window until a click.
+# It goes on from tools/drive/scenarios/kozukuri-opening.steps, in the same session.
+#   py -3.11 -X utf8 tools/drive.py --game kozukuri native|port run tools/drive/scenarios/kozukuri-history.steps
+
+wait-state top=SC0000@0xc046 timeout=10    # page 13
+move 300 592                               # the bar comes up under the pointer
+wait 1.2
+move adv.history
+wait 1
+shot kozukuri-history-bar
+click adv.history
+wait-state script=HISTORY timeout=10
+wait 1.5
+move 20 20
+wait 0.7
+shot kozukuri-history-newest
+move 786 280                               # one message back
+wait 0.7
+click 786 280
+wait 0.7
+shot kozukuri-history-back1
+click 786 180                              # the oldest
+wait 1
+shot kozukuri-history-oldest
+click 786 320                              # one forward
+wait 0.7
+shot kozukuri-history-forward1
+click 786 572                              # back to the page
+wait 1.5
+wait-state top=SC0000@0xc046 timeout=10
+shot kozukuri-history-left
+rclick 400 300
+wait 1.2
+shot kozukuri-history-window-hidden
+click adv.next
+wait 1.2
+wait-state top=SC0000@0xc046 timeout=10
+shot kozukuri-history-window-back
+advance 1
+state
