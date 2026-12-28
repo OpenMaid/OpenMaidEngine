@@ -23,6 +23,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Himegari Dungeon Meister | `himegari` | `SYS4422` | P3 (complete) | M3 (base mod) | [the guide](himegari.md) |
 | Kamidori Alchemy Meister | `kamidori` | `SYS4433` | P3 (complete) | M3 (base mod) | [the guide](kamidori.md) |
 | Madou Koukaku | `koukaku` | `SYS4443` | P3 (complete) | M3 (base mod) | [the guide](koukaku.md) |
+| Minna Daisuki Kozukuri Banchou | `kozukuri` | `SYS3335` | P1 (recognized) | none | [the guide](kozukuri.md) |
 | Kuutei Senki | `kuutei` | `SYS3321` | P3 (complete) | M3 (base mod) | [the guide](kuutei.md) |
 | Amayui Labyrinth Meister | `labyrinth` | `SYS4485` | P3 (complete) | M3 (base mod) | [the guide](labyrinth.md) |
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
@@ -195,6 +196,26 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Named patch points | `koukaku.boot.data_layered`, `koukaku.boot.data_ready`, `koukaku.battlefield.after_map_loaders_field`, `koukaku.battlefield.after_map_loaders_reign`, `koukaku.battlefield.after_map_loaders_palace`, `koukaku.battlefield.after_map_loaders_checkreg`, `koukaku.battlefield.after_map_loaders_occupy`, `koukaku.battlefield.after_map_loaders_delcn`, `koukaku.turn.before_week_advance`, `koukaku.experience.before_add` ([reference](../../patch-point-reference-koukaku.md)) |
 | Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Madou Koukaku's guide](koukaku.md) |
+
+## Minna Daisuki Kozukuri Banchou
+
+| Fact | Value |
+|---|---|
+| Game id | `kozukuri` (`--game kozukuri`) |
+| Title | Minna Daisuki Kozukuri Banchou (みんな大好き子づくりばんちょう) |
+| Support | play P1 (recognized); modding none |
+| Engine build | AGE `3.35E` |
+| Engine ABI | `SYS3335` |
+| Catalog revision | `S3IC335` |
+| Boot script | `SYSTEM3.BIN` |
+| Install | anywhere: a profile made in the launcher names it; from source, `games/kozukuri/` beside the repository by default |
+| Port saves | disabled (read-only game) |
+| OMS modules | `kozukuri.scripts` (generated; no `kozukuri.globals`, the game has no registry yet) |
+| Speakers | no dialogue prelude yet |
+| Tables | none yet |
+| Named patch points | none yet (fragments use offsets) |
+| Publisher's page | none |
+| Guide | [Minna Daisuki Kozukuri Banchou's guide](kozukuri.md) |
 
 ## Kuutei Senki
 

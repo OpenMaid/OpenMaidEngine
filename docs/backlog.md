@@ -982,6 +982,12 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **The install is at the game's update 1.01.** Its five loose files (`ALLMAP.BIN`, `MP023H.AGF`, `SAVE.BIN`,
     `SC0000.BIN`, `SC0070.BIN`, dated 4 June 2007) are byte for byte the files of `KOZUKURI_101M.EXE` beside them (listed
     and unpacked with 7-Zip, not run).
+  - **Step 3 is done (2026-12-28), P1:** the profile `kozukuri.json`, the engine build `3.35E` (`3.37C`'s child, rules
+    waiting for step 4) and the ABI layer `SYS3335`. `catalog-scan` agrees with the intake (474 scripts, 1,649,635
+    instructions, 203 distinct opcodes, 1 without a handler: `0xda` at `TITLE.BIN@0xa21` with 6 `l-int` operands).
+    `operand_access.py --check-corpus` finds no literal-in-store and no operand without native access except op `0x1a7`'s
+    compiler comment. `extract_phase2.py` (361/361 base scripts decode-clean) and `compiler_census.py` (0 unknown jump or
+    block shapes) pass. `validate.py --level workspace --game kozukuri` passes.
 - **Onboard 魔法が世界を救います！ (mahosuku, AGE 3.32A, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "go ahead and
   bring mahosuku up to the same level" (the other SYS3 games' P3 and M3). The seventh SYS3 game and the first of the Anastasia brand.
   The work is on `feature/sys3` (merged there 2026-12-28) and stays off `develop` until the user says so. It stands at **P3** and

@@ -1238,16 +1238,18 @@ The most widely shared Himegari bodies form the ADV include present in about 300
 
 ## SYS3 catalogs and scripts — OBSERVED (2026-12-25)
 
-Read from seven installs: めいどいんばに～ (`games/maidinbunny`, catalog `S3IC087 `, scripts `SYS3087 `, AGE 0.87D of 2000),
+Read from eight installs: めいどいんばに～ (`games/maidinbunny`, catalog `S3IC087 `, scripts `SYS3087 `, AGE 0.87D of 2000),
 戦女神2 (`games/bg2`, `S3IC288 `, `SYS3288 `, AGE 3.37C), 幻燐の姫将軍2 (`games/pg2`, `S3IC309 `, `SYS3309 `, AGE 3.09H; read
 2026-12-26), 空帝戦騎 (`games/kuutei`, `S3IC321 `, `SYS3321 `, AGE 3.21F; read 2026-12-27), 冥色の隷姫 (`games/reiki`,
 `S3IC324 `, `SYS3324 `, AGE 3.30D; read 2026-12-27), 峰深き瀬にたゆたう唄 (`games/tayuuta`, the same revisions, AGE 3.32I; read
-2026-12-27) and 魔法が世界を救います！ (`games/mahosuku`, the same revisions again, AGE 3.32A; read 2026-12-27). What native does with
-them is in `engine-re.md`, "ARCGameEngine 0.87D", "AGE 3.37C", "AGE 3.09H", "AGE 3.21F", "AGE 3.30D", "AGE 3.32I" and "AGE 3.32A".
+2026-12-27), 魔法が世界を救います！ (`games/mahosuku`, the same revisions again, AGE 3.32A; read 2026-12-27) and
+みんな大好き子づくりばんちょう (`games/kozukuri`, `S3IC335 `, `SYS3335 `, AGE 3.35E; read 2026-12-28). What native does with
+them is in `engine-re.md`, "ARCGameEngine 0.87D", "AGE 3.37C", "AGE 3.09H", "AGE 3.21F", "AGE 3.30D", "AGE 3.32I", "AGE 3.32A"
+and "AGE 3.35E".
 
 **The catalog**, `SYS3INI.BIN`, has `SYS4INI.BIN`'s layout: the title at `+0x8`, the bank dimensions at `+0xf0`, the sizes
 at `+0x12c` to `+0x134`, the LZSS stream at `+0x138`, 80-byte records, and the settings trailer.
-`tools/parse_sys4ini.py` reads all seven unchanged. In めいどいんばに～'s:
+`tools/parse_sys4ini.py` reads all eight unchanged. In めいどいんばに～'s:
 
 - the six saved-prefix counts are 0, since its saves hold whole banks; the full counts are 7557, 1, 1, 25, 1, 1. bg2, pg2, kuutei and
   reiki have both sets, as SYS4 does;
@@ -1268,6 +1270,7 @@ record `@` at offset `0xffffffff`. Every installed list of either generation has
 
 **An append catalog** has SYS4's layout too, with `S3AC` for `S4AC`. 幻燐の姫将軍2 ships one: `APPEND.AAI` (`S3AC309 `, the same
 title) with `APPEND.ALF`, selector 1, 677 records. 冥色の隷姫's Ver 2.0 brings one on its disc, `S3AC324 `, selector 1, 1,181 records.
+みんな大好き子づくりばんちょう ships three: `APPEND01.AAI` to `APPEND03.AAI` (`S3AC335 `, selectors 1 to 3; 437, 440 and 409 records).
 How 3.37C, 3.09H, 3.21F and 3.30D mount it is in `engine-re.md`; 0.87D has no code for one.
 
 **The script header** has the length field that SYS4's F6 is (`+0x20`), and it differs between the games:
@@ -1275,7 +1278,7 @@ How 3.37C, 3.09H, 3.21F and 3.30D mount it is in `engine-re.md`; 0.87D has no co
 | Field at `+0x20` | Header | Tables | Seen in |
 |---|---|---|---|
 | `0x14` | 52 bytes (`0x34`) | T1 and T2 | `SYS3087` |
-| `0x1c` | 60 bytes (`0x3c`) | T1, T2 and T3 | `SYS3288`, `SYS3290` (bg2's loose scripts), `SYS3309`, `SYS3321`, `SYS3324`, every SYS4 script |
+| `0x1c` | 60 bytes (`0x3c`) | T1, T2 and T3 | `SYS3288`, `SYS3290` (bg2's loose scripts), `SYS3309`, `SYS3321`, `SYS3324`, `SYS3335`, every SYS4 script |
 
 T1 and T2 mean what they do in SYS4. A two-table script lists no local-call sites (op `0x8f`). The instruction encoding, the inline strings and the inline arrays are SYS4's, and so
 are the local counts at `+0x8`, except that `SYS3087`'s are the highest index used plus 3 (2 for a bank that is not used)

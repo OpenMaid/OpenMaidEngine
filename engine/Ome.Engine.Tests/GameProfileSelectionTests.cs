@@ -84,6 +84,7 @@ public sealed class GameProfileSelectionTests
         Assert.Empty(TestEngine.Of("reiki").Limits);
         Assert.Empty(TestEngine.Of("tayuuta").Limits);
         Assert.Empty(TestEngine.Of("mahosuku").Limits);
+        Assert.Empty(TestEngine.Of("kozukuri").Limits);
     }
 
     /// <summary>15 of めいどいんばに～'s scripts run a cell's lower 16 bits, so a script past 65,535 would open another
@@ -643,6 +644,36 @@ public sealed class GameProfileSelectionTests
     {
         InstalledCatalogAutoSelectsExpectedProfile("mahosuku");
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("mahosuku");
+    }
+
+    /// <summary>みんな大好き子づくりばんちょう, the eighth SYS3 game and the second of the Anastasia brand
+    /// (docs/adding-a-game.md): it is recognized (P1) and its saves are not written yet. Its build is 3.37C's child.</summary>
+    [Fact]
+    public void MinnaDaisukiKozukuriBanchouIsAddedBesideIkusaMegami2()
+    {
+        GameProfileManifest kozukuri = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("kozukuri"));
+
+        Assert.Equal(("SYS3", "3.35E", "SYS3335", "SYSTEM3.BIN"),
+                     (kozukuri.SysGenerationId, kozukuri.EngineBuildId, kozukuri.EngineAbiId, kozukuri.NaturalBootScript));
+        Assert.Equal(["SYS3335"], kozukuri.ScriptRevisions);
+        Assert.True(kozukuri.Matches(new GameCatalogIdentity("S3IC335", "みんな大好き子づくりばんちょう")));
+        Assert.Equal(("P1", "none"), (kozukuri.Support.PlayId, kozukuri.Support.ModdingId));
+        Assert.False(kozukuri.Support.IsPlayable);
+        Assert.False(kozukuri.PersistenceWritesEnabled);
+        Assert.True(kozukuri.Persistence.CatalogStatesSaveVersion);
+        Assert.Equal(210, kozukuri.Persistence.ExpectedPackedSaveVersion);
+        Assert.Equal([9045, 1, 103, 1, 1, 1], kozukuri.Persistence.BankDimensions.ToArray());
+        Assert.Same(Ome.Engine.Vm.EngineBuilds.Age335E, Ome.Engine.Vm.EngineBuilds.ForProfile(kozukuri));
+    }
+
+    /// <summary>みんな大好き子づくりばんちょう's workspace gate, as the other games'.</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "kozukuri")]
+    public void InstalledMinnaDaisukiKozukuriBanchouSelectsItsProfileWithItsBankDimensions()
+    {
+        InstalledCatalogAutoSelectsExpectedProfile("kozukuri");
+        InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("kozukuri");
     }
 
     [Fact]

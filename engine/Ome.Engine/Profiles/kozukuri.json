@@ -1,0 +1,33 @@
+{
+  "id": "kozukuri",
+  "displayTitle": "Minna Daisuki Kozukuri Banchou",
+  "catalogIdentities": [
+    {
+      "catalogRevision": "S3IC335",
+      "title": "みんな大好き子づくりばんちょう"
+    }
+  ],
+  "scriptRevisions": ["SYS3335"],
+  "sysGenerationId": "SYS3",
+  "engineBuild": "3.35E",
+  "engineAbiId": "SYS3335",
+  "naturalBootScript": "SYSTEM3.BIN",
+  "support": { "play": "P1", "modding": "none" },
+  "metadataReferences": {},
+  "persistence": {
+    "storageNamespace": "kozukuri",
+    "writesEnabled": false,
+    "readOnlyReason": "the port does not write AGE 3.35E's saves yet",
+    "magic": "S3SD",
+    "gameId": "みんな大好き子づくりばんちょう",
+    "expectedPackedSaveVersion": 210,
+    "bankDimensions": {
+      "integerGlobals": 9045,
+      "floatGlobals": 1,
+      "stringGlobals": 103,
+      "pointerGlobals": 1,
+      "floatPointers": 1,
+      "stringPointers": 1
+    }
+  }
+}

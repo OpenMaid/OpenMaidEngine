@@ -154,8 +154,8 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                         (`MAHOSUKU_101.exe`, `MAHOSUKU_101M.EXE`) and `SYS3REG.INI`. Its
 │   │                                         `AGE.EXE` is packed.
 │   ├── kozukuri/                             みんな大好き子づくりばんちょう (AGE 3.35E, catalog `S3IC335`), the eighth SYS3 game and
-│   │                                         the second of the Anastasia brand, being added (backlog "Onboard
-│   │                                         みんな大好き子づくりばんちょう"). Four loose .BIN scripts (`ALLMAP.BIN`, `SAVE.BIN`,
+│   │                                         the second of the Anastasia brand, the `kozukuri` profile's install
+│   │                                         (backlog "Onboard みんな大好き子づくりばんちょう"). Four loose .BIN scripts (`ALLMAP.BIN`, `SAVE.BIN`,
 │   │                                         `SC0000.BIN`, `SC0070.BIN`), one loose picture (`MP023H.AGF`), `SYS3INI.BIN`
 │   │                                         and the engine's own `SYS3AB.BIN` sit in its root, beside `DATA1.ALF` to
 │   │                                         `DATA5.ALF`, three official appends (`APPEND01` to `APPEND03`, `.AAI` and

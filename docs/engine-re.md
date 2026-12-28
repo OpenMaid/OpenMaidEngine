@@ -204,7 +204,7 @@ revision changes; a sweep then checks the rows that matter. Twenty-one builds ha
 | `reiki` | 冥色の隷姫 (SYS3) | 3.30D | `0x40d7d0` | `ctx+0x624b8` | 288 | `0x4624e0` |
 | `tayuuta` | 峰深き瀬にたゆたう唄 (SYS3) | 3.32I | `0x40da90` | `ctx+0x624c4` | 290 | `0x4633d0` |
 | `mahosuku` | 魔法が世界を救います！ (SYS3) | 3.32A | `0x40d8a0` | `ctx+0x624c0` | 290 | `0x4630e0` |
-| `kozukuri` | みんな大好き子づくりばんちょう (SYS3), being added | 3.35E | `0x40e6d0` | `ctx+0x62690` | 300 | `0x466a10` |
+| `kozukuri` | みんな大好き子づくりばんちょう (SYS3) | 3.35E | `0x40e6d0` | `ctx+0x62690` | 300 | `0x466a10` |
 
 0.87D (`maidinbunny`, SYS3) is pinned too, with a table of another shape; it has no near build to be compared with
 ("ARCGameEngine 0.87D"). bg2's is in "AGE 3.37C", pg2's in "AGE 3.09H", kuutei's in "AGE 3.21F", reiki's in

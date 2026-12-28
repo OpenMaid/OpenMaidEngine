@@ -758,11 +758,25 @@ public static class EngineBuilds
         },
     };
 
+    /// <summary>AGE 3.35E, みんな大好き子づくりばんちょう's (its version resource; docs/engine-re.md, "AGE 3.35E"), a SYS3 build
+    /// directly beside 3.37C (280 of 300 shared opcodes and 60 of 63 helpers are the same code). Its own rules wait for
+    /// step 4's triage.</summary>
+    public static EngineBuild Age335E { get; } = Age337C with
+    {
+        Id = "3.35E",
+        AbiId = "SYS3335",
+        Rules = Age337C.Rules with
+        {
+            // The stamp follows the version.
+            Saves = SaveRules.PictureScene("335E"),
+        },
+    };
+
     /// <summary>Every build, parents first.</summary>
     public static IReadOnlyList<EngineBuild> All { get; } =
         [Age424J, Age415D, Age424N, Age433G, Age438D, Age443B, Age445D, Age446E, Age448I, Age460B, Age472, Age482J,
          Age485Q, Age087D, Age337C, Age309H,
-         Age321F, Age330D, Age332I, Age332A];
+         Age321F, Age330D, Age332I, Age332A, Age335E];
 
     public static EngineBuild? Find(string id)
         => All.FirstOrDefault(build => string.Equals(build.Id, id, StringComparison.Ordinal));
