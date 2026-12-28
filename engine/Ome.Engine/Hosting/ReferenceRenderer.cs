@@ -135,7 +135,7 @@ public sealed class ReferenceRenderer
         DrawItems(screen.Target);
         if (screen.Patterned)
             LegacyScreenTransitionComposite.RevealTargetOverSource(
-                _pixels, _transitionSourcePixels, _width, _height, screen.Reveal);
+                _pixels, _transitionSourcePixels, _width, _height, screen.Reveal, screen.Bands);
         else if (screen.Alpha < 256)
             LegacyScreenTransitionComposite.BlendTargetOverSource(_pixels, _transitionSourcePixels, screen.Alpha);
     }

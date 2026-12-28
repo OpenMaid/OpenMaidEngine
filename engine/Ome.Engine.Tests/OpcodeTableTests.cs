@@ -59,7 +59,7 @@ public class OpcodeTableTests
         OpcodeTable sys4422 = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4422");
         OpcodeTable sys4433 = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4433");
 
-        Assert.Equal(248, sys4422.Count);
+        Assert.Equal(269, sys4422.Count);   // Himegari's 248 and the 21 only 蒼海のヴァルキュリア uses
         Assert.Equal(269, sys4433.Count);
         Assert.False(sys4422.TryGetDefinition(0x1be, out _));
         Assert.True(sys4433.TryGetDefinition(0x1be, out _));

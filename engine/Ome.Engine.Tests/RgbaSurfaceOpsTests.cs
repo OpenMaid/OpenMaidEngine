@@ -1,3 +1,4 @@
+using System.Linq;
 using Ome.Engine.Sys4;
 using Ome.Engine.Model;
 using Xunit;
@@ -61,6 +62,28 @@ public class RgbaSurfaceOpsTests
         Assert.True(RgbaSurfaceOps.ScaleCopyRect(source, destination, 0, 0, 2, 2, 0, 0, 1, 1));
 
         Assert.Equal(new byte[] { 60, 90, 120, 150 }, destination.Pixels);
+    }
+
+    [Fact]
+    public void ScaleCopyRect_InterpolatesWhenGrowingAndHoldsTheLastColumn()
+    {
+        RgbaImage destination = Row(0, 0, 0, 0);
+
+        Assert.True(RgbaSurfaceOps.ScaleCopyRect(Row(0, 101), destination, 0, 0, 2, 1, 0, 0, 4, 1));
+
+        Assert.Equal(new byte[] { 0, 51, 101, 101 }, Values(destination));
+    }
+
+    [Fact]
+    public void ScaleCopyRect_GrowsOneAxisBeforeItShrinksTheOther()
+    {
+        // Two rows of 0 100 and 100 200: each grows to four columns, and the rows are averaged.
+        var source = new RgbaImage(2, 2, Row(0, 100).Pixels.Concat(Row(100, 200).Pixels).ToArray());
+        RgbaImage destination = Row(0, 0, 0, 0);
+
+        Assert.True(RgbaSurfaceOps.ScaleCopyRect(source, destination, 0, 0, 2, 2, 0, 0, 4, 1));
+
+        Assert.Equal(new byte[] { 50, 100, 150, 150 }, Values(destination));
     }
 
     [Fact]

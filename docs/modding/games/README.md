@@ -27,6 +27,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
 | Soukai no Oujo-tachi | `soukai` | `SYS4413` | P3 (complete) | M3 (base mod) | [the guide](soukai.md) |
+| Soukai no Valkyria | `soukaiv` | `SYS4422` | P1 (recognized) | none | none yet |
 | Tenmei no Conquista | `tenmei` | `SYS4482` | P3 (complete) | M3 (base mod) | [the guide](tenmei.md) |
 | Ikusa Megami VERITA | `verita` | `SYS4424` | P3 (complete) | M3 (base mod) | [the guide](verita.md) |
 
@@ -269,6 +270,26 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Named patch points | `soukai.boot.data_layered`, `soukai.game.started`, `soukai.story.searched`, `soukai.scene.entered`, `soukai.scene.entered_on_patrol`, `soukai.patrol.begun`, `soukai.patrol.ended`, `soukai.battle.step_begun`, `soukai.battle.branch_chosen`, `soukai.battle.effects_applied`, `soukai.battle.command_given`, `soukai.choice.answered` ([reference](../../patch-point-reference-soukai.md)) |
 | Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Soukai no Oujo-tachi's guide](soukai.md) |
+
+## Soukai no Valkyria
+
+| Fact | Value |
+|---|---|
+| Game id | `soukaiv` (`--game soukaiv`) |
+| Title | Soukai no Valkyria (蒼海のヴァルキュリア) |
+| Support | play P1 (recognized); modding none |
+| Engine build | AGE `4.24J` |
+| Engine ABI | `SYS4422` |
+| Catalog revision | `S4IC424` |
+| Boot script | `SYSTEM4.BIN` |
+| Install | anywhere: a profile made in the launcher names it; from source, `games/soukaiv/` beside the repository by default |
+| Port saves | disabled (read-only game) |
+| OMS modules | `soukaiv.scripts` (generated; no `soukaiv.globals`, the game has no registry yet) |
+| Speakers | no dialogue prelude yet |
+| Tables | none yet |
+| Named patch points | none yet (fragments use offsets) |
+| Publisher's page | none |
+| Guide | none yet |
 
 ## Tenmei no Conquista
 

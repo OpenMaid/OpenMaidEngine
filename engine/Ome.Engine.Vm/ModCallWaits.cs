@@ -19,8 +19,8 @@ internal sealed class ModCallWaits(IInputAndWaits inner, VirtualMachine vm) : II
         nameof(ShowDiagnosticMessage), nameof(ShowScriptError), nameof(EditFullwidthString), nameof(ConfirmSaveNeeds),
         nameof(Sleep), nameof(WaitForTimedCallbackDeadline), nameof(PlayModalMovieToSurface),
         nameof(WaitForForegroundTransition), nameof(FadeSurfaceWithBlack), nameof(FadeSurfaceToWhite),
-        nameof(CrossfadeSurfaces), nameof(RevealSurfaceWithPattern), nameof(RevealSurfaceInTiles), nameof(MosaicSurfaces),
-        nameof(WaitForTextReveal),
+        nameof(CrossfadeSurfaces), nameof(RevealSurfaceWithPattern), nameof(RevealSurfaceInTiles), nameof(ShakeSurface),
+        nameof(MosaicSurfaces), nameof(WaitForTextReveal),
         nameof(WaitForInput), nameof(WaitForAdvInputPoll), nameof(WaitForServiceTrigger),
     ];
 
@@ -133,6 +133,12 @@ internal sealed class ModCallWaits(IInputAndWaits inner, VirtualMachine vm) : II
     {
         Refuse(nameof(RevealSurfaceWithPattern));
         inner.RevealSurfaceWithPattern(gfx, request, forceEndpoint);
+    }
+
+    public void ShakeSurface(GfxState gfx, SurfaceShakeRequest request, bool forceEndpoint = false)
+    {
+        Refuse(nameof(ShakeSurface));
+        inner.ShakeSurface(gfx, request, forceEndpoint);
     }
 
     public void RevealSurfaceInTiles(GfxState gfx, SurfaceTileTransitionRequest request, bool forceEndpoint = false)

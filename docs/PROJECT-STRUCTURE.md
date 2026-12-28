@@ -16,8 +16,8 @@ then name those folders. Himegari's legacy extracted archive tree is `extracted/
 `extracted-kamidori/`, Arterial's `extracted-arterial/`, Verita's `extracted-verita/`, 戦女神ZERO's
 `extracted-bg0/`, 魔導巧殻's `extracted-koukaku/`, 天秤のLa DEA。's `extracted-ladea/`, 神のラプソディ's
 `extracted-rhapsody/`, 珊海王の円環's `extracted-sankai/`, 天結いキャッスルマイスター's `extracted-amayui/`, 封緘のグラセスタ's
-`extracted-fuukan/`, 天冥のコンキスタ's `extracted-tenmei/`, 天結いラビリンスマイスター's `extracted-labyrinth/` and
-蒼海の皇女たち's `extracted-soukai/` (needed by
+`extracted-fuukan/`, 天冥のコンキスタ's `extracted-tenmei/`, 天結いラビリンスマイスター's `extracted-labyrinth/`,
+蒼海の皇女たち's `extracted-soukai/` and 蒼海のヴァルキュリア's `extracted-soukaiv/` (needed by
 the Python data-table tooling; production catalog
 scans read archives directly).
 Additional extracted roots may be selected explicitly.
@@ -55,10 +55,14 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                         .BIN files and four .AGF files sit loose in its root, beside
 │   │                                         `DATA1.ALF` to `DATA6.ALF` and the append (`APPEND.AAI`, `.ALF`).
 │   ├── soukai/                               蒼海の皇女たち (AGE 4.14A, catalog `S4IC413`; Anastasia), the `soukai`
-│   │                                         profile's install, being added (docs/adding-a-game.md; backlog
-│   │                                         "Onboard 蒼海の皇女たち"). `DATA1.ALF` to `DATA5.ALF`, no append, one loose
+│   │                                         profile's install (P3 and M3; backlog "Onboard
+│   │                                         蒼海の皇女たち"). `DATA1.ALF` to `DATA5.ALF`, no append, one loose
 │   │                                         script (`CALLBACK_LOAD.BIN`), and a disc image and an update's installer
 │   │                                         that no tool reads.
+│   ├── soukaiv/                              蒼海のヴァルキュリア (AGE 4.24J, catalog `S4IC424`; Anastasia), the
+│   │                                         `soukaiv` profile's install (backlog "Onboard 蒼海のヴァルキュリア").
+│   │                                         `DATA1.ALF` to `DATA5.ALF`, no append, and a disc image that no tool
+│   │                                         reads.
 │   ├── koukaku/                              魔導巧殻 (AGE 4.43B, catalog `S4IC443`), the `koukaku` profile's install
 │   │                                         (P3 and M3; backlog "Onboard 魔導巧殻"). 71 .BIN scripts (three `$1$`
 │   │                                         append records among them) and six .AGF files sit loose in its root,
@@ -129,6 +133,9 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │                                               append folders named APPENDnn
 │
 ├── extracted-soukai/                        ← DERIVED — 蒼海の皇女たち archives, regenerable the same way
+│   └── DATA1/ … DATA5/                         DATA1 = the base .BIN scripts
+│
+├── extracted-soukaiv/                       ← DERIVED — 蒼海のヴァルキュリア archives, regenerable the same way
 │   └── DATA1/ … DATA5/                         DATA1 = the base .BIN scripts
 │
 ├── extracted-koukaku/                       ← DERIVED — 魔導巧殻 archives, regenerable the same way

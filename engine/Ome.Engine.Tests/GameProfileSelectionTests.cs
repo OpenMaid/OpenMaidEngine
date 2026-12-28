@@ -190,6 +190,28 @@ public sealed class GameProfileSelectionTests
         Assert.Same(Ome.Engine.Vm.EngineBuilds.Age414A, build);
     }
 
+    /// <summary>蒼海のヴァルキュリア is at P1 (docs/adding-a-game.md): the engine names its install and reads all of it. It runs
+    /// Himegari's own engine build, though its catalog and its scripts carry 戦女神VERITA's revision, so the title and not
+    /// the revision tells the installs apart.</summary>
+    [Fact]
+    public void SoukaivIsBeingAddedOnHimegarisBuild()
+    {
+        GameProfileManifest soukaiv = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("soukaiv"));
+
+        Assert.Equal(("SYS4", "4.24J", "SYS4422", "SYSTEM4.BIN"),
+                     (soukaiv.SysFrontendId, soukaiv.EngineBuildId, soukaiv.EngineAbiId, soukaiv.NaturalBootScript));
+        Assert.Equal(["SYS4424"], soukaiv.ScriptRevisions);
+        Assert.True(soukaiv.Matches(new GameCatalogIdentity("S4IC424", "蒼海のヴァルキュリア")));
+        Assert.False(soukaiv.Matches(new GameCatalogIdentity("S4IC424", "戦女神VERITA")));
+        Assert.Equal(("P1", "none"), (soukaiv.Support.PlayId, soukaiv.Support.ModdingId));
+        // None of its native saves has been read: its saves stay off.
+        Assert.False(soukaiv.PersistenceWritesEnabled);
+        Assert.NotNull(soukaiv.Persistence.ReadOnlyReason);
+        Assert.Equal(310, soukaiv.Persistence.ExpectedPackedSaveVersion);
+        Assert.Equal([7318, 1, 221, 1, 1, 1], soukaiv.Persistence.BankDimensions.ToArray());
+        Assert.Same(Ome.Engine.Vm.EngineBuilds.Age424J, Ome.Engine.Vm.EngineBuilds.ForProfile(soukaiv));
+    }
+
     /// <summary>魔導巧殻 is at P3 and M1 (docs/adding-a-game.md): the engine names its install, reads all of it, has a
     /// handler for every opcode its scripts use, boots it by its own route to SC0000's first page, and saves as native
     /// does; its scripts rebuild from Open Maid Script, and its base mod carries their toolchain. Its build is declared
@@ -573,6 +595,7 @@ public sealed class GameProfileSelectionTests
     [InlineData("verita")]
     [InlineData("bg0")]
     [InlineData("soukai")]
+    [InlineData("soukaiv")]
     [InlineData("koukaku")]
     public void InstalledCatalogAutoSelectsExpectedProfile(string expectedProfile)
     {
@@ -596,6 +619,7 @@ public sealed class GameProfileSelectionTests
     [InlineData("verita")]
     [InlineData("bg0")]
     [InlineData("soukai")]
+    [InlineData("soukaiv")]
     [InlineData("koukaku")]
     public void InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions(string game)
     {
@@ -643,6 +667,16 @@ public sealed class GameProfileSelectionTests
     {
         InstalledCatalogAutoSelectsExpectedProfile("soukai");
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("soukai");
+    }
+
+    /// <summary>蒼海のヴァルキュリア's workspace gate, likewise.</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "soukaiv")]
+    public void InstalledSoukaivSelectsItsProfileWithItsBankDimensions()
+    {
+        InstalledCatalogAutoSelectsExpectedProfile("soukaiv");
+        InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("soukaiv");
     }
 
     /// <summary>魔導巧殻's workspace gate, likewise.</summary>

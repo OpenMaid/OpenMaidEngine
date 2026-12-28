@@ -220,6 +220,47 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
+    // 0x33 (native MonoToneTexture) (source)(destination)(x)(y)(w)(h): the rectangle in grey, at the same place in both
+    // surfaces (op_0x33_handler@0x41dc60, AGE 4.24J)
+    private StepResult OpGraySurfaceRect(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        if (SurfaceSlotRefused(ins, Read(a[1])) is { } refused) return refused;
+        if (SurfaceSlotRefused(ins, Read(a[0])) is { } refused2) return refused2;
+        int Arg(int index) => unchecked((int)Read(a[index]));
+        if (_graphics.GraySurfaceRect(new SurfaceGrayCopy(
+                Arg(0), Arg(1), Arg(2), Arg(3), unchecked(Arg(2) + Arg(4)), unchecked(Arg(3) + Arg(5)))) is { } trace)
+            _waits.ReportWarning($"{At(ins)}: skipped, as AGE skips it with the trace 「{trace}」");
+        return StepResult.Next;
+    }
+
+    // 0x37 (native BlurTexture) (source)(destination)(source x, y, w, h)(destination x, y, w, h)(radius): a blur along
+    // the rows (op_0x37_handler@0x41e0c0, AGE 4.24J)
+    private StepResult OpBlurPictureRect(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        if (SurfaceSlotRefused(ins, Read(a[0])) is { } refused) return refused;
+        if (SurfaceSlotRefused(ins, Read(a[1])) is { } refused2) return refused2;
+        int Arg(int index) => unchecked((int)Read(a[index]));
+        SurfaceBlurResult result = _graphics.BlurSurfaceRect(new SurfaceBlurCopy(
+            Arg(0), Arg(1),
+            Arg(2), Arg(3), unchecked(Arg(2) + Arg(4)), unchecked(Arg(3) + Arg(5)),
+            Arg(6), Arg(7), unchecked(Arg(6) + Arg(8)), unchecked(Arg(7) + Arg(9)), Arg(10)));
+        switch (result.Outcome)
+        {
+            case SurfaceBlurOutcome.Refused:
+                _waits.ReportWarning($"{At(ins)}: skipped, as AGE skips it with the trace 「{result.Detail}」");
+                break;
+            case SurfaceBlurOutcome.ReadsPastSource:
+                HaltReason ??= $"blur-reads-past-source: {At(ins)}: AGE reads {result.Detail}, past its rows";
+                return StepResult.Halt;
+            case SurfaceBlurOutcome.DividesByZero:
+                HaltReason ??= $"blur-radius-negative: {At(ins)}: AGE divides by zero for {result.Detail}";
+                return StepResult.Halt;
+        }
+        return StepResult.Next;
+    }
+
     // 0x20d: slot <1000 selects a surface; >=1000 restores backbuffer
     private StepResult OpSelectRenderTarget(Instruction ins, int pc)
     {

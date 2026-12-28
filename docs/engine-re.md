@@ -179,7 +179,7 @@ a screen-mode present during a save restore ("Comparing engine builds" below).
 `tools/revision_diff.py` compares the native code behind every opcode two engine dumps share (usage and report
 format: `docs/tools-reference.md`, "Opcode revision diff"). Its purpose is a high-level list of what a new game's
 engine changed, read before any playthrough, so a new game needs no full native-vs-port sweep to find its
-revision changes; a sweep then checks the rows that matter. Fifteen builds have dumps and pinned facts in
+revision changes; a sweep then checks the rows that matter. Sixteen installs, of fifteen builds, have dumps and pinned facts in
 `tools/operand_access.py` `ENGINES`:
 
 | Engine id | Game | AGE.EXE | ctx constructor | Opcode table | Handlers | C runtime starts |
@@ -191,6 +191,7 @@ revision changes; a sweep then checks the rows that matter. Fifteen builds have 
 | `verita` | 戦女神VERITA, being added | 4.24N | `0x414180` | `ctx+0x9b2b8` | 420 | `0x550cce` |
 | `bg0` | 戦女神ZERO, being added | 4.15D | `0x412070` | `ctx+0x99758` | 402 | `0x52b0ee` |
 | `soukai` | 蒼海の皇女たち | 4.14A | `0x4121b0` | `ctx+0xa7214` | 399 | `0x5471be` |
+| `soukaiv` | 蒼海のヴァルキュリア | 4.24J, Himegari's code | `0x413860` | `ctx+0x9b24c` | 420 | `0x54f3de` |
 | `koukaku` | 魔導巧殻 | 4.43B | `0x414f70` | `ctx+0xa4bd4` | 501 | `0x5f2338` |
 | `ladea` | 天秤のLa DEA。, being added | 4.45D | `0x415320` | `ctx+0xa4f1c` | 510 | `0x5f3058` |
 | `rhapsody` | 神のラプソディ, being added | 4.46E | `0x414b60` | `ctx+0xa4f24` | 512 | `0x5f2d18` |
@@ -388,6 +389,19 @@ Four opcodes its scripts use had no port handler, and have one since. Each was r
   `0x1c5` with its own ending, whose bytes count toward the limit; an empty ending leaves the text whole. A ruby record
   (flag 4) is left out unless flags bit 0 is set; then bit 1 puts `（` and `）` around each run of ruby, or
   else bit 2 `《` and `》`.
+
+**蒼海のヴァルキュリア (`soukaiv`).** `games/soukaiv/` was taken in on 2026-12-28. Its packed `AGE.EXE` (1,187,328 bytes,
+SHA-256 `bd037139741167896abca21564546123a15218698822cc3f01e8aa8233f931ee`) reads `FileVersion` `4.24J`, and unpacked it
+is Himegari's engine: the two dumps' code differs only at the packer's call sites. `revision_diff.py himegari soukaiv`
+finds 416 of the 420 opcodes `same`, 2 `minor` (`0x25b`, `0x2cf`) and 2 `differs` (`0x19e`, `0xaa`, with the helper
+`0x40b880`); all four, and the helper, reach the packed site at `0x409370`, and nothing else differs in them. So the
+triage is empty, the game runs `EngineBuilds.Age424J`, and its Ghidra image is Himegari's, `/v2/range_00400000.bin`. It is
+the first game to share a build with another. Its catalog is `S4IC424` and its scripts are `SYS4424`, where
+Himegari's are `SYS4422`; the ABI is the same.
+
+Five opcodes its scripts use had no port handler, and have one since: `0x2a` ("The shake"), `0x2f` and `0x30` ("The spirals
+and the slides"), `0x33` and `0x37` ("The grey copy and the blur"). It also led to native's enlargement and clip in op
+`0x32` ("Scaled surface rectangle copy").
 
 **Method.** Same-opcode handlers pair exactly. Aligning their instruction streams, and then their callees', votes
 on which functions, context fields and globals correspond. Each function becomes a multiset of behavior facts, and
@@ -1159,6 +1173,19 @@ Each target loads the other's save onto the same page, and the saves made there 
 | What | 4.14A | The port | Why |
 |---|---|---|---|
 | The width of a record in 履歴 | Text after a ruby word, and the ruby itself, start where the record before ends, and that end is `tmMaxCharWidth * bytes / 2`. With the ＭＳ 明朝 of the Windows 10 it was read on, `tmMaxCharWidth` is twice the font's size (39 at 20 pixels), so a line with ruby has gaps of a record's own width before and after the word (`HISTORY`, the line of `SC0100@0x4394`) | Each record ends where its text ends, as in 4.15D | The gap is no property of the game: it is the widest glyph of the font file that Windows has. A font whose widest character is as wide as its size gives native the port's even line |
+
+### 蒼海のヴァルキュリア on Himegari's engine (2026-12-28)
+
+The code is Himegari's (above), so there is nothing to triage. What the game added is the five opcodes and op `0x32`'s
+other routes, compared with native on the pages of `DEBUGADV2`.
+
+#### Where the port differs from 4.24J on purpose
+
+| What | 4.24J | The port | Why |
+|---|---|---|---|
+| Op `0x2f` with no wipe earlier in the session | It divides by a field only a wipe writes, and the game crashes (`INT_DIVIDE_BY_ZERO` at `0x440de4`) | The spiral plays | A crash is no behaviour a script can want. Where a wipe ran before, the two are the same |
+| The random draws of op `0x30`'s slides | The tick that starts a band draws it | All of them are drawn as the transition begins, as for op `0x2b` | The frames can then be computed from the period alone. The bands come in the same order; only another effect drawing from the generator meanwhile gets other numbers |
+| A slide's ticks when periods are missed | One tick, so a slow machine makes the slide longer | One tick for each period | The port's frames follow its clock; a slide keeps the length its script gives it |
 
 ### Arterial against 魔導巧殻, triaged (2026-11-26)
 
@@ -3846,8 +3873,7 @@ surface, the timer period, the tiles' side, the step and the style. A style outs
 (「関数：ComEfRB エラー：Typeは0から4の間にしてください」) and nothing happens. With fast-forward set at dispatch
 the handler calls `screen_transition_finalize(surface, 0)`. Otherwise it calls
 `screen_tile_transition_begin@0x445d70`, and when that returns 1 it sets run-state `0x80` and arms the sleep timer
-at the period. Ops `0x2f` and `0x30` share the begin, which takes styles up to 12; their handlers and styles 5 to 12
-were not read. Read in the shipped draw mode (`ctx+0xa30d0 == 1`).
+at the period. Ops `0x2f` and `0x30` share the begin, which takes styles up to 12 ("The spirals and the slides"). Read in the shipped draw mode (`ctx+0xa30d0 == 1`).
 
 **Begin** works on the transition region (`+0x2000` to `+0x200c`), which the port takes to be the screen, as it does
 for the pattern reveals. It makes four tests, each traced, and the op then starts nothing:
@@ -3904,6 +3930,43 @@ and keeps the periods native drops. Native cannot run three cases that begin let
 (`tile-transition-unrunnable`): a negative tile, whose lane counts native cannot allocate; a negative step, which
 never ends; and a tile larger than the side that holds the lanes, which the tick divides by. No frame of it has been
 compared with native's.
+
+#### The spirals and the slides
+
+Ops `0x2f` and `0x30` are the tile transition's other styles. They were read on 2026-12-28 in AGE 4.24J (Himegari's
+image, `/v2`), for 蒼海のヴァルキュリア: `op_0x2f_handler@0x41d8f0`, `op_0x30_handler@0x41d9d0`, and the shared
+`screen_tile_transition_begin@0x43ea90`, `_tick@0x440530` and `_finish@0x43fbf0`. Begin, its refusals, fast-forward and
+run-state `0x80` are op `0x2b`'s. Neither op flushes the input triggers.
+
+**Op `0x2f`** (`ComEfLp`: surface, period, tile, kind) takes kind 0 or 1; any other is traced (「関数：ComEfLp
+エラー：Typeは0から1の間にしてください」). It begins style 5 + kind with a step of 1. Each tick copies one tile, from the
+top-left corner inwards in a spiral: style 5 starts to the right and goes clockwise, style 6 starts downwards and goes
+the other way. It turns at the grid's edge and before a tile already copied. The tick that copies the last tile
+finishes. It draws nothing from the generator, and an effect skip finishes at once.
+
+Native divides by `+0x2020` in this tick, and only a wipe writes that field (ops `0x26` to `0x28`, through `0x43c554`
+and `0x43fec4`). Without a wipe earlier in the session the op raises `INT_DIVIDE_BY_ZERO` at `0x440de4`, seen on native
+at `DEBUGADV2@0xd63` on 2026-12-28. No story script runs the op, only that debug script.
+
+**Op `0x30`** (`ComEfRL`: surface, period, tile, step, kind) takes kinds 0 to 5; any other is traced (「関数：ComEfRL
+エラー：Typeは0から5の間にしてください」). It begins style 7 + kind, whose bands slide in from outside the screen:
+
+| styles | bands | they come |
+|---|---|---|
+| 7, 8 | the rows of tiles | from the left, from the right |
+| 9, 10 | the columns of tiles | from the top, from the bottom |
+| 11, 12 | the diagonals, W / tile + H / tile of them | down to the right, down to the left (`tile_slide_copy_diagonal@0x43f930`) |
+
+A tick with fewer than two bands sliding tries to start one: it draws `rand() % bands` until it finds one that has not
+started, at most as often as there are bands, and starts it only if the tries stayed below that number (style 10
+compares with the number of rows). It then copies each sliding band at its extent and adds twice the step to the
+extent. A band past its end is copied in place by the next tick. The tick that finds every band in place finishes. A
+tick moves the bands once however many periods were missed, and an effect skip finishes at once.
+
+The port plans both when the transition begins (`LegacyTileReveal`, `LegacySlideReveal`) and halts where native's tick
+never ends: a negative step, or a grid that leaves one band to draw from. Both renderers draw the sliding bands
+(`FrameRevealBand`). Every sampled frame of the six slides, native's and the port's, is what this geometry gives, pixel
+for pixel.
 
 ### The kept window position (2026-11-19)
 
@@ -10990,9 +11053,9 @@ only when that operand is negative, which is the black or white endpoint:
 
 The port follows these tables in `VirtualMachine.Presentation.cs`, and since 2026-11-25 its graphics native holds
 the surface as native does: a fade's begin creates it and its end releases it, a finish on black or white leaves it
-filled at the screen's size, and the mosaic leaves it blank (`Graphics.EngineSurfaces.cs`; "Engine-owned surfaces"). Ops `0x23`, `0x2a` and `0x2e` appear in no corpus and have no handler, so a run
+filled at the screen's size, and the mosaic leaves it blank (`Graphics.EngineSurfaces.cs`; "Engine-owned surfaces"). Ops `0x23` and `0x2e` appear in no corpus and have no handler, so a run
 stops at one with a compatibility failure (a probe run traces it and goes on); op `0x36` is handled ("The mosaic
-transition"). Test: `SurfaceRecordTableTests.LegacyTransitionsMarkScratch0x20OnlyWhereNativeFillsIt`.
+transition"), and so is `0x2a` ("The shake"). Test: `SurfaceRecordTableTests.LegacyTransitionsMarkScratch0x20OnlyWhereNativeFillsIt`.
 Live check: the port loaded slot 008, entered 木漏れ日の深緑地 (SC0500 and the SC2000 tutorial) and saved. The save
 records `0x20` with created 0, as native's slot 009 does; before the fix the port recorded 1.
 
@@ -11741,7 +11804,7 @@ Op `0x60` (`op_0x60_handler@0x426970`) writes `rand() % bound`. `_rand@0x550fe4`
 
 - the main tick, at entry (`0x4118af`) and, while its registration check runs, at each lapse of that timer
   (`0x4119d1`);
-- screen transitions (`FUN_00440530`), the save encoder and the catalog parse;
+- screen transitions (`screen_tile_transition_tick`), the save encoder and the catalog parse;
 - in AGE 4.38D, the leaf effect of op `0x328`: fourteen draws a leaf at its birth and two a leaf at each 1/60 s step
   (`superpowers/specs/2026-11-20-title-leaves-design.md` §2); the rain of op `0x327`: thirteen a drop at its birth and
   one when it lands; and the snow of op `0x326`: four a flake at its birth and three when it is placed again ("The 3D
@@ -12551,6 +12614,19 @@ reads cannot race VM-side mutations. The first complete player attack remains th
 BTL's two `0x1a2` shared-profile writes were initially deferred because they do not feed same-exchange
 combat state; the unified profile service now handles them through the ordinary opcode dispatch.
 
+### The shake -- opcode `0x2a` (2026-12-28)
+
+Op `0x2a` (`ComEfSk`, `op_0x2a_handler@0x41d170` in 4.24J: surface, period, count, kind) shakes a captured surface over
+black. A kind outside 0 to 2 is traced (「関数：ComEfSk エラー：Typeは0から2の間にしてください」) and does nothing;
+fast-forward calls `screen_transition_finalize(surface, 0)`. Otherwise it begins `screen_transition_begin`'s mode
+5 + kind, which creates scratch `0x20` filled black, sets run-state 8, arms the timer and flushes the input triggers.
+`screen_transition_tick@0x43a7a0` takes the periods passed off the counter (`+0x1fb8`, not below 0), draws `0x20` and
+then the surface moved by `table[counter % 26]` pixels:
+`0, 5, 10, 14, 17, 19, 20, 19, 17, 14, 10, 5, 0, 0, -5, -10, -14, -17, -19, -20, -19, -17, -14, -10, -5, 0`. Mode 5
+moves it down, 6 across, and 7 both, across by `table[counter % 13]`. It lasts count + 1 periods, and `0x20` stays. The
+port is `LegacySurfaceShake`; its steps and their times are native's. 蒼海のヴァルキュリア runs it once in its story
+(`SC0210@0xc3db`).
+
 ### Scaled surface rectangle copy -- opcode `0x32` (2026-08-19)
 
 Opcode `0x32` is the scaled sibling of `0x207`, with independent source and destination extents:
@@ -12563,9 +12639,8 @@ both axes shrink they use an area-weighted sampler; when both grow they use the 
 directions are handled in two passes through scratch surface `0x20`.
 
 Kamidori has only two calls: `ALLMAP@0x4e2` copies surface 2 to 193 and `SAVE@0xbb6` copies surface 2 to 195.
-Both are wholly in-bounds immediate-operand downscales from 1024x576 to 384x216. The portable host therefore
-implements the observed path with an area-weighted RGBA sampler and leaves equal-sized requests on the
-existing exact-copy route. This is a shared SYS4 graphics operation rather than a Kamidori compatibility
+Both are wholly in-bounds immediate-operand downscales from 1024x576 to 384x216. The port has all of the
+routes since 2026-12-28 (below). This is a shared SYS4 graphics operation rather than a Kamidori compatibility
 branch. Both revision handlers, workers, downsamplers, and enlargement helpers are renamed and commented in
 their Ghidra programs; both programs were saved.
 
@@ -12574,8 +12649,21 @@ blank surface at slot `0x20` as large as the larger extent on each axis (`gfx_su
 `@0x47b770`, 4.33G `@0x481fb0`), which destroys any surface there and writes the record's resource id -1 and created
 flag 1, enlarge the source into it, shrink it into the destination, and then release it
 (`retained_gfx_release_surface`): slot 32 is left with no surface. The port does the same
-(`Graphics.ScaleCopySurfaceRect`). It decides on the requested rectangles, where native decides on the clipped ones;
-the two differ only for a rectangle that crosses a surface's edge. Retail never takes the path.
+(`Graphics.ScaleCopySurfaceRect`). Of the shipped scripts only 蒼海のヴァルキュリア's `DEBUGADV2` takes the path
+(`@0x117f`).
+
+**The clip (2026-12-28).** `gfx_scale_copy_surface_rect@0x47c6c0` clips each axis by itself. It takes the ratio source
+extent / destination extent as a float before any edge moves, clips the destination to its surface and moves the
+source's edges with it, `trunc(cut x ratio)` texels each. Then it takes the inverse ratio of the extents left, clips the
+source and moves the destination's edges the same way. Only then does it choose between copy, shrink, enlargement and the
+two passes. `Graphics.ClipScaledAxis` does the same.
+
+**The enlargement's arithmetic (2026-12-28).** A pixel (`gfx_sample_bilinear@0x478370`, `bilinear_weight@0x4752c0`) lies at
+`index x sw / dw` on each axis, a float divide, split into a texel and a fraction. Its right, lower and diagonal
+neighbours stay at the last column and row. Each channel is
+`(c00 (1 - fx) + right fx)(1 - fy) + (below (1 - fx) + diagonal fx) fy`, every step rounded to a float, plus 0.5,
+truncated and clamped; a render target gives alpha 255. `RgbaSurfaceOps.Enlarge` does the same, and `DEBUGADV2`'s pages
+equal native's pixel for pixel: the shrink, the enlargement and the clipped two-pass copy.
 
 **The shrink's arithmetic (2026-11-25).** The area-weighted sampler is `gfx_downsample_surface_rect_area`: 4.24J
 `@0x4786b0`, 4.24N `@0x479a50`, 4.33G `@0x47efb0` and 4.38D `@0x48dc30`, the same code in all four. For a destination
@@ -12596,6 +12684,24 @@ Every step rounds to a float ("The x87 runs at single precision"). The port's `R
 same arithmetic in floats, in native's order. Native's thumbnail of Verita's page 4 (`SAVE@0xd43` shrinks render
 target 2 into 204 by 115) was read back from its `SAVE00.STH`. The same arithmetic on the port's GPU frame of that page
 gives it pixel for pixel, but for the wait icon, which animates.
+
+### The grey copy and the blur -- opcodes `0x33` and `0x37` (2026-12-28)
+
+Both copy a rectangle between two surfaces, as op `0x35` does, and were read in 4.24J. Only `DEBUGADV2` of
+蒼海のヴァルキュリア runs them.
+
+**Op `0x33`** (`op_0x33_handler@0x41dc60`, worker `gfx_mono_tone_texture@0x47a0c0`) sets the destination record's created
+flag, clips the rectangle to both surfaces and writes each pixel's grey: `G * 0.587 + R * 0.299 + B * 0.114`, summed in
+floats in that order and truncated. The alpha is the source's, or 255 from a render target. A missing surface is traced
+(「関数：MonoToneTexture エラー：処理対象のテクスチャが作成されていません． TEXTURE=%d」).
+
+**Op `0x37`** (`op_0x37_handler@0x41e0c0`, worker `gfx_blur_texture@0x47a9f0`, weights `blur_kernel_build@0x4766a0`)
+averages the *dot* pixels on each side with weight 1 and the pixel itself with weight 3, over 2 x dot + 3, in integers.
+Where the destination is no render target, a sample of alpha 0 counts as zero. It traces and copies nothing, in this
+order, for: no source, no destination, the same surface twice, a bad *dot*, source and destination coordinates outside
+their surfaces.
+
+On `DEBUGADV2`'s pages the port's grey copy and blur equal native's pixel for pixel.
 
 ### Op 0x35, the mosaic copy (2026-11-25)
 
@@ -13028,8 +13134,8 @@ run-state `0x400`. A strip button's new icon appears when the block closes, afte
       only present the back buffer again, so the driver's `PrintWindow` capture shows native's last rendered frame and
       cannot make it render. The other callers of `gfx_render_frame` are op `0x20c`, the tick (`0x411cdd`, and
       `0x412463` when a click under `set:EffectSkipOnClick` forces op `0x21c`'s park to end), the legacy screen
-      transitions (`screen_transition_tick`, `pattern_surface_transition_tick`, `FUN_00440530`) and a surface capture
-      (`FUN_0043fbf0`). A natural end of the park clears `0x400` at `0x4123f2` with no render of its own: its last
+      transitions (`screen_transition_tick`, `pattern_surface_transition_tick`, `screen_tile_transition_tick`) and a surface capture
+      (`screen_tile_transition_finish`). A natural end of the park clears `0x400` at `0x4123f2` with no render of its own: its last
       frame is the tick's last render under `0x400`.
     - **After a menu load.** Native Himegari, through the committed `himegari-save-load.steps`, with the same probe:
       with the menu open (`CHMENU@0x58c`, then `SAVE@0x47a`) the flag read 0; after the load it read 1, with run

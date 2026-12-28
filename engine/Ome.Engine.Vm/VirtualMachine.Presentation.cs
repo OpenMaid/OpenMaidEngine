@@ -208,17 +208,34 @@ public sealed partial class VirtualMachine
     // surface, tracing a slot past 999, and copies it unchecked. A native with no screen (Graphics.Headless) has no tile
     // to show, and finishes on the surface at once.
     private StepResult OpRevealSurfaceInTiles(Instruction ins, int pc)
+        => RevealSurfaceInTiles(ins, "ComEfRB", Read(ins.Args[4]), 4, 0, unchecked((int)Read(ins.Args[3])));
+
+    // 0x2f (native ComEfLp) (surface)(interval ms)(tile)(type): the same in a spiral of one tile a period, styles 5 and
+    // 6 (op_0x2f_handler@0x41d8f0, AGE 4.24J).
+    private StepResult OpRevealSurfaceInSpiral(Instruction ins, int pc)
+        => RevealSurfaceInTiles(ins, "ComEfLp", Read(ins.Args[3]), 1, 5, step: 1);
+
+    // 0x30 (native ComEfRL) (surface)(interval ms)(tile)(step)(type): the surface's rows, columns or diagonals of tiles
+    // slide in over the frame, styles 7 to 12 (op_0x30_handler@0x41d9d0, AGE 4.24J).
+    private StepResult OpRevealSurfaceInSlides(Instruction ins, int pc)
+        => RevealSurfaceInTiles(ins, "ComEfRL", Read(ins.Args[4]), 5, 7, unchecked((int)Read(ins.Args[3])));
+
+    // The three ops' handler: they differ in the trace's command name, the last type they take, the style their type 0
+    // is, and the step.
+    private StepResult RevealSurfaceInTiles(Instruction ins, string command, long type, int lastType, int firstStyle,
+                                            int step)
     {
         var a = ins.Args;
-        long style = Read(a[4]);
-        if (style is < 0 or > 4)
+        if (type < 0 || type > lastType)
         {
-            ReportSkipped(ins, "transition type", style, "0..4", "関数：ComEfRB エラー：Typeは0から4の間にしてください");
+            ReportSkipped(ins, "transition type", type, $"0..{lastType}",
+                          $"関数：{command} エラー：Typeは0から{lastType}の間にしてください");
             return StepResult.Next;
         }
+        int style = firstStyle + (int)type;
         long slot = Read(a[0]), interval = Read(a[1]);
-        int tile = unchecked((int)Read(a[2])), step = unchecked((int)Read(a[3]));
-        var request = new SurfaceTileTransitionRequest((int)slot, interval, tile, step, (int)style);
+        int tile = unchecked((int)Read(a[2]));
+        var request = new SurfaceTileTransitionRequest((int)slot, interval, tile, step, style);
         if (AdvFastForwardActive)
         {
             // screen_transition_finalize(surface, 0): a negative slot is the black endpoint.
@@ -228,7 +245,7 @@ public sealed partial class VirtualMachine
             return StepResult.Next;
         }
         Sys4LogicalCanvas screen = _graphics.Canvas;
-        if (LegacyTileReveal.BeginRefusal(screen.Width, screen.Height, tile, step, (int)style) is { } refusal)
+        if (LegacyTileReveal.BeginRefusal(screen.Width, screen.Height, tile, step, style) is { } refusal)
         {
             _waits.ReportWarning($"{At(ins)}: {refusal.Reason}; skipped, as AGE skips it with the trace "
                                  + $"「{refusal.Trace}」");
@@ -239,26 +256,50 @@ public sealed partial class VirtualMachine
                                  + $"{TextureSizeTrace(slot)}」 as it sizes the transition");
         if (TransitionSurfaceSlotRefused(ins, slot) is { } refused) return refused;
         bool noScreen = screen.Width <= 0 || screen.Height <= 0;
-        if (!noScreen && TileTransitionHalts(ins, screen, tile, step, (int)style) is { } halted) return halted;
+        if (!noScreen && TileTransitionHalts(ins, screen, tile, step, style) is { } halted) return halted;
         _waits.RevealSurfaceInTiles(Gfx, request, forceEndpoint: noScreen);
         return StepResult.Next;
     }
 
     // What begin lets through and native cannot run once it has copied the surface: a negative tile, whose lane counts
     // it cannot allocate; a negative step, whose tick copies no tile, so the transition never ends; and a side with no
-    // lane, which the tick divides by.
+    // lane, which the tick divides by. A slide's bands can also never come to an end (LegacySlideReveal.NeverEnds).
     private StepResult? TileTransitionHalts(Instruction ins, Sys4LogicalCanvas screen, int tile, int step, int style)
     {
         string? reason = tile < 0
             ? $"a tile of {tile}, whose grid AGE's begin cannot allocate"
+            : style >= 7 && LegacySlideReveal.BandCount(screen.Width, screen.Height, tile, style) > 0
+                ? LegacySlideReveal.NeverEnds(screen.Width, screen.Height, tile, step, style)
             : step < 0
                 ? $"a step of {step} tiles, where AGE's tick copies none and the transition never ends"
-                : LegacyTileReveal.Lanes(screen.Width, screen.Height, tile, style) == 0
-                    ? $"a tile of {tile} leaves no {(style is 2 or 3 ? "row" : "column")}, which AGE's tick divides by"
+                : (style >= 7 ? 0 : LegacyTileReveal.Lanes(screen.Width, screen.Height, tile, style)) == 0
+                    ? $"a tile of {tile} leaves no {(style is 2 or 3 or 7 or 8 ? "row" : "column")}, which AGE's tick divides by"
                     : null;
         if (reason == null) return null;
         HaltReason ??= $"tile-transition-unrunnable: {At(ins)}: {reason}";
         return StepResult.Halt;
+    }
+
+    // 0x2a (native ComEfSk) (surface)(interval ms)(count)(type): the surface shakes over black, up and down, left and
+    // right or both, a step of a fixed swing each timer period, and ends in its place (op_0x2a_handler@0x41d170,
+    // screen_transition_begin modes 5 to 7, AGE 4.24J). A type outside 0 to 2 is traced and skipped, and under
+    // fast-forward the handler finishes on the surface at once.
+    private StepResult OpShakeSurface(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        long slot = Read(a[0]), type = Read(a[3]);
+        if (type is < 0 or > 2)
+        {
+            ReportSkipped(ins, "transition type", type, "0..2", "関数：ComEfSk エラー：Typeは0から2の間にしてください");
+            return StepResult.Next;
+        }
+        if ((AdvFastForwardActive ? FinishedTransitionSurfaceRefused(ins, slot)
+                                  : TransitionSurfaceSlotRefused(ins, slot)) is { } refused) return refused;
+        if (AdvFastForwardActive) FinishOnColourIfNegative(slot);
+        FlushActionTriggersUnlessFastForward();   // input_flush_action_triggers as the shake starts
+        _waits.ShakeSurface(Gfx, new SurfaceShakeRequest((int)slot, Read(a[1]), unchecked((int)Read(a[2])), (int)type),
+                            AdvFastForwardActive);
+        return StepResult.Next;
     }
 
     // 0x36: the mosaic transition between two captured surfaces (screen_transition_begin mode 9)

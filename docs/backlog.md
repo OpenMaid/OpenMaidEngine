@@ -869,9 +869,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   programs can embed the engine without a rewrite in another language. The user wants to discuss forms of embedding in
   a thread of its own (2026-12-23), and holds a Rust rewrite until the main functionality is done. Done when that
   discussion has chosen a form, with a design, or dropped it.
-- **Four SYS4 games nobody here has looked at.** A downstream project says it runs 戦女神VERITA外伝 and 永焔の戦姫 (AGE
-  4.24N), 蒼海のヴァルキュリア (4.24J) and 蒼海の皇女たち (4.13C) on this engine; its word alone. 蒼海の皇女たち is taken in
-  since 2026-12-28, and its install is 4.14A ("Onboard 蒼海の皇女たち"). The other three would be builds the engine already
+- **Two SYS4 games nobody here has looked at.** A downstream project says it runs 戦女神VERITA外伝 and 永焔の戦姫 (AGE
+  4.24N), 蒼海のヴァルキュリア (4.24J) and 蒼海の皇女たち (4.13C) on this engine; its word alone. 蒼海の皇女たち and
+  蒼海のヴァルキュリア are taken in since 2026-12-28 (their own items); the first's install is 4.14A, the second's 4.24J as
+  told. The other two would be a build the engine already
   declares, and so cheap to try with `intake` (`adding-a-game.md`) once there is an install. That project also makes the asset catalog accept
   two files of one name, which `Sys4AssetCatalog` refuses with an exception as it loads. Done when each has been through
   `intake`, or the user decides against it.
@@ -920,9 +921,21 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     pairs (the window procedure, the main tick, import call sites) would reach them.
 
   Done when each is fixed or dropped with a reason, and `adding-a-game.md` describes no workaround.
+- **Onboard 蒼海のヴァルキュリア (soukaiv, AGE 4.24J, catalog `S4IC424`, scripts `SYS4424`).** The user, 2026-12-28, set its
+  install up as the next game, the last of the Anastasia brand. The id is `soukaiv`, the install `games/soukaiv/`
+  (`PROJECT-STRUCTURE.md`). It runs Himegari's engine byte for byte, the first game to share a build (`engine-re.md`,
+  蒼海のヴァルキュリア). Work is on `feature/soukaiv`, from `develop`.
+  - **Steps 1 to 4 are done (2026-12-28).** Every intake check passes: 86 scripts and no append, 442,424 instructions, 236
+    distinct opcodes; 8,171 catalog entries in five archives, 10 of them placeholders. Saved prefix
+    `[7318, 1, 221, 1, 1, 1]`, full banks `[37147, 2, 11655, 2, 2, 2]`. Its archives are extracted
+    (`../extracted-soukaiv/`). The opcode triage is empty.
+  - **Every opcode its scripts use has a handler** since 2026-12-28: `0x2a`, `0x2f`, `0x30`, `0x33` and `0x37` were the five
+    without. `feature/sys3` has handlers for `0x2a`, `0x33` and `0x37` too, under the same names (`shake-surface`,
+    `gray-surface-rect`, `blur-picture-rect`), so the two meet at its merge. `example.soukaiv-effect-tests` plays the
+    developers' page of them, `DEBUGADV2`, from the title's Quit.
 - **Onboard 蒼海の皇女たち (soukai, AGE 4.14A, catalog `S4IC413`, scripts `SYS4413`).** The user, 2026-12-28, set its install
   up as the next game: a SYS4 game of the Anastasia brand, the oldest SYS4 build taken in. The id is `soukai`, the
-  install `games/soukai/` (`PROJECT-STRUCTURE.md`). Work is on `feature/soukai`, from `develop`.
+  install `games/soukai/` (`PROJECT-STRUCTURE.md`). It was merged into `develop` on 2026-12-28.
   - **Steps 1 to 3 are done, and it stands at P1 (2026-12-28).** Every intake check passes: 174 scripts and no append,
     1,064,530 instructions, 226 distinct opcodes; 8,215 catalog entries in five archives, 79 of them placeholders. Saved
     prefix `[6316, 1, 211, 1, 1, 1]`, full banks `[34110, 2, 8545, 2, 2, 2]`; no settings key and no file type the other

@@ -120,6 +120,11 @@ among them. Its values differ in `SAVEPATH` (`Eushully\戦女神ZERO\SAVE`), `RE
 (`Copyright (c) Anastasia 2008`), `RCVERSION` (`22`), `VERREGPOS` (`77A0E52D-4494-4740-8386-0D7B9830A829`) and `REGKEY`
 (`2007033133`).
 
+蒼海のヴァルキュリア's trailer (`S4IC424`, AGE 4.24J) has 38 pairs, no key among them new. Its canvas is `1024` by
+`576` and its `SAVEVERSION` `310`. Its own values are `SAVEPATH` (`Anastasia\蒼海のヴァルキュリア\SAVE`), `COPYRIGHT`
+(`Copyright (c) Anastasia 2009`), `RCVERSION` (`24`), `VERREGPOS` (`B47F18E0-49AF-4DF0-889F-CA04336D4518`) and `REGKEY`
+(`3028228320`).
+
 魔導巧殻's trailer (`S4IC443`, AGE 4.43B) has 50 pairs: 創刻のアテリアル's 49 in the same order and
 `TRANSFERMUSICVOLUME` (`1`) after `SAVEWINPOS`, a key no other game has. Its canvas is `1280` by `720`, larger than any
 other game's, and its `RUBYSHIFTMODE` is `2`, where Kamidori's and 創刻のアテリアル's are `1`. Its other values differ

@@ -275,16 +275,31 @@ public sealed partial class Graphics
     }
 
     /// <summary>
-    /// Op 0x32 (gfx_scale_copy_surface_rect@0x47c6c0; 4.33G the same): a scaled copy. When one axis grows and the
+    /// Op 0x32 (gfx_scale_copy_surface_rect@0x47c6c0; 4.33G the same): a scaled copy. What a surface's edge cuts off
+    /// one rectangle is cut off the other in proportion first (<see cref="ClipScaledAxis"/>). When one axis grows and the
     /// other shrinks, native goes through scratch surface 32: it creates a blank surface there as large as the larger
     /// extent on each axis (gfx_surface_create_blank, which destroys any surface the slot held), enlarges the source
     /// into it, shrinks it into the destination and releases it (retained_gfx_release_surface). Slot 32 is left with
-    /// no surface, its record's resource id -1 and its created flag 1, whatever a script kept there. Native decides on
-    /// its clipped rectangles; the port decides on the requested ones, which differ only for a rectangle that crosses
-    /// a surface's edge. Retail never takes this path: Kamidori's two calls only shrink.
+    /// no surface, its record's resource id -1 and its created flag 1, whatever a script kept there.
     /// </summary>
     public void ScaleCopySurfaceRect(SurfaceRectCopy copy)
     {
+        if (copy.Width > 0 && copy.Height > 0 && copy.DestinationWidth > 0 && copy.DestinationHeight > 0
+            && ReadSurfacePixels(copy.SourceSurface) is { } from && CopyResolves(copy))
+        {
+            (int W, int H) to = ReadSurfacePixels(copy.DestinationSurface) is { } image
+                ? (image.Width, image.Height) : _slotDims[copy.DestinationSurface];
+            (int sourceX, int width, int destinationX, int destinationWidth) = ClipScaledAxis(
+                copy.SourceX, copy.Width, from.Width, copy.DestinationX, copy.DestinationWidth, to.W);
+            (int sourceY, int height, int destinationY, int destinationHeight) = ClipScaledAxis(
+                copy.SourceY, copy.Height, from.Height, copy.DestinationY, copy.DestinationHeight, to.H);
+            copy = copy with
+            {
+                SourceX = sourceX, SourceY = sourceY, Width = width, Height = height,
+                DestinationX = destinationX, DestinationY = destinationY,
+                DestinationWidth = destinationWidth, DestinationHeight = destinationHeight,
+            };
+        }
         bool mixed = copy.Width > 0 && copy.Height > 0 && copy.DestinationWidth > 0 && copy.DestinationHeight > 0
                      && (copy.DestinationWidth < copy.Width && copy.DestinationHeight > copy.Height
                          || copy.DestinationWidth > copy.Width && copy.DestinationHeight < copy.Height);
@@ -297,6 +312,24 @@ public sealed partial class Graphics
                       Math.Max(copy.Height, copy.DestinationHeight));
         CopySurfaceRect(copy);
         ReleaseSurface(ScratchSurface);
+    }
+
+    /// <summary>Op 0x32's clip along one axis: the destination's edges first, each pixel it loses taking the source's
+    /// share off the source, then the source's edges the same way round. The ratio is a float, taken before either edge
+    /// moves, and each share is truncated.</summary>
+    internal static (int Source, int Extent, int Destination, int DestinationExtent) ClipScaledAxis(
+        int source, int extent, int sourceSize, int destination, int destinationExtent, int destinationSize)
+    {
+        int sourceEnd = source + extent, destinationEnd = destination + destinationExtent;
+        float ratio = (float)extent / destinationExtent;
+        if (destination < 0) (source, destination) = (source + (int)(-destination * ratio), 0);
+        if (destinationEnd > destinationSize)
+            (sourceEnd, destinationEnd) = (sourceEnd + (int)((destinationSize - destinationEnd) * ratio), destinationSize);
+        ratio = (float)(destinationEnd - destination) / (sourceEnd - source);
+        if (source < 0) (destination, source) = (destination + (int)(-source * ratio), 0);
+        if (sourceEnd > sourceSize)
+            (destinationEnd, sourceEnd) = (destinationEnd - (int)((sourceEnd - sourceSize) * ratio), sourceSize);
+        return (source, sourceEnd - source, destination, destinationEnd - destination);
     }
 
     // Whether both of a copy's surfaces are there: native traces a missing one and copies nothing.
@@ -434,6 +467,137 @@ public sealed partial class Graphics
         return new(SurfaceMosaicOutcome.Copied);
     }
 
+    /// <summary>
+    /// Op 0x33, native MonoToneTexture (gfx_mono_tone_texture@0x47a0c0, AGE 4.24J; docs/engine-re.md, "The grey copy
+    /// and the blur"): the rectangle in both surfaces, cut to each, in grey. A pixel's luminance is
+    /// 0.587 G + 0.299 R + 0.114 B, scaled by 255 and divided by 255 again, and truncated, all in single precision. The
+    /// alpha is the source's, or 255 when it is a render target. The destination's record reads created first, whatever
+    /// follows. Null when it copied, else native's trace.
+    /// </summary>
+    public string? GraySurfaceRect(SurfaceGrayCopy copy)
+    {
+        State.MarkSurfaceContentWritten(copy.DestinationSurface);
+        foreach (int slot in new[] { copy.SourceSurface, copy.DestinationSurface })
+            if (!HoldsSurface(slot))
+                return $"関数：MonoToneTexture エラー：処理対象のテクスチャが作成されていません． TEXTURE={slot}";
+        RgbaImage? source = ReadSurfacePixels(copy.SourceSurface);
+        (int W, int H) from = _slotDims.GetValueOrDefault(copy.SourceSurface);
+        (int W, int H) to = _slotDims.GetValueOrDefault(copy.DestinationSurface);
+        int left = System.Math.Max(0, copy.Left), top = System.Math.Max(0, copy.Top);
+        int right = System.Math.Min(copy.Right, System.Math.Min(from.W, to.W));
+        int bottom = System.Math.Min(copy.Bottom, System.Math.Min(from.H, to.H));
+        if (left >= right || top >= bottom || source == null) return null;
+        RgbaImage current = ReadSurfacePixels(copy.DestinationSurface) ?? _pixels.New(to.W, to.H);
+        // In place on one surface each pixel is read before it is written; one image in two slots is written as a copy.
+        RgbaImage updated = ReferenceEquals(source, current) ? CopyOf(current)
+            : WritableSurfacePixels(copy.DestinationSurface, current);
+        bool opaque = SurfaceKind(copy.SourceSurface) != 0;
+        byte[] read = source.Pixels, written = updated.Pixels;
+        for (int y = top; y < bottom; y++)
+            for (int x = left; x < right; x++)
+            {
+                int at = (y * source.Width + x) * 4, into = (y * updated.Width + x) * 4;
+                byte gray = Luminance(read[at], read[at + 1], read[at + 2]);
+                written[into] = written[into + 1] = written[into + 2] = gray;
+                written[into + 3] = opaque ? (byte)255 : read[at + 3];
+            }
+        StoreWrittenSurfacePixels(copy.DestinationSurface, KeepOpaque(copy.DestinationSurface, updated));
+        NoteCopySources(copy.SourceSurface, copy.DestinationSurface);
+        RequestPresentation();
+        return null;
+    }
+
+    // The x87 rounds each product and sum to a float.
+    private static byte Luminance(byte red, byte green, byte blue)
+    {
+        float sum = (float)((float)(green * 0.587) + (float)(red * 0.299));
+        sum = (float)(sum + (float)(blue * 0.114));
+        return (byte)System.Math.Clamp((int)(float)((float)(sum * 255.0) / 255.0), 0, 255);
+    }
+
+    /// <summary>
+    /// Op 0x37, native BlurTexture (gfx_blur_surface_rect@0x47a9f0, AGE 4.24J; docs/engine-re.md, "The grey copy and the
+    /// blur") as the op calls it, with no angle and equal weights: each pixel of the destination rectangle is the average
+    /// of the source's row from the radius to its left to the radius to its right, the pixel itself counted three times.
+    /// A column outside the rectangle takes the nearest one inside, counted by the destination rectangle's width, and a
+    /// row by the source rectangle's height. Each channel's sum is divided in integers. The alpha is averaged with them,
+    /// or 255 when the source is a render target, and a source pixel of alpha 0 counts as black unless the destination
+    /// is a render target.
+    /// </summary>
+    public SurfaceBlurResult BlurSurfaceRect(SurfaceBlurCopy copy)
+    {
+        if (BlurRefusal(copy) is { } refusal)
+            return new(SurfaceBlurOutcome.Refused, "関数：BlurTexture エラー：" + refusal);
+        int width = unchecked(copy.DestinationRight - copy.DestinationLeft);
+        int height = unchecked(copy.DestinationBottom - copy.DestinationTop);
+        int rows = unchecked(copy.SourceBottom - copy.SourceTop);
+        if (width <= 0 || height <= 0) return new(SurfaceBlurOutcome.Copied);
+        if (copy.Radius < 0) return new(SurfaceBlurOutcome.DividesByZero, $"a radius of {copy.Radius}");
+        RgbaImage? source = ReadSurfacePixels(copy.SourceSurface);
+        (int W, int H) size = _slotDims.GetValueOrDefault(copy.DestinationSurface);
+        if (source == null) return new(SurfaceBlurOutcome.Copied);
+        if (rows <= 0 || (long)copy.SourceLeft + width > source.Width)
+            return new(SurfaceBlurOutcome.ReadsPastSource,
+                       $"columns {copy.SourceLeft} to {(long)copy.SourceLeft + width - 1} and {rows} rows of surface "
+                       + $"{copy.SourceSurface}, which is {source.Width}x{source.Height}");
+        RgbaImage current = ReadSurfacePixels(copy.DestinationSurface) ?? _pixels.New(size.W, size.H);
+        RgbaImage updated = ReferenceEquals(source, current) ? CopyOf(current)
+            : WritableSurfacePixels(copy.DestinationSurface, current);
+        bool opaque = SurfaceKind(copy.SourceSurface) != 0, keepsClear = SurfaceKind(copy.DestinationSurface) != 0;
+        byte[] read = source.Pixels, written = updated.Pixels;
+        int radius = copy.Radius, weights = checked(2 * radius + 3);
+        for (int y = 0; y < height; y++)
+        {
+            int row = ((copy.SourceTop + System.Math.Min(y, rows - 1)) * source.Width + copy.SourceLeft) * 4;
+            long red = 0, green = 0, blue = 0, alpha = 0;
+            void Add(int column, int weight)
+            {
+                int at = row + System.Math.Clamp(column, 0, width - 1) * 4;
+                if (read[at + 3] == 0 && !keepsClear) return;
+                red += read[at] * weight;
+                green += read[at + 1] * weight;
+                blue += read[at + 2] * weight;
+                alpha += read[at + 3] * weight;
+            }
+            for (int offset = -radius; offset <= radius; offset++) Add(offset, 1);
+            int into = ((copy.DestinationTop + y) * updated.Width + copy.DestinationLeft) * 4;
+            for (int x = 0; x < width; x++, into += 4)
+            {
+                Add(x, 2);
+                written[into] = (byte)(red / weights);
+                written[into + 1] = (byte)(green / weights);
+                written[into + 2] = (byte)(blue / weights);
+                written[into + 3] = opaque ? (byte)255 : (byte)(alpha / weights);
+                Add(x, -2);
+                Add(x - radius, -1);
+                Add(x + radius + 1, 1);
+            }
+        }
+        StoreWrittenSurfacePixels(copy.DestinationSurface, KeepOpaque(copy.DestinationSurface, updated));
+        NoteCopySources(copy.SourceSurface, copy.DestinationSurface);
+        RequestPresentation();
+        return new(SurfaceBlurOutcome.Copied);
+    }
+
+    // BlurTexture's refusals in its order, each the text after 「関数：BlurTexture エラー：」.
+    private string? BlurRefusal(SurfaceBlurCopy copy)
+    {
+        if (!HoldsSurface(copy.SourceSurface))
+            return $"転送元のテクスチャが作成されていません． TEXTURE={copy.SourceSurface}";
+        if (!HoldsSurface(copy.DestinationSurface))
+            return $"転送先のテクスチャが作成されていません． TEXTURE={copy.DestinationSurface}";
+        if (copy.SourceSurface == copy.DestinationSurface)
+            return $"転送先と転送元が同じですtexture = {copy.DestinationSurface}";
+        if (copy.Radius == 0) return "dotの指定が不正ですdot = 0";
+        if (OutsideSurface(copy.SourceSurface, copy.SourceLeft, copy.SourceTop, copy.SourceRight, copy.SourceBottom))
+            return $"転送元の座標が不正です ({copy.SourceLeft},{copy.SourceTop})-({copy.SourceRight},{copy.SourceBottom})";
+        if (OutsideSurface(copy.DestinationSurface, copy.DestinationLeft, copy.DestinationTop, copy.DestinationRight,
+                           copy.DestinationBottom))
+            return $"転送先の座標が不正です ({copy.DestinationLeft},{copy.DestinationTop})-"
+                   + $"({copy.DestinationRight},{copy.DestinationBottom})";
+        return null;
+    }
+
     // MosaicTexture's refusals in its order, each the text after 「関数：MosaicTexture エラー：」.
     private string? MosaicRefusal(SurfaceMosaicCopy copy)
     {
@@ -453,7 +617,7 @@ public sealed partial class Graphics
         return null;
     }
 
-    // MosaicTexture's rectangle test: left | top | (width - right) | (height - bottom) is negative, in 32 bits.
+    // MosaicTexture's and BlurTexture's rectangle test: left | top | (width - right) | (height - bottom) is negative, in 32 bits.
     private bool OutsideSurface(int slot, int left, int top, int right, int bottom)
     {
         (int W, int H) size = _slotDims.GetValueOrDefault(slot);

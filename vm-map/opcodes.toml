@@ -11,7 +11,7 @@
 # converted (docs/engine-re.md, "Kamidori engine builds").
 [meta]
 instruction_model = "code = seq of <opcode:u32> then argc*(<argtype:u32><value:u32>); len_dwords = 1 + 2*argc"
-profile_ids = ["himegari", "kamidori", "arterial", "verita", "bg0", "koukaku", "ladea", "rhapsody", "sankai", "amayui", "fuukan", "tenmei", "labyrinth", "soukai"]
+profile_ids = ["himegari", "kamidori", "arterial", "verita", "bg0", "koukaku", "ladea", "rhapsody", "sankai", "amayui", "fuukan", "tenmei", "labyrinth", "soukai", "soukaiv"]
 inline_array_opcode = 0x64
 
 # Compact defaults resolve the existing semantic evidence text into structured records. They state
@@ -259,6 +259,38 @@ opcodes = [
   0x220, 0x222, 0x223, 0x224, 0x227, 0x228, 0x229, 0x22e, 0x22f, 0x230, 0x231, 0x232,
   0x233, 0x234, 0x235, 0x236, 0x237, 0x238, 0x239, 0x23a, 0x23b, 0x23c, 0x23f, 0x241,
   0x242, 0x243, 0x245, 0x246, 0x258, 0x259, 0x2bc, 0x2bd, 0x2bf, 0x2c2,
+]
+
+[[observation]]
+profile_id = "soukaiv"
+catalog_revision = "S4IC424"
+script_revision = "SYS4424"
+engine_abi_id = "SYS4422"
+method = "catalog-corpus"
+artifact = "build/games/soukaiv/catalog-opcode-coverage.json"
+script_count = 86
+instruction_count = 442424
+opcodes = [
+  0x1, 0x2, 0x3, 0x5, 0x9, 0x21, 0x22, 0x25, 0x26, 0x2a, 0x2b, 0x2f,
+  0x30, 0x32, 0x33, 0x35, 0x36, 0x37, 0x50, 0x51, 0x52, 0x53, 0x54, 0x55,
+  0x56, 0x57, 0x59, 0x5a, 0x5b, 0x5c, 0x5d, 0x5e, 0x5f, 0x61, 0x64, 0x6c,
+  0x6e, 0x6f, 0x70, 0x71, 0x72, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x7b,
+  0x7c, 0x7f, 0x80, 0x82, 0x83, 0x85, 0x86, 0x87, 0x88, 0x8b, 0x8c, 0x8f,
+  0x90, 0x93, 0x94, 0x97, 0xa0, 0xa1, 0xa2, 0xa3, 0xae, 0xb4, 0xb5, 0xb6,
+  0xb7, 0xb8, 0xba, 0xbf, 0xc0, 0xc2, 0xc4, 0xc5, 0xc6, 0xc7, 0xc8, 0xcc,
+  0xcd, 0xd0, 0xd3, 0xd4, 0xd5, 0xd9, 0xfb, 0xfe, 0xff, 0x100, 0x101, 0x107,
+  0x108, 0x109, 0x10a, 0x10b, 0x10c, 0x10d, 0x12c, 0x12e, 0x130, 0x131, 0x135, 0x136,
+  0x137, 0x13a, 0x140, 0x141, 0x142, 0x192, 0x193, 0x195, 0x196, 0x197, 0x198, 0x199,
+  0x19a, 0x19b, 0x19c, 0x19d, 0x19e, 0x1a0, 0x1a1, 0x1a2, 0x1a3, 0x1a4, 0x1a5, 0x1a6,
+  0x1a7, 0x1a8, 0x1a9, 0x1aa, 0x1ab, 0x1ac, 0x1ad, 0x1ae, 0x1af, 0x1b5, 0x1b6, 0x1b7,
+  0x1b8, 0x1b9, 0x1ba, 0x1bb, 0x1bc, 0x1bd, 0x1bf, 0x1c1, 0x1c7, 0x1ca, 0x1cb, 0x1cc,
+  0x1ce, 0x1cf, 0x1d0, 0x1d1, 0x1d2, 0x1d3, 0x1d4, 0x1d5, 0x1f4, 0x1f5, 0x1f6, 0x1f7,
+  0x1f8, 0x1f9, 0x1fa, 0x1fb, 0x1fd, 0x1fe, 0x1ff, 0x202, 0x203, 0x204, 0x205, 0x207,
+  0x208, 0x20a, 0x20b, 0x20c, 0x20d, 0x20e, 0x20f, 0x212, 0x213, 0x214, 0x215, 0x216,
+  0x217, 0x218, 0x219, 0x21a, 0x21b, 0x21c, 0x21d, 0x21e, 0x21f, 0x220, 0x222, 0x223,
+  0x224, 0x228, 0x229, 0x22d, 0x22e, 0x22f, 0x230, 0x231, 0x232, 0x233, 0x236, 0x238,
+  0x23a, 0x23b, 0x23c, 0x23d, 0x23f, 0x241, 0x242, 0x243, 0x245, 0x24f, 0x258, 0x259,
+  0x25b, 0x2bc, 0x2bd, 0x2bf, 0x2c2, 0x2c5, 0x2ce, 0x2cf,
 ]
 
 # Exact snapshots resolve directly today. Future evidence-backed revision layers may name parents and
@@ -594,8 +626,8 @@ composes = []
 observation_profile_id = "himegari"
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/himegari/catalog-opcode-coverage.json"
-evidence_scope = "S4IC422 / SYS4422 complete decoded corpus snapshot"
-members = []
+evidence_scope = "S4IC422 / SYS4422 complete decoded corpus snapshot, and the ops only 蒼海のヴァルキュリア's scripts run of the same engine, AGE 4.24J (its own snapshot, soukaiv; docs/engine-re.md, Comparing engine builds)"
+members = [0x26, 0x2a, 0x2b, 0x2f, 0x30, 0x32, 0x33, 0x35, 0x36, 0x37, 0x82, 0x83, 0x214, 0x22e, 0x245, 0x24f, 0x25b, 0x2bc, 0x2c2, 0x2ce, 0x2cf]
 contracts = []
 removes = []
 
@@ -9472,14 +9504,44 @@ argc = 4
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "legacy-transition-black-scratch"
+name = "shake-surface"
 category = "draw"
-summary = "(surface_slot)(duration_ms)(parameter)(style) — start a blocking legacy screen transition in mode 5 + style; style must be 0-2, otherwise a script error. Under DRAWMODE=1 the begin creates scratch surface 0x20 and fills it black. With fast-forward set at dispatch it finalizes on the surface instead. No game the port supports calls it, and the port has no handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+summary = "(surface)(interval ms)(count)(kind) - blocking shake of a captured surface over black: kind 0 moves it up and down, 1 left and right, 2 both."
+details = "Native ComEfSk. A kind outside 0 to 2 is traced (「関数：ComEfSk エラー：Typeは0から2の間にしてください」) and does nothing; under ADV fast-forward the handler finishes on the surface at once. Otherwise each timer period shows the surface moved over black by a step of a fixed swing of 20 pixels to either side, 26 periods long, which the counter indexes as it runs down from the count; the period after 0 shows the surface in its place and ends the wait, so it lasts count + 1 periods. Begin leaves scratch surface 0x20 black at the surface's size. Sites: SC0210@0xc3db (2 3 780 0) and DEBUGADV2. Port: VirtualMachine.OpShakeSurface through Graphics.StartSurfaceShake and LegacySurfaceShake (docs/engine-re.md, \"The shake\")."
 noop_headless = false
+waits = "may"
+leaves = ["falls"]
 source = "investigation"
-confidence = "med"
+confidence = "high"
 depends_on = []
-evidence = "Ghidra SYS4433 (Kamidori): dispatch slot 0x2a (ctx+0x9f7ac) resolves to op_0x2a_legacy_transition_modes_5_to_7@0x41b260. For style 0-2 it calls screen_transition_begin@0x43a6d0 (surface, -1, 5 + style, parameter, 0), sets run-state bit 8 and arms the sleep timer with operand 2, or with run-state 0x8000000 calls screen_transition_finalize@0x43a320(surface, 0). No call in either corpus."
+evidence = [
+  { method = "native-re", artifact = "Himegari Ghidra /v2, whose code 蒼海のヴァルキュリア's AGE.EXE has too, and the complete catalog of 蒼海のヴァルキュリア", scope = "SYS4422 handler", profile_ids = ["soukaiv"], engine_revisions = ["SYS4422"], confidence = "high", text = "op_0x2a_handler@0x41d170 (AGE 4.24J is Himegari's engine, Ghidra /v2): the kind test and its trace; with ctx run state 0x8000000 screen_transition_finalize(surface, 0); otherwise screen_transition_begin@0x439da0 in mode 5 + kind, which creates scratch 0x20 at the transition size, opaque black, run state |= 8, sleep_timer_arm(interval) and input_flush_action_triggers. screen_transition_tick@0x43a7a0 takes the missed periods off the counter at +0x1fb8 (not below 0), draws 0x20 and then the surface moved by table[counter % 26] (mode 7: across by table[counter % 13]), counts down, and below 0 draws it in place and ends. Kamidori 4.33G op_0x2a_legacy_transition_modes_5_to_7@0x41b260 and screen_transition_begin@0x43a6d0 are the same." },
+]
+
+[[opcode.semantics.args]]
+i = 1
+role = "the captured surface slot to shake"
+observed_types = ["imm"]
+unchecked_index = { table = "surface", count = 1000 }
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 2
+role = "the timer period in milliseconds"
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 3
+role = "the count of periods it runs down from"
+observed_types = ["imm", "l-int"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 4
+role = "the kind, 0 to 2"
+observed_types = ["imm", "l-int"]
+access = ["read"]
 
 [[opcode]]
 op = 0x2b
@@ -9491,7 +9553,7 @@ abi_source = "kelebek"
 name = "reveal-surface-in-tiles"
 category = "draw"
 summary = "(surface)(interval ms)(tile)(step)(style) - blocking reveal of a captured surface in square tiles, a step of them each timer period, in a random order."
-details = "Native ComEfRB, the same code since 4.33G. A style outside 0 to 4 is traced (「関数：ComEfRB エラー：Typeは0から4の間にしてください」) and does nothing; under ADV fast-forward the handler finishes on the surface at once. Otherwise screen_tile_transition_begin cuts the screen into tiles of the given side: it refuses a tile of 0, a tile that divides neither the screen's width nor its height and a step of 0, each with a SetRandomFade trace, and then nothing starts. When it begins, the run state's 0x80 holds the VM and the timer runs at the interval: each period the tick copies step more tiles of the surface over the frame, two rand() draws a tile, and the attempt after the last tile (one more draw) finishes on the surface. Style 4 draws from every column; styles 0 to 3 sweep a window of columns/8 + 1 columns from the left (0) or right (1), or of rows from the top (2) or bottom (3). An effect skip runs the tick with 0x10000000, which counts step x 0x10000001 tiles in 32 bits: a step of 16 copies 16 more. SC2740 runs 2B 2 8 16 16 4 once. Port: VirtualMachine.OpRevealSurfaceInTiles through Graphics.StartSurfaceTileReveal and LegacyTileReveal, which draws the whole order from the game's generator as the transition begins; it halts on a negative tile or step and on a tile that leaves no lane, which native cannot run. Ops 0x2f and 0x30 share the begin (docs/engine-re.md, \"The tile transition\")."
+details = "Native ComEfRB, the same code since 4.33G. A style outside 0 to 4 is traced (「関数：ComEfRB エラー：Typeは0から4の間にしてください」) and does nothing; under ADV fast-forward the handler finishes on the surface at once. Otherwise screen_tile_transition_begin cuts the screen into tiles of the given side: it refuses a tile of 0, a tile that divides neither the screen's width nor its height and a step of 0, each with a SetRandomFade trace, and then nothing starts. When it begins, the run state's 0x80 holds the VM and the timer runs at the interval: each period the tick copies step more tiles of the surface over the frame, two rand() draws a tile, and the attempt after the last tile (one more draw) finishes on the surface. Style 4 draws from every column; styles 0 to 3 sweep a window of columns/8 + 1 columns from the left (0) or right (1), or of rows from the top (2) or bottom (3). An effect skip runs the tick with 0x10000000, which counts step x 0x10000001 tiles in 32 bits: a step of 16 copies 16 more. SC2740 runs 2B 2 8 16 16 4 once. Port: VirtualMachine.OpRevealSurfaceInTiles through Graphics.StartSurfaceTileReveal and LegacyTileReveal, which draws the whole order from the game's generator as the transition begins; it halts on a negative tile or step and on a tile that leaves no lane, which native cannot run. Ops 0x2f and 0x30 are its other styles (docs/engine-re.md, \"The tile transition\")."
 noop_headless = false
 waits = "may"
 leaves = ["falls"]
@@ -9588,14 +9650,44 @@ argc = 4
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u004195A0"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "reveal-surface-in-spiral"
+category = "draw"
+summary = "(surface)(interval ms)(tile)(kind) - blocking reveal of a captured surface in square tiles, one each timer period, in a spiral from the top-left corner inwards: kind 0 clockwise, 1 the other way."
+details = "Native ComEfLp: op 0x2b's transition in styles 5 and 6 with a step of 1. A kind outside 0 and 1 is traced (「関数：ComEfLp エラー：Typeは0から1の間にしてください」) and does nothing; fast-forward and begin's refusals are op 0x2b's. The tick that copies the last tile finishes, and an effect skip finishes at once. No draw from the generator. Only DEBUGADV2 runs it. Port: VirtualMachine.OpRevealSurfaceInSpiral through Graphics.StartSurfaceTileReveal and LegacyTileReveal (docs/engine-re.md, \"The spirals and the slides\")."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "may"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "Himegari Ghidra /v2, whose code 蒼海のヴァルキュリア's AGE.EXE has too, and the complete catalog of 蒼海のヴァルキュリア", scope = "SYS4422 handler", profile_ids = ["soukaiv"], engine_revisions = ["SYS4422"], confidence = "high", text = "op_0x2f_handler@0x41d8f0 (AGE 4.24J is Himegari's engine, Ghidra /v2) calls screen_tile_transition_begin@0x43ea90 with a step of 1 and style 5 + kind, then run state |= 0x80 and sleep_timer_arm(interval). screen_tile_transition_tick@0x440530 keeps a tile and a direction, marks the tiles it copied, and turns at the grid's edge and before a marked tile." },
+]
+
+[[opcode.semantics.args]]
+i = 1
+role = "the captured surface slot to reveal"
+observed_types = ["imm"]
+unchecked_index = { table = "surface", count = 1000 }
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 2
+role = "the timer period in milliseconds"
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 3
+role = "the tiles' side in pixels"
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 4
+role = "the kind, 0 or 1"
+observed_types = ["imm"]
+access = ["read"]
 
 [[opcode]]
 op = 0x30
@@ -9604,14 +9696,50 @@ argc = 5
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00419670"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "reveal-surface-in-sliding-bands"
+category = "draw"
+summary = "(surface)(interval ms)(tile)(step)(kind) - blocking reveal of a captured surface in bands of tiles that slide in, two at a time, in a random order: kind 0 rows from the left, 1 rows from the right, 2 columns from the top, 3 columns from the bottom, 4 diagonals down to the right, 5 diagonals down to the left."
+details = "Native ComEfRL: op 0x2b's transition in styles 7 to 12. A kind outside 0 to 5 is traced (「関数：ComEfRL エラー：Typeは0から5の間にしてください」) and does nothing; fast-forward and begin's refusals are op 0x2b's. Each tick starts one more band while fewer than two slide, drawing from the generator until it finds one that has not started (as many draws as there are bands at most), copies each sliding band as far in as it has come and moves it on by twice the step; it finishes when all are in place, and an effect skip finishes at once. Sites: SC0400@0x8bd7 and SC0510@0x5415 (2 10 16 100 1) and DEBUGADV2. Port: VirtualMachine.OpRevealSurfaceInSlides through Graphics.StartSurfaceTileReveal and LegacySlideReveal, which draws the whole order as the transition begins; it halts where native's tick never ends (docs/engine-re.md, \"The spirals and the slides\")."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "may"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "Himegari Ghidra /v2, whose code 蒼海のヴァルキュリア's AGE.EXE has too, and the complete catalog of 蒼海のヴァルキュリア", scope = "SYS4422 handler", profile_ids = ["soukaiv"], engine_revisions = ["SYS4422"], confidence = "high", text = "op_0x30_handler@0x41d9d0 (AGE 4.24J is Himegari's engine, Ghidra /v2) calls screen_tile_transition_begin@0x43ea90 with style 7 + kind, then run state |= 0x80 and sleep_timer_arm(interval). screen_tile_transition_tick@0x440530 holds the bands' extents and draws with rand(); the diagonals are copied by tile_slide_copy_diagonal@0x43f930." },
+]
+
+[[opcode.semantics.args]]
+i = 1
+role = "the captured surface slot to reveal"
+observed_types = ["imm"]
+unchecked_index = { table = "surface", count = 1000 }
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 2
+role = "the timer period in milliseconds"
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 3
+role = "the tiles' side in pixels"
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 4
+role = "half the pixels a sliding band moves each tick"
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 5
+role = "the kind, 0 to 5"
+observed_types = ["imm", "l-int"]
+access = ["read"]
 
 [[opcode]]
 op = 0x31
@@ -9639,7 +9767,7 @@ abi_source = "kelebek+decode-validated"
 name = "scale-copy-surface-rect"
 category = "draw"
 summary = "(source_surface)(destination_surface)(source_x)(source_y)(source_width)(source_height)(destination_x)(destination_y)(destination_width)(destination_height) — clip and scale a source surface rectangle into an independently sized destination rectangle."
-details = "Both revision handlers convert origin/extent operands into paired edge rectangles, validate the two surfaces, mark the destination dirty, and dispatch to direct copy, area-weighted shrink, interpolating enlargement, or a two-pass mixed-axis route through scratch surface 0x20, which it creates over slot 32 and releases after, so a script surface there is lost (the port does the same). Kamidori's only two calls, ALLMAP@0x4e2 and SAVE@0xbb6, downsample the full 1024x576 surface 2 into a 384x216 thumbnail on surfaces 193 and 195. The portable host implements that observed shrink contract with an area-weighted RGBA sampler; equal-sized rectangles continue through the established exact-copy path."
+details = "Both revision handlers convert origin/extent operands into paired edge rectangles, validate the two surfaces, mark the destination dirty, and dispatch to direct copy, area-weighted shrink, interpolating enlargement, or a two-pass mixed-axis route through scratch surface 0x20, which it creates over slot 32 and releases after, so a script surface there is lost (the port does the same). Kamidori's only two calls, ALLMAP@0x4e2 and SAVE@0xbb6, downsample the full 1024x576 surface 2 into a 384x216 thumbnail on surfaces 193 and 195. The port clips each axis as native does, and has the shrink, the enlargement and the mixed route in native's arithmetic (docs/engine-re.md, \"Scaled surface rectangle copy\")."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -9719,14 +9847,57 @@ argc = 6
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00419900"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "gray-surface-rect"
+category = "draw"
+summary = "(source surface)(destination surface)(x)(y)(width)(height) - native MonoToneTexture: the rectangle in grey, at the same place in both surfaces."
+details = "The destination's record reads created first, whatever follows. A missing surface traces 関数：MonoToneTexture エラー：... and nothing is copied; the port reports the trace as a warning. The rectangle is cut to both surfaces. Each pixel takes 0.587 G + 0.299 R + 0.114 B in all three channels, in single precision and truncated, with the source's alpha, or 255 when the source is a render target. Only DEBUGADV2 runs it. Port: VirtualMachine.OpGraySurfaceRect over Graphics.GraySurfaceRect (docs/engine-re.md, \"The grey copy and the blur\")."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "Himegari Ghidra /v2, whose code 蒼海のヴァルキュリア's AGE.EXE has too, and the complete catalog of 蒼海のヴァルキュリア", scope = "SYS4422 handler", profile_ids = ["soukaiv"], engine_revisions = ["SYS4422"], confidence = "high", text = "op_0x33_handler@0x41dc60 (AGE 4.24J is Himegari's engine, Ghidra /v2) calls MonoToneTexture, gfx_op_0x33_surface_worker@0x47a0c0, with the one rectangle for both surfaces, a saturation of 0 and scales of 255." },
+]
+
+[[opcode.semantics.args]]
+i = 1
+role = "source surface slot"
+observed_types = ["imm"]
+unchecked_index = { table = "surface", count = 1000 }
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 2
+role = "destination surface slot"
+observed_types = ["imm"]
+unchecked_index = { table = "surface", count = 1000 }
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 3
+role = "x"
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 4
+role = "y"
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 5
+role = "width"
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 6
+role = "height"
+observed_types = ["imm"]
+access = ["read"]
 
 [[opcode]]
 op = 0x34
@@ -9879,14 +10050,87 @@ argc = 11
 abi_source = "kelebek"
 
 [opcode.semantics]
-name = "u00419C90"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "blur-picture-rect"
+category = "draw"
+summary = "(source surface)(destination surface)(source x)(source y)(source width)(source height)(destination x)(destination y)(destination width)(destination height)(radius) - native BlurTexture: a blur along the rows, each pixel the average of the source from the radius to its left to the radius to its right, itself counted three times."
+details = "A missing surface, the same surface twice, a radius of 0 or a rectangle outside its surface traces 関数：BlurTexture エラー：... and copies nothing; the port reports the trace as a warning. A sample beside the rectangle takes the nearest column inside, counted by the destination rectangle's width, and a row by the source rectangle's height, so a wider destination reads past the source rectangle, and past its surface where the port halts. A negative radius divides by zero, where the port halts too. Sums are divided in integers. The alpha is averaged with the channels, or 255 when the source is a render target; a source pixel of alpha 0 counts as black unless the destination is a render target. Only DEBUGADV2 runs it, with a radius of 10. Port: VirtualMachine.OpBlurPictureRect over Graphics.BlurSurfaceRect (docs/engine-re.md, \"The grey copy and the blur\")."
 noop_headless = false
-source = "kelebek"
-confidence = "low"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "Himegari Ghidra /v2, whose code 蒼海のヴァルキュリア's AGE.EXE has too, and the complete catalog of 蒼海のヴァルキュリア", scope = "SYS4422 handler", profile_ids = ["soukaiv"], engine_revisions = ["SYS4422"], confidence = "high", text = "op_0x37_handler@0x41e0c0 (AGE 4.24J is Himegari's engine, Ghidra /v2) calls BlurTexture, gfx_blur_texture@0x47a9f0, with an angle of 0 and no falloff; blur_kernel_build@0x4766a0 makes the 2n + 1 offsets of weight 1 and a centre of weight 3." },
+]
+
+[[opcode.semantics.args]]
+i = 1
+role = "source surface slot"
+observed_types = ["imm"]
+unchecked_index = { table = "surface", count = 1000 }
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 2
+role = "destination surface slot"
+observed_types = ["imm"]
+unchecked_index = { table = "surface", count = 1000 }
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 3
+role = "source x"
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 4
+role = "source y"
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 5
+role = "source width"
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 6
+role = "source height"
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 7
+role = "destination x"
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 8
+role = "destination y"
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 9
+role = "destination width"
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 10
+role = "destination height"
+observed_types = ["imm"]
+access = ["read"]
+
+[[opcode.semantics.args]]
+i = 11
+role = "the pixels averaged to each side"
+observed_types = ["imm"]
+access = ["read"]
 
 [[opcode]]
 op = 0x38

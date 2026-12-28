@@ -1,0 +1,79 @@
+# Driving facts for 蒼海のヴァルキュリア, read by tools/drive.py for both targets (native AGE and the port).
+# Points are native client pixels of the 1024x576 canvas (SYS4INI SCREENX, SCREENY). Its engine is AGE 4.24J, the one
+# Himegari ships, byte for byte but for its packer's call sites, so the [native.*] facts are tools/drive/himegari.toml's.
+# Evidence: docs/engine-re.md, "Driving native AGE" and "Comparing engine builds".
+
+[advance]
+point = "adv.next"        # where `advance` clicks: the middle of the canvas
+
+[points]
+"adv.next" = [512, 288]
+# The title's entries, from TITLE.BIN (a row each 40 pixels).
+"title.start" = [815, 346]       # -> GAMESTART
+"title.load" = [815, 386]        # SAVE.BIN
+"title.config" = [815, 426]      # CONFIG.BIN
+"title.room" = [815, 466]        # ROOM.BIN
+"title.quit" = [815, 506]
+
+# Settings written into a sandbox profile's SYS4REG.INI before every sandboxed launch (as for the other games).
+[sandbox]
+settings_file = "SYS4REG.INI"
+
+[sandbox.settings]
+"display.ScreenMode" = 1
+"display.VirtualFullScreen" = 1
+
+[sandbox.quiet]
+"sound.Volume0" = 0
+
+# Native AGE only: where the Frida agent reads the VM frame stack.
+[native.engine]
+ctx_global = 0x5c6020     # g_pEngineCtx: age_main_window_proc reads every EngineCtx field through it
+frame_stride = 0x78       # one 0x78-byte script-context record per frame
+frame_count = 20          # records in the array; cur_ctx_index selects the running one
+
+# Native AGE only: windowed AGE turns input polling off whenever its window loses activation (WM_ACTIVATE in
+# age_main_window_proc), and a driven AGE runs inactive at the bottom of the z-order. The agent ignores that one call
+# and reopens the gate (engine-ctx.toml input_polling_enabled) once the window exists.
+[native.keep_polling]
+setter = 0x460180            # input_set_polling_enabled(this = input manager, disable)
+activate_return = 0x4865f3   # return address of its call in the WM_ACTIVATE case
+
+# Native AGE only: the drive step rand-seed replaces op 0x60's rand() draw at the instruction its call returns to
+# (op_0x60_handler@0x426970 calls _rand@0x550fe4 before it fetches an operand; docs/engine-re.md, "Op 0x60
+# randomness").
+[native.rand]
+op60_rand_return = 0x4269af
+
+# Native AGE only: message boxes the agent answers without showing them (MessageBoxA, matched on the start of the
+# text).
+[[native.dialog]]
+match = "データが壊れています．"
+answer = "yes"
+reason = "registration check (set:IsReggist == 0) on copied installs; Yes continues, No exits"
+
+[native.build."4.24J"]
+sha256 = "bd037139741167896abca21564546123a15218698822cc3f01e8aa8233f931ee"   # packed, as installed
+
+# LAV Filters, a codec pack, stalls 4.15D's MPEG-1 movies where it is installed (tools/drive/bg0.toml, which has the
+# evidence). This game's movies are MPEG-1 program streams too (LOGO.AGF, MVOP.AGF, the title's backgrounds and
+# more), so the same filters are refused inside AGE only.
+[[native.refuse_class]]
+clsid = "171252A0-8820-4AFE-9DF8-5C92B2D66B04"
+name = "LAV Splitter"
+reason = "takes the game's MPEG-1 movies and never delivers a frame"
+
+[[native.refuse_class]]
+clsid = "B98D13E7-55DB-4385-A33D-09FD1BA26338"
+name = "LAV Splitter Source"
+reason = "the source form of LAV Splitter"
+
+[[native.refuse_class]]
+clsid = "EE30215D-164F-4A92-A4EB-9D4C13390F9F"
+name = "LAV Video Decoder"
+reason = "keeps the decoders Windows' own, as the splitter is"
+
+[[native.refuse_class]]
+clsid = "E8E73B6B-4CB3-44A4-BE99-4F7BCB96E491"
+name = "LAV Audio Decoder"
+reason = "keeps the decoders Windows' own, as the splitter is"

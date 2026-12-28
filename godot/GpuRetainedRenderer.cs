@@ -89,6 +89,8 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
     private readonly Shader _targetShader;
     private readonly ShaderMaterial _blendMaterial;
     private readonly ShaderMaterial _revealMaterial;
+    private readonly Shader _slantShader;
+    private readonly ShaderMaterial _slantRightMaterial, _slantLeftMaterial;
     private readonly Shader _mosaicShader;
     private readonly ShaderMaterial _mosaicMaterial;
     // A frame drawn into the screen that it has not rendered yet: the window draws nothing while it is minimized.
@@ -322,6 +324,7 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
                 if (left < right && top < bottom)
                     DrawComposite(new Rect2I(left, top, right - left, bottom - top), _revealMaterial);
             }
+            foreach (FrameRevealBand band in screen.Bands) DrawBand(band);
             return;
         }
         _blendMaterial.SetShaderParameter("ome_alpha", Math.Clamp(screen.Alpha, 0, 256) / 256f);
@@ -357,6 +360,54 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
         item.Material = material;
         item.Visible = true;
     }
+
+    // Part of the offscreen viewport drawn away from its place, as FrameRevealBand describes it.
+    private void DrawBand(FrameRevealBand band)
+    {
+        int left = band.Rect.Left, right = band.Rect.Right;
+        int top = Math.Max(Math.Max(0, band.OffsetY), band.Rect.Top);
+        int bottom = Math.Min(Math.Min(_height, _height + band.OffsetY), band.Rect.Bottom);
+        if (band.Shear == 0)
+        {
+            left = Math.Max(Math.Max(0, band.OffsetX), left);
+            right = Math.Min(Math.Min(_width, _width + band.OffsetX), right);
+        }
+        else
+        {
+            left += band.Shear * (top - band.Rect.Top);
+            right += band.Shear * (top - band.Rect.Top);
+        }
+        if (left >= right || top >= bottom) return;
+        // A slanted band is a slanted sprite. A row's pixels are sampled at its middle, half a row below its top, where
+        // the slant has moved the edge by half a pixel: the sprite starts that much back, so the edges fall between
+        // pixels.
+        float slant = band.Shear * 0.5f;
+        Sprite2D item = NextItem();
+        item.Texture = _offscreen.GetTexture();
+        item.RegionEnabled = true;
+        item.RegionRect = new Rect2(left - slant - band.OffsetX, top - band.OffsetY, right - left, bottom - top);
+        item.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
+        item.Transform = new Godot.Transform2D(new Vector2(1, 0), new Vector2(band.Shear, 1),
+                                               new Vector2(left - slant, top));
+        item.Modulate = Colors.White;
+        item.Material = band.Shear switch { 0 => _revealMaterial, > 0 => _slantRightMaterial, _ => _slantLeftMaterial };
+        item.Visible = true;
+    }
+
+    // The target in a slanted band: the sprite's slant is taken out of the texture position, and nothing shows where
+    // that leaves the target.
+    private const string SlantShaderCode = """
+        shader_type canvas_item;
+        render_mode blend_disabled, unshaded;
+        uniform float ome_slant = 1.0;
+        void vertex() {
+            UV.x += ome_slant * VERTEX.y * TEXTURE_PIXEL_SIZE.x;
+        }
+        void fragment() {
+            if (UV.x < 0.0 || UV.x >= 1.0 || UV.y < 0.0 || UV.y >= 1.0) discard;
+            COLOR = vec4(texture(TEXTURE, UV).rgb, 1.0);
+        }
+        """;
 
     // The flattened target's colour, at the uniform alpha: a target pixel's own alpha (a replace polygon writes one)
     // is not part of it, as the reference's blend reads the target's colour alone.
@@ -411,6 +462,11 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
         _blendMaterial = new ShaderMaterial { Shader = _targetShader };
         _revealMaterial = new ShaderMaterial { Shader = _targetShader };
         _revealMaterial.SetShaderParameter("ome_alpha", 1f);
+        _slantShader = new Shader { Code = SlantShaderCode };
+        _slantRightMaterial = new ShaderMaterial { Shader = _slantShader };
+        _slantRightMaterial.SetShaderParameter("ome_slant", 1f);
+        _slantLeftMaterial = new ShaderMaterial { Shader = _slantShader };
+        _slantLeftMaterial.SetShaderParameter("ome_slant", -1f);
         _mosaicShader = new Shader { Code = MosaicShaderCode };
         _mosaicMaterial = new ShaderMaterial { Shader = _mosaicShader };
     }
@@ -954,7 +1010,10 @@ internal sealed class GpuRetainedRenderer : IDisposable, IFrameRenderer
         _subtractiveLerpShader.Dispose();
         _blendMaterial.Dispose();
         _revealMaterial.Dispose();
+        _slantRightMaterial.Dispose();
+        _slantLeftMaterial.Dispose();
         _mosaicMaterial.Dispose();
+        _slantShader.Dispose();
         _targetShader.Dispose();
         _mosaicShader.Dispose();
     }

@@ -451,6 +451,9 @@ _LABYRINTH_ACCESSORS = {
 REFERENCE_PROFILE = "himegari"
 ENGINES: dict[str, EngineFacts] = {
     "himegari": EngineFacts(0x413860, 0x9B24C, _HIMEGARI_ACCESSORS, runtime_start=0x54F3DE, version="4.24J"),
+    # 蒼海のヴァルキュリア, dumped 2026-12-28 (a profile since the same day): AGE 4.24J too, and the same code at the same
+    # addresses as Himegari's but for the packer's call sites (docs/engine-re.md, "Comparing engine builds").
+    "soukaiv": EngineFacts(0x413860, 0x9B24C, _HIMEGARI_ACCESSORS, runtime_start=0x54F3DE, version="4.24J"),
     # SYS4433, AGE 4.33G (the clean install's AGE.EXE; docs/engine-re.md, "Kamidori engine builds"): the ctx
     # constructor at 0x413e70 fills ctx+0x9f704; accessors read frame_pc at ctx+0x57fb8. First pinned on the
     # translation's 4.33F (constructor 0x413e50, table ctx+0x9f700) from --align-accessors (every alignment

@@ -106,9 +106,11 @@ public interface IInputAndWaits
         bool forceEndpoint = false) { }
     void RevealSurfaceWithPattern(
         GfxState gfx, SurfacePatternTransitionRequest request, bool forceEndpoint = false) { }
-    // Op 0x2b: block while the surface's tiles show over the frame, a step of them a period.
+    // Ops 0x2b, 0x2f and 0x30: block while the surface shows over the frame in tiles or in bands that slide in.
     void RevealSurfaceInTiles(
         GfxState gfx, SurfaceTileTransitionRequest request, bool forceEndpoint = false) { }
+    // Op 0x2a: block while the surface shakes over black.
+    void ShakeSurface(GfxState gfx, SurfaceShakeRequest request, bool forceEndpoint = false) { }
     // Op 0x36: block while the source surface breaks up into a mosaic and the target comes back out of one.
     void MosaicSurfaces(
         GfxState gfx, int sourceSurface, int targetSurface, long intervalMilliseconds,
