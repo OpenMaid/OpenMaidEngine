@@ -98,6 +98,18 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                         めいどいんばに～").
 │   │                                         `Sys3ini.bin`, `DA.ALF`, five loose .BIN scripts, its engine as `MAIN.EXE`
 │   │                                         (not packed), and an image of its CD (`M_BUNNY.ccd`, `.img`, `.sub`).
+│   ├── bg1/                                  戦女神 (1999), which is not an AGE game, so OME does not take it on (looked at
+│   │                                         2026-12-27). The game is `main.exe`, a Delphi program with its own
+│   │                                         files (`.bmx`, `.adx`, `.map`, `.dic`, `.dxg`). Only its opening runs on
+│   │                                         ARC Software Laboratory's System2, the engine before System3 (SYS3):
+│   │                                         `Opening.exe` with `SYS2INI.BIN` (13 names of music files, no catalog) and
+│   │                                         `OPENING.BIN` (77 bitmaps and five scripts in byte code, not AGE's
+│   │                                         cells; two of them, `HEND.BIN` and `BEND.BIN`, may be endings), and then
+│   │                                         it starts `main.exe`. `ikusa_3.exe` is a patch.
+│   ├── pg1/                                  幻燐の姫将軍 (2001), not an AGE game either: images of its two discs and
+│   │                                         the patch `gk_102.exe`. `shaft.exe` is another script engine (Visual C++,
+│   │                                         `SCENARIO.SNR`, `GRAPHIC.GPC`, `SOUND.SND` and `VOICE.SND`, each with a
+│   │                                         directory of its own form), and nothing in it names ARC or AGE.
 │   ├── bg2/                                  戦女神2 (AGE 3.37C, catalog `S3IC288`), the second SYS3 game, the `bg2`
 │   │                                         profile's install (backlog "Onboard 戦女神2"). 87 .BIN files (loose
 │   │                                         scripts and the engine's own) and five .AGF files sit in its root,
