@@ -971,7 +971,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   reason. The first step is a design spec for games without an AGE install.
 - **Onboard 魔法が世界を救います！ (mahosuku, AGE 3.32A, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "go ahead and
   bring mahosuku up to the same level" (the other SYS3 games' P3 and M3). The seventh SYS3 game and the first of the Anastasia brand.
-  The work is on `feature/mahosuku`, from `feature/sys3`, and stays off `develop` with it.
+  The work is on `feature/mahosuku`, from `feature/sys3`, and stays off `develop` with it. It stands at **P3** and **M3** since
+  2026-12-28.
   - **Steps 1 and 2 are done (2026-12-27), P0.** Every intake check passes: 102 scripts and no append; 490,961 instructions, 171
     distinct opcodes, none without a handler and none no supported game uses; 7,217 catalog entries in five archives, 105
     placeholders beside them, and one name no archive holds, `OP.MPG`, which lies loose in the install. Saved prefix
@@ -1005,7 +1006,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     carries the toolchain, seventeen events, eighteen patch points, four helpers and the data kind `mahosuku.tables`. Five
     examples play in the port, three of them on both targets. The guide is `modding/games/mahosuku.md`. The round trip showed a
     fault of the decompiler, which is fixed: library subs whose bodies are the same took each other's names.
-  - **Next:** step 11, the closeout, and then the play to the ending (P4), which is the user's.
+  - **Step 11 is done (2026-12-28):** the references are current, and the engine's suite and the workspace gates pass.
+  - **Open:** the play to the ending (P4), which is the user's.
+
+  Done at P3 and M3, or where the user stops it.
 - **Onboard 峰深き瀬にたゆたう唄 (tayuuta, AGE 3.32I, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "let's get
   started on tayuuta". The sixth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until
   the user says so. It stands at **P3** and **M3** since 2026-12-27.
