@@ -1,0 +1,1813 @@
+# vm-map/globals-mahosuku.toml -- CANONICAL living global-variable registry for 魔法が世界を救います！
+# (mahosuku, AGE 3.32A, a SYS3 game; hand-edited). Global addresses are per game, so this is separate from the
+# other games' registries; the schema is identical (the type implies the bank: `string...` entries are
+# string-bank cells, everything else integer cells).
+# Generated artifacts (build/games/mahosuku/globals.json, docs/global-reference-mahosuku.md) come from this file via
+# `tools/globals_build.py --game mahosuku --build`. Do not edit those.
+# Layouts and evidence: docs/mahosuku-data-tables.md. Only what is understood has a name here.
+[meta]
+note = "Curated 魔法が世界を救います！ global addresses. Names started 2026-12-27 from the table layouts of tools/init_layout.py and the scripts that write and read each cell."
+
+# ---- The root loop and the settings (docs/mahosuku-data-tables.md, "The start") ----
+
+[[global]]
+address = "0x0"
+name = "system_mode"
+category = "index-pointer"
+type = "int"
+usage = "What SYSTEM3 runs next, once a pass of its loop. BTL and TRAIN set 1 as they end. Any other number stops the game with a message. Set by BTL@0x3c5c, GAMESTART@0x0, HOSOKU@0x34d0, ROOM@0x4c9 and 18 more scripts; read by BUNKI@0x81, CALLBACK_LOAD@0xf, CALLBACK_SETTING@0x5, CALLBACK_TEXT@0x5 and 48 more scripts."
+values = { "0" = "The title and the gallery", "1" = "A chapter (story_section, SCSELECT)", "4" = "A battle (BTL)", "5" = "The training (TRAIN)" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1"
+name = "choice_closing"
+category = "ui-toggle"
+type = "int"
+usage = "Which way the animation of a choice's window runs (BUNKIMOVE, SBUNKIMOVE). Set by BUNKI@0x77c, SBUNKI@0x4f9; read by BUNKIMOVE@0x1a2, SBUNKIMOVE@0xc9."
+values = { "0" = "It opens", "1" = "It closes" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x2"
+name = "settings_initialized"
+category = "ui-toggle"
+type = "int"
+usage = "1 once SYSTEM3 has stored the settings below in the shared profile, which it does on the first start. Set by CALLBACK_LOAD@0x7b, SYSTEM3@0x4f; read by CALLBACK_LOAD@0x7e, SYSTEM3@0x52."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6a8"
+name = "save_questions_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1, which SYSTEM3 sets on the first start, makes SAVE ask before it saves, loads, moves, copies or deletes. No page changes it. Kept in the shared profile. Set by SYSTEM3@0x5f; read by SAVE@0x40a, SYSTEM3@0x8b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6de"
+name = "window_buttons_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 shows the eight buttons under the message window. ROOM, GAMESTART, GAMECLEAR, STAFF, HOSOKU and HMODE clear it while they talk. Kept in the shared profile. Set by GAMECLEAR@0x10a, GAMESTART@0xf5, HOSOKU@0x34cb, ROOM@0x4c4 and 3 more scripts; read by BUNKI@0x1067, CALLBACK_LOAD@0x3eb, CALLBACK_SETTING@0x28f, CALLBACK_TEXT@0x48f and 45 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6df"
+name = "window_frame_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1, which SYSTEM3 sets on the first start, draws the message window's frame and its buttons. No page changes it. Kept in the shared profile. Set by SYSTEM3@0x5c; read by BUNKI@0xf22, CALLBACK_LOAD@0x2a6, CALLBACK_SETTING@0x14a, CALLBACK_TEXT@0x34a and 45 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6e0"
+name = "effects_skipped"
+category = "ui-toggle"
+type = "int"
+usage = "1 shows pictures and pages at once instead of fading them. SYSTEM3 reads it from the shared profile, where nothing puts a 1. Set by SYSTEM3@0x65; read by GAMECLEAR@0x78, GAMESTART@0xc2, HOSOKU@0x3797, HOSOKUSELECT@0x7f and 39 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6aa"
+name = "frame_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture on surface 4 behind a scene that shows no other: SYSTEM3 sets 337 on the first start. Kept in the shared profile. Set by CALLBACK_LOAD@0x85, HOSOKU@0x34d5, STAFF@0x34d5, SYSTEM3@0x68; read by CALLBACK_LOAD@0xdc, HOSOKU@0x34f7, STAFF@0x34f7, SYSTEM3@0x9b and 22 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6ab"
+name = "window_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture of the message window and its buttons, on surface 17: SYSTEM3 sets 338 on the first start. Kept in the shared profile. Set by CALLBACK_LOAD@0x88, SYSTEM3@0x6b; read by CALLBACK_LOAD@0xe1, SYSTEM3@0x9e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb49"
+name = "unread_setting"
+category = "counter"
+type = "int"
+usage = "A setting SYSTEM3 keeps at 40 and nothing reads. Kept in the shared profile. Set by SYSTEM3@0x62; read by SYSTEM3@0x8e."
+source = "investigation"
+confidence = "low"
+
+# ---- The story (docs/mahosuku-data-tables.md, "The chapters") ----
+
+[[global]]
+address = "0xcd8"
+name = "story_section"
+category = "index-pointer"
+type = "int"
+usage = "The section of the story to show. SCSELECT takes the chapter's script by its twentieth, and that script goes on to the section. A section sets the next one as it ends. 0, set beside a battle, stands for the result: BTL replaces it by battle_result_sections. Set by BTL@0x3c6d, GAMESTART@0x2d5, SC000@0x1aad6, SC020@0xe244 and 12 more scripts; read by SCSELECT@0x4b, SC000@0x3531, SC020@0x3531, SC040@0x3531 and 12 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6a9"
+name = "chapter_script_id"
+category = "index-pointer"
+type = "int"
+usage = "The script of the chapter SYSTEM3 runs in mode 1: SCSELECT's list of fifteen (SC000, SC020 ... SC280), by story_section / 20. Set by SCSELECT@0x59; read by SYSTEM3@0x26f."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6ad"
+name = "chapter_script_shown"
+category = "index-pointer"
+type = "int"
+usage = "The chapter script's own id, which it writes as it begins. Nothing reads it. Set by SC000@0x3525, SC020@0x3525, SC040@0x3525, SC060@0x3525 and 12 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb43"
+name = "chapter"
+category = "index-pointer"
+type = "int"
+usage = "The chapter, 0 (the prologue, SC000) to 14 (SC280). SAVE shows it at a slot. In chapter 0 the message window's STATUS and ITEM buttons are off. Set by SC000@0x352a, SC020@0x352a, SC040@0x352a, SC060@0x352a and 11 more scripts; read by BUNKI@0x1272, CALLBACK_LOAD@0x5f6, CALLBACK_SETTING@0x49a, CALLBACK_TEXT@0x69a and 46 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6f5"
+name = "story_flags"
+category = "story-flag"
+type = "int[1100]"
+usage = "The flags of the story, 0 or 1. Flag s is 1 once section s has begun: the later chapters ask which sections the player came through. Flags 900 to 999 last for one scene and 1000 to 1099 for one chapter: a scene clears the first and sets 898 + scene_cover, a chapter clears the others. The routines write a flag as its number + 1000. Set by SC000@0x3540, SC020@0x3578, SC040@0x35a2, SC060@0x3578 and 12 more scripts; read by RTN@0x121, SC020@0x35b3, SC040@0x35dd, SC060@0x35b3 and 10 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb42"
+name = "scene_cover"
+category = "index-pointer"
+type = "int"
+usage = "The picture SAVE lays behind a slot saved in this scene: character x 2 + the column of the picture. The character: 0 a dream, 1 クロイツ, 2 フローラ, 3 ティーア, 4 マリア, 5 リカ, 6 ミーツ, 7 アンジェラ, 9 and up others. Set by SC000@0x3d8e, SC020@0x358d, SC040@0x35b7, SC060@0x358d and 10 more scripts; read by SAVE@0x898, SC000@0x3da1, SC020@0x35a0, SC040@0x35ca and 11 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb53"
+name = "affections"
+category = "counter"
+type = "int[8]"
+usage = "How close クロイツ is to each of the heroines, by character: 0 a dream, 1 クロイツ, 2 フローラ, 3 ティーア, 4 マリア, 5 リカ, 6 ミーツ, 7 アンジェラ. A scene adds 5. The chapters from SC080 on ask for 20 to 45, and SC180 for 30 and the right flags to give a heroine her own section. Set by SC020@0xa15d, SC040@0x576d, SC060@0x16172, SC080@0xc9b7 and 5 more scripts; read by SC020@0xa15d, SC040@0x576d, SC060@0x16172, SC080@0xc9b7 and 6 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb41"
+name = "section_loop"
+category = "counter"
+type = "int"
+usage = "-1 lets a chapter's script look for its section once more instead of ending. Everything that sets it sets 0. Set by BTL@0x3c61, SC000@0x1aad1, SC020@0xe23f, SC040@0x4ada and 11 more scripts; read by SC000@0x34e5, SC020@0x34e5, SC040@0x34e5, SC060@0x34e5 and 12 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xadc5"
+name = "section_asked"
+category = "ui-toggle"
+type = "int"
+usage = "The developers' switch: 1 makes a chapter ask for the LABEL to begin at, and keeps SYSTEM3 from running SCSELECT. Nothing sets 1. Set by SC000@0x3517, SC020@0x3517, SC040@0x3517, SC060@0x3517 and 12 more scripts; read by SYSTEM3@0x16b, SC000@0x34cd, SC020@0x34cd, SC040@0x34cd and 13 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x6dc"
+name = "scene_scratch"
+category = "counter"
+type = "int"
+usage = "A cell the scenes put an answer into that they need no more: a picture's third value, the LABEL of section_asked. Read by STAFF@0x3a9c, SC000@0x34fb, SC020@0x34fb, SC040@0x34fb and 33 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xcd5"
+name = "recollection_running"
+category = "ui-toggle"
+type = "int"
+usage = "1 while HMODE shows a scene again: the menu key then asks whether to end it, and -1 ends it. Set by HOSOKU@0x33f0, STAFF@0x33f0, SC000@0x33f0, SC020@0x33f0 and 35 more scripts; read by HOSOKU@0x1eb, STAFF@0x1eb, SC000@0x1eb, SC020@0x1eb and 35 more scripts."
+source = "investigation"
+confidence = "med"
+
+# ---- What a scene shows (docs/mahosuku-data-tables.md, "The chapters") ----
+
+[[global]]
+address = "0x6da"
+name = "background_kind"
+category = "index-pointer"
+type = "int"
+usage = "What lies behind a scene's figures. Set by GAMECLEAR@0x0, GAMESTART@0x4a, HOSOKU@0x34ed, STAFF@0x34ed and 37 more scripts; read by BUNKI@0xe11, CALLBACK_LOAD@0x92, CALLBACK_SETTING@0x39, CALLBACK_TEXT@0x239 and 45 more scripts."
+values = { "0" = "The picture of the place (place_shown), or frame_picture", "1" = "The event picture on surface 4 (event_picture)", "2" = "Black", "3" = "White" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6d9"
+name = "place_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the picture of the place, on surface 5, is the background. background_kind has to be 0. Set by GAMECLEAR@0x5, GAMESTART@0x4f, HOSOKU@0x34fc, STAFF@0x34fc and 37 more scripts; read by BUNKI@0xe52, CALLBACK_LOAD@0x1d6, CALLBACK_SETTING@0x7a, CALLBACK_TEXT@0x27a and 44 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xc85"
+name = "event_picture"
+category = "index-pointer"
+type = "int"
+usage = "The picture on surface 4 when background_kind is 1. SAVE compares it with gallery_pictures, to put another small picture beside the slot for some of them. Set by STAFF@0x3a6b, SC000@0x3746, SC020@0x669b, SC040@0x7cc1 and 30 more scripts; read by SAVE@0x7c9."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xcb7"
+name = "event_picture_y"
+category = "counter"
+type = "int"
+usage = "The first row of the event picture shown. The hidden window lets the player scroll a taller one by 5 (HIDEWIN). Set by HIDEWIN@0x124, STAFF@0x3ab8, SC000@0x3793, SC020@0x66e8 and 32 more scripts; read by BUNKI@0xe26, CALLBACK_LOAD@0x1aa, CALLBACK_SETTING@0x4e, CALLBACK_TEXT@0x24e and 45 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xcb8"
+name = "event_picture_scrolls"
+category = "ui-toggle"
+type = "int"
+usage = "1 when the event picture is taller than the screen, so that hiding the message window lets the player scroll it (HIDEWIN). Set by GAMECLEAR@0xa, GAMESTART@0x54, HOSOKU@0x34f2, STAFF@0x34f2 and 37 more scripts; read by HOSOKU@0x3463, STAFF@0x3463, SC000@0x3463, SC020@0x3463 and 34 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6d6"
+name = "portrait_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the first portrait, on surface 6, is shown. It stands in front of the other two. Set by GAMECLEAR@0x27, GAMESTART@0x71, HOSOKU@0x3511, STAFF@0x3511 and 37 more scripts; read by BUNKI@0xec4, CALLBACK_LOAD@0x248, CALLBACK_SETTING@0xec, CALLBACK_TEXT@0x2ec and 44 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6d7"
+name = "portrait_2_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the second portrait, on surface 7, is shown. Set by GAMECLEAR@0x34, GAMESTART@0x7e, HOSOKU@0x351e, STAFF@0x351e and 37 more scripts; read by BUNKI@0xe82, CALLBACK_LOAD@0x206, CALLBACK_SETTING@0xaa, CALLBACK_TEXT@0x2aa and 44 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6d8"
+name = "portrait_3_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the third portrait, on surface 8, is shown. Set by GAMECLEAR@0x41, GAMESTART@0x8b, HOSOKU@0x352b, STAFF@0x352b and 37 more scripts; read by BUNKI@0xea3, CALLBACK_LOAD@0x227, CALLBACK_SETTING@0xcb, CALLBACK_TEXT@0x2cb and 44 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6ae"
+name = "portrait_x"
+category = "counter"
+type = "int"
+usage = "The left edge of the first portrait. Its lower edge is the screen's. Set by SC000@0x435e, SC020@0x39ee, SC040@0x3bd4, SC060@0x3a7d and 14 more scripts; read by BUNKI@0xed2, CALLBACK_LOAD@0x256, CALLBACK_SETTING@0xfa, CALLBACK_TEXT@0x2fa and 44 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6af"
+name = "portrait_width"
+category = "counter"
+type = "int"
+usage = "Its width. Read by BUNKI@0xed2, CALLBACK_LOAD@0x256, CALLBACK_SETTING@0xfa, CALLBACK_TEXT@0x2fa and 44 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6b0"
+name = "portrait_height"
+category = "counter"
+type = "int"
+usage = "Its height. Read by BUNKI@0xecb, CALLBACK_LOAD@0x24f, CALLBACK_SETTING@0xf3, CALLBACK_TEXT@0x2f3 and 44 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6b1"
+name = "portrait_2_x"
+category = "counter"
+type = "int"
+usage = "The left edge of the second portrait. Set by SC000@0x4640, SC020@0x983f, SC040@0x885c, SC060@0x3f49 and 13 more scripts; read by BUNKI@0xe90, CALLBACK_LOAD@0x214, CALLBACK_SETTING@0xb8, CALLBACK_TEXT@0x2b8 and 44 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6b2"
+name = "portrait_2_width"
+category = "counter"
+type = "int"
+usage = "Its width. Read by BUNKI@0xe90, CALLBACK_LOAD@0x214, CALLBACK_SETTING@0xb8, CALLBACK_TEXT@0x2b8 and 44 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6b3"
+name = "portrait_2_height"
+category = "counter"
+type = "int"
+usage = "Its height. Read by BUNKI@0xe89, CALLBACK_LOAD@0x20d, CALLBACK_SETTING@0xb1, CALLBACK_TEXT@0x2b1 and 44 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6b4"
+name = "portrait_3_x"
+category = "counter"
+type = "int"
+usage = "The left edge of the third portrait. Set by SC000@0x4666, SC020@0x9865, SC040@0x8882, SC060@0x3f6f and 13 more scripts; read by BUNKI@0xeb1, CALLBACK_LOAD@0x235, CALLBACK_SETTING@0xd9, CALLBACK_TEXT@0x2d9 and 44 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6b5"
+name = "portrait_3_width"
+category = "counter"
+type = "int"
+usage = "Its width. Read by BUNKI@0xeb1, CALLBACK_LOAD@0x235, CALLBACK_SETTING@0xd9, CALLBACK_TEXT@0x2d9 and 44 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6b6"
+name = "portrait_3_height"
+category = "counter"
+type = "int"
+usage = "Its height. Read by BUNKI@0xeaa, CALLBACK_LOAD@0x22e, CALLBACK_SETTING@0xd2, CALLBACK_TEXT@0x2d2 and 44 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb46"
+name = "portrait_drawn"
+category = "ui-toggle"
+type = "int"
+usage = "1 once the first portrait was drawn, 0 once its picture was released. Nothing reads it. Set by CALLBACK_LOAD@0xfc, GAMECLEAR@0x2c, GAMESTART@0x76, HIDEWIN@0x141 and 41 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xb47"
+name = "portrait_2_drawn"
+category = "ui-toggle"
+type = "int"
+usage = "The same for the second portrait. Set by CALLBACK_LOAD@0x101, GAMECLEAR@0x39, GAMESTART@0x83, HIDEWIN@0x146 and 41 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xb48"
+name = "portrait_3_drawn"
+category = "ui-toggle"
+type = "int"
+usage = "The same for the third. Set by CALLBACK_LOAD@0x106, GAMECLEAR@0x46, GAMESTART@0x90, HIDEWIN@0x14b and 41 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x6db"
+name = "inset_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the picture on surface 10 (456 x 346) lies in the middle of the scene. Set by GAMECLEAR@0x1f, GAMESTART@0x69, HOSOKU@0x3509, STAFF@0x3509 and 37 more scripts; read by BUNKI@0xee5, CALLBACK_LOAD@0x269, CALLBACK_SETTING@0x10d, CALLBACK_TEXT@0x30d and 44 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6dd"
+name = "message_window_shown"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the message window is shown. Set by BUNKI@0xbbb, GAMECLEAR@0x10f, GAMESTART@0xfa, HOSOKU@0x3441 and 41 more scripts; read by BUNKI@0x13f, CALLBACK_LOAD@0x283, CALLBACK_SETTING@0x14, CALLBACK_TEXT@0x14 and 47 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6e1"
+name = "window_transparency"
+category = "counter"
+type = "int"
+usage = "The message window's transparency, 0 (solid) to 16, as op get-message-window-alpha gives it. Set by BUNKI@0xf06, CALLBACK_LOAD@0x28a, CALLBACK_SETTING@0x12e, CALLBACK_TEXT@0x32e and 44 more scripts; read by BUNKI@0xf09, CALLBACK_LOAD@0x28d, CALLBACK_SETTING@0x131, CALLBACK_TEXT@0x331 and 44 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xc83"
+name = "music_volume"
+category = "counter"
+type = "int"
+usage = "The share of the music's volume a scene asked for, in percent; 100 is the whole, 0 silence or a scene that never asked. Set by CALLBACK_LOAD@0x15d, TRAIN@0x9cc, SC000@0x3737, SC020@0x4489 and 20 more scripts; read by CALLBACK_LOAD@0x11b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xc84"
+name = "music_lowered"
+category = "ui-toggle"
+type = "int"
+usage = "1 while the music is lower than usual (music_volume). Set by CALLBACK_LOAD@0x14d, TRAIN@0x9bc, SC000@0x3727, SC020@0x4479 and 20 more scripts; read by CALLBACK_LOAD@0x111."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xc82"
+name = "scene_sound"
+category = "index-pointer"
+type = "int"
+usage = "The sound a scene repeats on channel 9, or 0. A loaded save starts it again. Set by CALLBACK_LOAD@0x16a, HOSOKU@0x3541, STAFF@0x3541, SYSTEM3@0x2ca and 28 more scripts; read by CALLBACK_LOAD@0x163."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb45"
+name = "text_style"
+category = "index-pointer"
+type = "int"
+usage = "The set of fonts and colours set last, so that a page sets them only when they change. 2 is the messages'. Set by BUNKI@0x70, HOSOKU@0x363e, ITEM@0x5e2, ROOM@0x48f and 6 more scripts; read by BUNKI@0x4e, HOSOKU@0x361c, ITEM@0x5c6, ROOM@0x46d and 6 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xb44"
+name = "voice_carried_over"
+category = "ui-toggle"
+type = "int"
+usage = "1 lets a voice go on over the next page instead of stopping it. Every page clears it. Set by GAMECLEAR@0x5d, GAMESTART@0xa7, HOSOKU@0x377c, ROOM@0x4e3 and 37 more scripts; read by GAMECLEAR@0x4e, GAMESTART@0x98, HOSOKU@0x376d, ROOM@0x4d4 and 37 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x9a1b"
+name = "star_colours_counted"
+category = "counter"
+type = "int[3]"
+usage = "COUNTSTAR adds up the colours whose cell is not 0 (0 紅蓮 (red), 1 翡翠 (green), 2 紺碧 (blue)). SLIDE takes the first cell as the steps of its movement and the second as its direction instead. Set by SC020@0x156ad, SC180@0x3b17, SC240@0x553e, SC280@0x97ce and 1 more script; read by COUNTSTAR@0x0, SLIDE@0x0."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x9a1e"
+name = "stars_counted"
+category = "counter"
+type = "int"
+usage = "COUNTSTAR's answer: the levels of フローラ in the colours asked for, the accessory's among them. SC020 asks for 7, SC180 for 36. Set by COUNTSTAR@0x12; read by COUNTSTAR@0x4d, SC020@0x156bf, SC180@0x3b29, SC240@0x5550 and 1 more script."
+source = "investigation"
+confidence = "high"
+
+# ---- The message window (docs/mahosuku-data-tables.md, "The chapters") ----
+
+[[global]]
+address = "0x6e7"
+name = "window_button_pointed"
+category = "ui-toggle"
+type = "int[14]"
+usage = "1 while the pointer is on a button of the message window: 0 skip, 1 skip what was read, 2 auto, 3 back and 4 forward in the text shown before, 5 hide the window, then 6 SAVE, 7 LOAD, 8 Q-SAVE, 9 Q-LOAD, 10 STATUS, 11 ITEM, 12 TITLE, 13 EXIT. Set by BUNKI@0x5, CALLBACK_TEXT@0x1bb, HOSOKU@0x247, STAFF@0x247 and 38 more scripts; read by BUNKI@0x10a0, CALLBACK_LOAD@0x424, CALLBACK_SETTING@0x2c8, CALLBACK_TEXT@0x4c8 and 44 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xc86"
+name = "window_buttons_enabled"
+category = "ui-toggle"
+type = "int[8]"
+usage = "Which of the eight buttons under the window can be used, SAVE to EXIT. The window's drawing fills it: STATUS and ITEM are off in chapter 0, Q-LOAD without a quick save. Set by BUNKI@0x1280, CALLBACK_LOAD@0x604, CALLBACK_SETTING@0x4a8, CALLBACK_TEXT@0x6a8 and 44 more scripts; read by BUNKI@0x12bb, CALLBACK_LOAD@0x63f, CALLBACK_SETTING@0x4e3, CALLBACK_TEXT@0x6e3 and 44 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6e3"
+name = "window_switch"
+category = "ui-toggle"
+type = "int"
+usage = "The switch the window's second or third button turns over: the engine's skip of read messages, or its auto mode. Set by HOSOKU@0x446, STAFF@0x446, SYSTEM3@0x17c, SC000@0x446 and 36 more scripts; read by HOSOKU@0x443, STAFF@0x443, SC000@0x443, SC020@0x443 and 34 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x6e4"
+name = "pointer_nudge"
+category = "ui-toggle"
+type = "int"
+usage = "0 or 1 by turns: a scene moves the pointer one point up or down so that the engine looks again at what it is on. Set by HOSOKU@0x585, STAFF@0x585, SYSTEM3@0x18b, SC000@0x585 and 36 more scripts; read by HOSOKU@0x56b, STAFF@0x56b, SC000@0x56b, SC020@0x56b and 34 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x6e5"
+name = "pointer_x"
+category = "counter"
+type = "int"
+usage = "Where the pointer is, read for pointer_nudge. Set by HOSOKU@0x3558, STAFF@0x3558, SYSTEM3@0x181 and 1 more script; read by HOSOKU@0x566, STAFF@0x566, SC000@0x566, SC020@0x566 and 34 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0x6e6"
+name = "pointer_y"
+category = "counter"
+type = "int"
+usage = "The same, down. Set by HOSOKU@0x355d, STAFF@0x355d, SYSTEM3@0x186 and 1 more script; read by HOSOKU@0x566, STAFF@0x566, SC000@0x566, SC020@0x566 and 34 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xcb1"
+name = "text_view_direction"
+category = "counter"
+type = "int"
+usage = "Which way the player last moved through the text shown before, -1 or 1, as op query-current-text-redraw gives it; 0 while the page's own text is shown. The window's buttons do nothing while it is not 0. Set by BUNKI@0xf3c, CALLBACK_LOAD@0x2c0, CALLBACK_SETTING@0x164, CALLBACK_TEXT@0x364 and 45 more scripts; read by BUNKI@0xf43, CALLBACK_LOAD@0x2c7, CALLBACK_SETTING@0x16b, CALLBACK_TEXT@0x36b and 44 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xcb2"
+name = "text_view_window"
+category = "index-pointer"
+type = "int"
+usage = "The text box of the message the text view shows, from the same op. Set by BUNKI@0xf3c, CALLBACK_LOAD@0x2c0, CALLBACK_SETTING@0x164, CALLBACK_TEXT@0x364 and 45 more scripts; read by HOSOKU@0x28ae, STAFF@0x28ae, SC000@0x28ae, SC020@0x28ae and 34 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xcb3"
+name = "text_view_record"
+category = "index-pointer"
+type = "int"
+usage = "The first record of that message, from the same op. The page hands it on to redraw it. Set by BUNKI@0xf3c, CALLBACK_LOAD@0x2c0, CALLBACK_SETTING@0x164, CALLBACK_TEXT@0x364 and 45 more scripts; read by HOSOKU@0x28ae, STAFF@0x28ae, SC000@0x28ae, SC020@0x28ae and 34 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xcb4"
+name = "quick_save_state"
+category = "counter"
+type = "int"
+usage = "What the engine said about slot 0: 0 when it holds a save, or when saving it worked. Set by BUNKI@0xbc0, CALLBACK_LOAD@0x611, CALLBACK_SETTING@0x4b5, CALLBACK_TEXT@0x6b5 and 44 more scripts; read by BUNKI@0x12a0, CALLBACK_LOAD@0x624, CALLBACK_SETTING@0x4c8, CALLBACK_TEXT@0x6c8 and 44 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xcb5"
+name = "quick_save_scratch"
+category = "counter"
+type = "int"
+usage = "Takes the seven other answers about slot 0, which nobody needs. Set by BUNKI@0x128d, CALLBACK_LOAD@0x611, CALLBACK_SETTING@0x4b5, CALLBACK_TEXT@0x6b5 and 44 more scripts."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xcd7"
+name = "page_open"
+category = "ui-toggle"
+type = "int"
+usage = "1 while a choice, STATUS, ITEM or SAVE is open: the engine's 設定 then leaves the screen as it is (CALLBACK_SETTING). Set by BUNKI@0x0, ITEM@0x0, SAVE@0x0, STATUS@0x4b; read by CALLBACK_SETTING@0x23."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xcd6"
+name = "window_button_running"
+category = "ui-toggle"
+type = "int"
+usage = "1 while a button of the message window does its work. Nothing reads it. Set by HOSOKU@0x59b, STAFF@0x59b, SC000@0x59b, SC020@0x59b and 34 more scripts."
+source = "investigation"
+confidence = "med"
+
+# ---- Choices (docs/mahosuku-data-tables.md, "The chapters") ----
+
+[[global]]
+address = "0xcb9"
+name = "choice_count"
+category = "counter"
+type = "int"
+usage = "How many lines choice_texts holds. BUNKI clears it as it ends. Set by BUNKI@0xdda, GAMECLEAR@0x1f3, GAMESTART@0x1ab, HOSOKU@0x30e0 and 38 more scripts; read by BUNKI@0xa7, BUNKIMOVE@0x0, GAMECLEAR@0x1db, GAMESTART@0x193 and 39 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x66"
+name = "choice_texts"
+category = "string-table"
+type = "string[10]"
+usage = "The lines of the choice BUNKI shows next. Set by GAMECLEAR@0x1db, GAMESTART@0x193, HOSOKU@0x30c8, STAFF@0x30c8 and 37 more scripts; read by BUNKI@0x186, BUNKIMOVE@0x5."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xcbb"
+name = "choice_values"
+category = "choice-output"
+type = "int[10]"
+usage = "What choice_result becomes for each line. Set by GAMECLEAR@0x1e7, GAMESTART@0x19f, HOSOKU@0x30d4, STAFF@0x30d4 and 37 more scripts; read by BUNKI@0x897."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xcba"
+name = "choice_result"
+category = "choice-output"
+type = "int"
+usage = "The value of the line chosen in BUNKI, HOSOKUSELECT or STAFFSELECT. Set by BUNKI@0x175, HOSOKUSELECT@0x0, STAFFSELECT@0x0; read by BUNKI@0xd67, GAMECLEAR@0x241, GAMESTART@0x1f9, HOSOKU@0x3118 and 40 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xcd9"
+name = "choice_made"
+category = "ui-toggle"
+type = "int"
+usage = "1, which BUNKI and SBUNKI set as they end. Nothing reads it. Set by BUNKI@0xddf, SBUNKI@0x942."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xcc5"
+name = "choice_mode"
+category = "counter"
+type = "int"
+usage = "How BUNKI shows the choice, as bits: 0 leaves out its SAVE and Q-SAVE buttons, 1 puts it in the middle of the screen, 2 lets the right button take the last line, 3 puts it into the upper right corner, 4 at choice_x and choice_y, 5 opens and 6 closes it without the movement, 7 leaves out the sound of the choice. BUNKI sets bit 16 while the choice waits, and SAVE then keeps the message window with the save. Set by BUNKI@0x7a, GAMECLEAR@0x1d6, GAMESTART@0x18e, HOSOKU@0x3106 and 38 more scripts; read by BUNKI@0x7a, BUNKIMOVE@0x55, SAVE@0x820."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xcc6"
+name = "choice_x"
+category = "counter"
+type = "int"
+usage = "The left edge of the choice's window under bit 4 of choice_mode. No script sets it. Read by BUNKI@0x25d, BUNKIMOVE@0xf1."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xcc7"
+name = "choice_y"
+category = "counter"
+type = "int"
+usage = "Its upper edge. Read by BUNKI@0x262, BUNKIMOVE@0xf6."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xcc8"
+name = "slot_question_count"
+category = "counter"
+type = "int"
+usage = "The same as choice_count for SAVE's questions (SBUNKI). Set by SAVE@0x460, SBUNKI@0x93d; read by SAVE@0x454, SBUNKI@0x9c, SBUNKIMOVE@0x0."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x70"
+name = "slot_question_texts"
+category = "string-table"
+type = "string[10]"
+usage = "The lines of the question SAVE asks next (SBUNKI). Set by SAVE@0x454; read by SBUNKI@0xa6, SBUNKIMOVE@0x5."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xcc9"
+name = "slot_question_result"
+category = "choice-output"
+type = "int"
+usage = "The line chosen, from 0. Set by SBUNKI@0x95; read by SAVE@0x496, SBUNKI@0x8d0."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xcd4"
+name = "slot_question_mode"
+category = "counter"
+type = "int"
+usage = "The same as choice_mode for SBUNKI, which has no buttons and no bit 4. Set by SAVE@0x441, SBUNKI@0x95a; read by SBUNKI@0x104, SBUNKIMOVE@0x63."
+source = "investigation"
+confidence = "med"
+
+# ---- Saves (docs/mahosuku-data-tables.md, "Saved state") ----
+
+[[global]]
+address = "0xcb0"
+name = "save_page_mode"
+category = "index-pointer"
+type = "int"
+usage = "How SAVE opens. Set by BUNKI@0xb46, HOSOKU@0x2877, SAVE@0x68e, STAFF@0x2877 and 37 more scripts; read by SAVE@0x418."
+values = { "0" = "To save", "1" = "To load" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6a7"
+name = "save_page"
+category = "index-pointer"
+type = "int"
+usage = "The page of four slots SAVE shows, 0 to 9. Kept in the shared profile. Set by SAVE@0x1ed; read by SAVE@0x3e7."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x64"
+name = "scene_title"
+category = "string-table"
+type = "string"
+usage = "The title of the scene, which SAVE writes at the slot and STATUS shows. Set by SC000@0x3549, SC020@0x3581, SC040@0x35ab, SC060@0x3581 and 24 more scripts; read by SAVE@0x86c, STATUS@0x31f."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x0"
+name = "save_titles"
+category = "string-table"
+type = "string[100]"
+usage = "scene_title of each slot. Kept in the shared profile. Set by SAVE@0x574; read by SAVE@0x580."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3"
+name = "save_chapters"
+category = "data-table"
+type = "int[100]"
+usage = "chapter of each slot. Kept in the shared profile. Set by SAVE@0x58a; read by SAVE@0x596."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x67"
+name = "save_covers"
+category = "data-table"
+type = "int[100]"
+usage = "scene_cover of each slot. Kept in the shared profile. Set by SAVE@0x5a0; read by SAVE@0x5ac."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xcb"
+name = "save_stars"
+category = "data-table"
+type = "int[100][15]"
+usage = "stars of each slot, colour x 5 + part. Kept in the shared profile. Set by SAVE@0x5d3; read by SAVE@0x5e3."
+source = "investigation"
+confidence = "high"
+
+# ---- フローラ (docs/mahosuku-data-tables.md, "フローラ") ----
+
+[[global]]
+address = "0xb4d"
+name = "levels"
+category = "counter"
+type = "int[3]"
+usage = "フローラ's level in each colour, 1 to 20: 0 紅蓮 (red), 1 翡翠 (green), 2 紺碧 (blue). INIT takes them from combatant 1. The training raises them; an incense (items 14 to 16) can carry one past 20, but what is used stops there. Set by INIT@0x0, GAMESTART@0x229, TRAIN@0x770; read by TRAIN@0x7c4, GAMECLEAR@0x26c, SETENP@0x27, SETSTAR@0x29 and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xb50"
+name = "level_changes"
+category = "counter"
+type = "int[3]"
+usage = "A change of each level that is not her own. No script of this version sets one. Read by SETENP@0x2e, SETSTAR@0x30, STATUS@0x3cd."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xbb8"
+name = "accessory"
+category = "index-pointer"
+type = "int"
+usage = "The accessory she wears (17 to 24), or 0. Set by BTL@0x875, GAMESTART@0x26a, INIT@0xf, ITEM@0x401; read by BTL@0x7fe, GAMECLEAR@0x2ad, ITEM@0xa8, SETENP@0x3c and 2 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xbb9"
+name = "item_counts"
+category = "data-table"
+type = "int[100]"
+usage = "How many of each item she has. ADDITEM stops at 1 for item 1 and the accessories, at 9 for the others. Set by BTL@0x3c49, ADDITEM@0x5, GAMESTART@0x253, ITEM@0x3da; read by ADDITEM@0xc, GAMECLEAR@0x296, ITEM@0x398."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xc1d"
+name = "item_seen"
+category = "data-table"
+type = "int[100]"
+usage = "1 for each item she ever had. BTL gives item 1 back after a battle by it. Set by ADDITEM@0x6d, GAMESTART@0x25d; read by BTL@0x3c42, GAMECLEAR@0x2a0, ITEM@0x146."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x963f"
+name = "item_chosen"
+category = "index-pointer"
+type = "int"
+usage = "The item ADDITEM adds, or the one chosen in ITEM or by an enemy's routine, which BTL and TRAIN then use; 0 for none. BTL clears it, and ITEM as it opens. Set by BTL@0x87a, INIT@0x4e, ITEM@0x8, RTN@0x64 and 14 more scripts; read by ADDITEM@0x5, BTL@0x302, TRAIN@0x4c4."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x9640"
+name = "item_amount"
+category = "counter"
+type = "int"
+usage = "How many ADDITEM adds. Set by INIT@0x53, SC020@0xdcdf, SC040@0xe3d2, SC080@0x96e4 and 6 more scripts; read by ADDITEM@0x13."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x9a0c"
+name = "stars"
+category = "counter"
+type = "int[3][5]"
+usage = "SETSTAR's count of what a level is made of, for the page to draw. Part 0 is the level with the accessory, up to 20; 1 what stays of her own; 2 what a change takes; 3 what a change adds; 4 what the accessory adds. Set by SETSTAR@0x7; read by COUNTSTAR@0x42, ITEM@0x54f, SAVE@0x8e4, SETSTAR@0x5b and 2 more scripts."
+source = "investigation"
+confidence = "high"
+
+# ---- The training (docs/mahosuku-data-tables.md, "The training") ----
+
+[[global]]
+address = "0x9899"
+name = "training_length"
+category = "counter"
+type = "int"
+usage = "How many days the training has. TRAIN puts 30 there if it is 0, counts them down in a cell of its own, and puts 0 there when it ends. Set by TRAIN@0xe; read by TRAIN@0x0."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xc81"
+name = "training_colour"
+category = "index-pointer"
+type = "int"
+usage = "The colour trained last: 0 紅蓮 (red), 1 翡翠 (green), 2 紺碧 (blue). A battle begins with it, too. Set by TRAIN@0x626; read by BTL@0x1f, TRAIN@0x217."
+source = "investigation"
+confidence = "high"
+
+# ---- Shared from one play to the next (docs/mahosuku-data-tables.md, "Saved state") ----
+
+[[global]]
+address = "0xc8e"
+name = "game_cleared"
+category = "ui-toggle"
+type = "int"
+usage = "1 once the game was won (GAMECLEAR). A new game reads it, and SC160 asks for it. Kept in the shared profile. Set by GAMECLEAR@0xab, GAMESTART@0x5; read by GAMECLEAR@0xb0, SC160@0x1c2fe."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xc8f"
+name = "carry_over_stored"
+category = "ui-toggle"
+type = "int"
+usage = "1 once GAMECLEAR stored the levels, items and accessory for a new game. Kept in the shared profile. Set by GAMECLEAR@0x18c, GAMESTART@0x8; read by GAMECLEAR@0x18f, GAMESTART@0x3a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xc90"
+name = "carry_over_used"
+category = "ui-toggle"
+type = "int"
+usage = "1 when this play began with what was stored. In a battle that was not lost before, that opens the buttons 勝利 and 敗北, and 時間切れ where there is a time limit. Set by GAMESTART@0x35; read by BTL@0x1a72."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xc91"
+name = "enemies_beaten"
+category = "data-table"
+type = "int[30]"
+usage = "1 for each combatant whose battle ended without a defeat. GAMECLEAR adds them to the shared profile, where a new game reads them. Set by GAMECLEAR@0xb3, BTL@0x1a6b, GAMESTART@0x28; read by BTL@0x21db, GAMECLEAR@0xe8."
+source = "investigation"
+confidence = "high"
+
+# ---- A battle (docs/mahosuku-data-tables.md, "A battle") ----
+
+[[global]]
+address = "0xcda"
+name = "battle_enemy"
+category = "index-pointer"
+type = "int"
+usage = "The combatant フローラ fights in the next battle. Set by SC020@0x18ef1, SC040@0x13835, SC060@0x16150, SC080@0xc995 and 7 more scripts; read by BTL@0x0, SETENP@0x5."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x989f"
+name = "battle_result_sections"
+category = "index-pointer"
+type = "int[3]"
+usage = "story_section after the battle, by battle_result. A 0 leaves system_mode at 4, so that the battle begins again. Set by SC020@0x18ee2, SC040@0x1382b, SC060@0x16146, SC080@0xc986 and 7 more scripts; read by BTL@0x3c4e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x989e"
+name = "battle_result"
+category = "choice-output"
+type = "int"
+usage = "How the battle ended. The next section asks for it. Set by BTL@0x5bc; read by BTL@0x1536, SC020@0x1dfb7, SC060@0x1a3dd."
+values = { "0" = "Won", "1" = "Lost", "2" = "The time ran out" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x123f"
+name = "battle_combatants"
+category = "index-pointer"
+type = "int[2]"
+usage = "The combatant on each side: 0 フローラ, 1 her enemy. Set by SETENP@0x0, BTL@0x3c5; read by BTL@0x1b0d, RTN@0x73, SETENP@0x121."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1241"
+name = "battle_stars"
+category = "counter"
+type = "int[2][3]"
+usage = "The stars each side has left, by colour. A side without any has lost. An attack takes one to three of a colour from the attacker, damage takes any. Set by BTL@0x3a7, SETENP@0x111; read by BTL@0x852, RTN_004@0x8a, RTN_005@0x8a, RTN_006@0x30 and 13 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1247"
+name = "battle_max_stars"
+category = "counter"
+type = "int[2][3]"
+usage = "The stars each side began with: the levels. Set by BTL@0x928, SETENP@0x47; read by BTL@0x9e8, SETENP@0x59."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x124d"
+name = "battle_affinities"
+category = "counter"
+type = "int[2][3]"
+usage = "How well each side bears a colour: -1 badly, 0, 1 well (combatant_affinities). It picks the other side's roulette. Set by RTN_034@0xab, RTN_035@0x11a, SETENP@0x133; read by BTL@0x94f, RTN_034@0x87."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1253"
+name = "battle_attack_seconds"
+category = "counter"
+type = "int[2]"
+usage = "The seconds between two attacks of the side (combatant_attack_seconds). Only the enemy's is read. A routine can change it. Set by RTN_031@0x9e, RTN_032@0xd4, RTN_033@0xd4, SETENP@0x146; read by BTL@0x1a9."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1255"
+name = "battle_items"
+category = "data-table"
+type = "int[2][10]"
+usage = "What the enemy still has (combatant_items); a used one becomes 0. Set by SETENP@0x173, RTN_021@0x93, RTN_022@0xec, RTN_023@0xec and 2 more scripts; read by RTN_021@0x7a, RTN_022@0xd3, RTN_023@0xd3, RTN_024@0x109 and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1269"
+name = "battle_shields"
+category = "index-pointer"
+type = "int[2]"
+usage = "The item that lasts on each side: 7 (防壁の鏡) turns an attack back, 8 (智天使の砂時計) slows the enemy to a fourth for three attacks. 0 for none. Set by SETENP@0x17a, BTL@0xf58; read by BTL@0x20ba, RTN_021@0x48, RTN_022@0x64, RTN_023@0x64 and 2 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x989a"
+name = "acting_side"
+category = "index-pointer"
+type = "int"
+usage = "The side that acts: 0 フローラ, 1 her enemy. Set by BTL@0x136; read by BTL@0x13e, RTN@0x73, RTN_004@0x8a, RTN_005@0x8a and 14 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x989b"
+name = "other_side"
+category = "index-pointer"
+type = "int"
+usage = "The other one. Set by BTL@0x1f8; read by BTL@0x10ea, RTN_006@0x30, RTN_008@0x5f, RTN_009@0x30 and 5 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x989d"
+name = "battle_damage"
+category = "counter"
+type = "int"
+usage = "How many stars the attack takes, 0 to 5. Set by BTL@0x22c; read by BTL@0xc6a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x126b"
+name = "battle_animation"
+category = "index-pointer"
+type = "int"
+usage = "The animation shown, a row of battle_animation_clips. BTANINIT fills the clips from it. Set by BTL@0x227; read by BTANINIT@0x26, BTL@0x139d."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x126c"
+name = "battle_animation_frame"
+category = "counter"
+type = "int"
+usage = "Its frame, from 0. Set by BTL@0x3817; read by BTL@0x22f5."
+source = "investigation"
+confidence = "high"
+
+# ---- The combatants (docs/mahosuku-data-tables.md, "The combatants") ----
+
+[[global]]
+address = "0x7a"
+name = "combatant_names"
+category = "string-table"
+type = "string[30]"
+usage = "EBINIT's combatants, 1 フローラ, 2 to 21 her enemies in the order of the story. No page shows the names. By combatant. Set by EBINIT@0x0."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xcdb"
+name = "combatant_pictures"
+category = "data-table"
+type = "int[30][3]"
+usage = "Its picture in a battle. By combatant and pose: 0 waiting, 1 acting, 2 hit (or after a miss of its own). Set by EBINIT@0x5; read by BTL@0x1b0d."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xd35"
+name = "combatant_backgrounds"
+category = "data-table"
+type = "int[30]"
+usage = "The background of the battle against it. By combatant. Set by EBINIT@0x13d; read by BTL@0x1b01."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xd53"
+name = "combatant_cut_ins"
+category = "data-table"
+type = "int[30]"
+usage = "The picture that crosses the screen at a great blow (大成功), at a special action and when item 1 is used. By combatant. Set by EBINIT@0x14; read by BTL@0x33fe."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xd71"
+name = "combatant_cut_in_voices"
+category = "data-table"
+type = "int[30]"
+usage = "The voice with its cut-in, or 0. By combatant. Set by EBINIT@0x19; read by BTL@0x3469."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xd8f"
+name = "combatant_balloons"
+category = "data-table"
+type = "int[30]"
+usage = "The sheet of its speech balloons, 250 x 130 each and four in a row, which battle_line_balloons counts on. By combatant. Set by EBINIT@0x78, BTL@0x1b79; read by BTL@0x1b6d."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xdad"
+name = "combatant_levels"
+category = "data-table"
+type = "int[30][3]"
+usage = "Its levels, 1 to 20. Row 1 is what フローラ begins with. By combatant and colour: 0 紅蓮 (red), 1 翡翠 (green), 2 紺碧 (blue). Set by EBINIT@0x1e; read by INIT@0x0, SETENP@0xae."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xe07"
+name = "combatant_affinities"
+category = "data-table"
+type = "int[30][3]"
+usage = "How well it bears each colour: -1, 0 or 1. By combatant and colour. Set by EBINIT@0xb4; read by SETENP@0x128."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xe61"
+name = "combatant_animations"
+category = "data-table"
+type = "int[30][15]"
+usage = "The battle_animation of its attacks. By combatant, and by colour x 5 + damage - 1. Set by EBINIT@0x23; read by BTL@0x1088."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1023"
+name = "combatant_colour_weights"
+category = "data-table"
+type = "int[30][3]"
+usage = "How often it picks each colour where its routine leaves that open. By combatant and colour. Set by EBINIT@0xd4, BTL@0x3cc."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x107d"
+name = "combatant_special_animations"
+category = "data-table"
+type = "int[30]"
+usage = "The battle_animation of its special attack. By combatant. Set by EBINIT@0x124; read by BTL@0x278."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x109b"
+name = "combatant_special_damages"
+category = "data-table"
+type = "int[30]"
+usage = "The stars its special attack takes. By combatant. Set by EBINIT@0x129, BTL@0x28b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x10b9"
+name = "combatant_attack_seconds"
+category = "data-table"
+type = "int[30]"
+usage = "The seconds between two of its attacks. By combatant. Set by EBINIT@0x12e; read by SETENP@0x154."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x10d7"
+name = "combatant_routines"
+category = "data-table"
+type = "int[30]"
+usage = "The routine it goes by. By combatant. Set by EBINIT@0x133; read by RTN@0x7a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x10f5"
+name = "combatant_items"
+category = "data-table"
+type = "int[30][10]"
+usage = "The items it can use. Row 1 is what フローラ begins with (INIT). By combatant. Set by EBINIT@0x7d; read by INIT@0x31, SETENP@0x163."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1221"
+name = "combatant_time_limits"
+category = "data-table"
+type = "int[30]"
+usage = "The seconds the battle against it lasts at most, or 0 for no limit. By combatant. Set by EBINIT@0x142, BTL@0x33."
+source = "investigation"
+confidence = "high"
+
+# ---- The enemies' routines (docs/mahosuku-data-tables.md, "The routines") ----
+
+[[global]]
+address = "0x4628"
+name = "current_routine"
+category = "index-pointer"
+type = "int"
+usage = "The routine RTN goes through. Set by RTN@0x81; read by RTN@0xa3, RTN_001@0x8, RTN_004@0x0, RTN_005@0x0 and 15 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4629"
+name = "current_routine_step"
+category = "index-pointer"
+type = "int"
+usage = "The step RTN tries. Set by RTN@0x1ad; read by RTN_001@0x8, RTN_004@0x0, RTN_005@0x0, RTN_006@0x0 and 14 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x462a"
+name = "routine_attack"
+category = "counter"
+type = "int"
+usage = "The attack the routine chose: the number of stars, + 65536 x (colour + 1) where it names a colour. 0 for none. Set by RTN@0x5f, RTN_000@0x8, RTN_001@0x13, RTN_004@0xb5 and 5 more scripts; read by BTL@0x328."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4627"
+name = "routine_result"
+category = "counter"
+type = "int"
+usage = "What the routine has decided so far, as bits: 0 the attack, which ends it, 1 an item (item_chosen), 2 a special action (routine_special). Set by RTN@0x6e, RTN_000@0xd, RTN_001@0x18, RTN_004@0xbc and 16 more scripts; read by RTN@0x1bc, RTN_021@0x0, RTN_022@0x0, RTN_023@0x0 and 8 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x9a0b"
+name = "routine_special"
+category = "index-pointer"
+type = "int"
+usage = "The special action. Set by BTL@0x29f, RTN@0x69, RTN_031@0xaf, RTN_032@0xe5 and 4 more scripts; read by BTL@0x200."
+values = { "1" = "Other battle_attack_seconds", "2" = "Other battle_affinities", "3" = "The special attack" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x9a0a"
+name = "routine_affinities_changed"
+category = "ui-toggle"
+type = "int"
+usage = "1 when the routine changed battle_affinities, so that BTL lays out フローラ's roulette anew. Nothing clears it. Set by RTN_034@0xc0, RTN_035@0x12a; read by BTL@0x2a4."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x462b"
+name = "routine_actions"
+category = "data-table"
+type = "int[30][20]"
+usage = "RTINIT: what the step does, the number of an RTN script: 1 an attack, 4 and 5 one with a colour, 6 to 9 one that asks for the stars of a side, 21 to 25 an item, 31 to 36 a special action. 0 ends the routine. By routine and step, twenty each. Set by RTINIT@0x0; read by RTN@0xa3."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4883"
+name = "routine_chances"
+category = "data-table"
+type = "int[30][20]"
+usage = "The chance in percent that the step is tried. By routine and step, twenty each. Set by RTINIT@0x5; read by RTN@0x194."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4adb"
+name = "routine_values_a"
+category = "data-table"
+type = "int[30][20]"
+usage = "The step's first value: the stars of the attack (1 to 9), the item (21 to 25), the new seconds (31 to 33), or the most stars left (34 to 36). By routine and step, twenty each. Set by RTINIT@0xa; read by RTN_001@0x8, RTN_004@0x0, RTN_005@0x0, RTN_006@0x0 and 14 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4d33"
+name = "routine_values_b"
+category = "data-table"
+type = "int[30][20]"
+usage = "Its second value: the colour + 1 (4, 5, 35), or a number of stars to compare (6 to 9, 22 to 25, 31 to 33). By routine and step, twenty each. Set by RTINIT@0xf; read by RTN_004@0x10, RTN_005@0x10, RTN_006@0x10, RTN_007@0x10 and 10 more scripts."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4f8b"
+name = "routine_values_c"
+category = "data-table"
+type = "int[30][20]"
+usage = "Its third value: a number of stars of that colour (4, 5), or 2 - the new affinity (35). By routine and step, twenty each. Set by RTINIT@0x37; read by RTN_004@0x22, RTN_005@0x22, RTN_035@0x31."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x5693"
+name = "routine_flags_needed"
+category = "story-flag"
+type = "int[30][20]"
+usage = "A story flag + 1000 the step waits for, or 0. RTINIT sets none. By routine and step, twenty each. Read by RTN@0xee."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x58eb"
+name = "routine_flags_excluded"
+category = "story-flag"
+type = "int[30][20]"
+usage = "A story flag + 1000 that stops it, or 0. RTINIT sets none. By routine and step, twenty each. Read by RTN@0x13b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x5b43"
+name = "routine_actions_used"
+category = "data-table"
+type = "int[100]"
+usage = "1 for an action the enemy will not take again in this battle: 31 to 36 set their own. BTL clears them. By the number of the action. Set by BTL@0x1a, RTN_031@0xaa, RTN_032@0xe0, RTN_033@0xe0 and 3 more scripts; read by RTN@0xdb."
+source = "investigation"
+confidence = "high"
+
+# ---- The roulettes (docs/mahosuku-data-tables.md, "A battle") ----
+
+[[global]]
+address = "0x98a2"
+name = "roulette_cells"
+category = "data-table"
+type = "int[36][10]"
+usage = "ROINIT: the ten cells of each roulette: the stars an attack takes, -1 a miss (大失敗), -2 a great blow (大成功), which takes the most there is on the roulette. The row: (level - 1) / 5 x 9 + (the other side's affinity + 1) x 3 + the stars spent - 1. Set by ROINIT@0x0, BTL@0xad9; read by BTL@0xc58."
+source = "investigation"
+confidence = "high"
+
+# ---- What is said in a battle (docs/mahosuku-data-tables.md, "What is said in a battle") ----
+
+[[global]]
+address = "0x5ba7"
+name = "battle_line_events"
+category = "data-table"
+type = "int[1000]"
+usage = "BAINIT's lines, 1 to 594: when it is said. BTL takes the first that fits. By line. Set by BAINIT@0x0; read by BTL@0x16b7."
+values = { "1" = "At an attack", "2" = "At an item", "3" = "At an enemy's special action" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x5f8f"
+name = "battle_line_actors"
+category = "data-table"
+type = "int[1000]"
+usage = "The combatant who acts, 0 for any. By line. Set by BAINIT@0x5; read by BTL@0x16d1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6377"
+name = "battle_line_targets"
+category = "data-table"
+type = "int[1000]"
+usage = "The combatant on the other side, 0 for any. By line. Set by BAINIT@0x23; read by BTL@0x1707."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x675f"
+name = "battle_line_star_limits"
+category = "data-table"
+type = "int[1000][2]"
+usage = "A side has to have fewer stars than this left, 0 for no limit. BAINIT sets none. By line and side. Read by BTL@0x1789."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x6f2f"
+name = "battle_line_colours"
+category = "data-table"
+type = "int[1000]"
+usage = "The colour + 1 of the attack, 0 for any. By line. Set by BAINIT@0x28; read by BTL@0x17dd."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7317"
+name = "battle_line_results"
+category = "data-table"
+type = "int[1000]"
+usage = "What the roulette gave: 1 to 5 stars, 6 a great blow, 7 a miss, 0 for any. By line. Set by BAINIT@0xa; read by BTL@0x181a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x76ff"
+name = "battle_line_items"
+category = "data-table"
+type = "int[1000]"
+usage = "The item used, 0 for any. By line. Set by BAINIT@0x27dd; read by BTL@0x184c."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7ae7"
+name = "battle_line_specials"
+category = "data-table"
+type = "int[1000]"
+usage = "The special action (routine_special), 0 for any. BAINIT sets none. By line. Read by BTL@0x187e."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x7ecf"
+name = "battle_line_balloons"
+category = "data-table"
+type = "int[1000][4]"
+usage = "The speech balloons shown, a number on the combatant's sheet (combatant_balloons) or 0. Columns 0 and 1 are two places for フローラ's, 2 and 3 two for the enemy's; a line fills at most one of each pair. By line. Set by BAINIT@0xf; read by BTL@0x3b18."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x8e6f"
+name = "battle_line_voices"
+category = "data-table"
+type = "int[1000][2]"
+usage = "The voice of each side, or 0. By line and side: 0 フローラ, 1 her enemy. Set by BAINIT@0x14, BTL@0x1915; read by BTL@0x1903."
+source = "investigation"
+confidence = "high"
+
+# ---- The battle animations (docs/mahosuku-data-tables.md, "The battle animations") ----
+
+[[global]]
+address = "0x29dd"
+name = "battle_animation_clips"
+category = "data-table"
+type = "int[1000][3]"
+usage = "BTANINIT2: the clip on each layer, a number BTANINIT knows; 0 for none. By animation and layer, three each. Set by BTANINIT2@0x0; read by BTANINIT@0x26."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x3595"
+name = "battle_animation_starts"
+category = "data-table"
+type = "int[1000][3]"
+usage = "The frame of the animation the clip begins at. By animation and layer, three each. Set by BTANINIT2@0x5, BTL@0x37d7; read by BTL@0x22ea."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x126d"
+name = "battle_animation_x"
+category = "data-table"
+type = "int[1000][3]"
+usage = "How far right the clip is moved. By animation and layer, three each. Set by BTANINIT2@0x50; read by BTL@0x23dc."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x1e25"
+name = "battle_animation_y"
+category = "data-table"
+type = "int[1000][3]"
+usage = "How far down. By animation and layer, three each. Set by BTANINIT2@0x55; read by BTL@0x2400."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x414d"
+name = "clip_pictures"
+category = "index-pointer"
+type = "int[3]"
+usage = "The clip's picture, 0 for an empty layer. By layer, of the row of battle_animation (BTANINIT). Set by BTL@0x362b, BTANINIT@0x53; read by BTL@0x22dc."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4150"
+name = "clip_kinds"
+category = "index-pointer"
+type = "int[3]"
+usage = "How it is drawn. By layer, of the row of battle_animation (BTANINIT). Set by BTL@0x3630, BTANINIT@0x5f; read by BTL@0x243c."
+values = { "0" = "Its light is added", "1" = "It covers what is below" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4153"
+name = "clip_columns"
+category = "counter"
+type = "int[3]"
+usage = "How many frames lie beside each other on the picture. By layer, of the row of battle_animation (BTANINIT). Set by BTL@0x3635, BTANINIT@0x6b; read by BTL@0x2348."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4156"
+name = "clip_rows"
+category = "counter"
+type = "int[3]"
+usage = "How many lie below each other. By layer, of the row of battle_animation (BTANINIT). Set by BTL@0x363a, BTANINIT@0x77; read by BTL@0x235b."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4159"
+name = "clip_lengths"
+category = "counter"
+type = "int[3]"
+usage = "How many frames it has. By layer, of the row of battle_animation (BTANINIT). Set by BTL@0x3657, BTANINIT@0x83; read by BTL@0x377a."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x415c"
+name = "clip_x"
+category = "data-table"
+type = "int[3][100]"
+usage = "Where each frame is drawn. By layer, of the row of battle_animation (BTANINIT). Set by BTL@0x3646; read by BTANINIT@0x8f, BTL@0x23d1."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4288"
+name = "clip_y"
+category = "data-table"
+type = "int[3][100]"
+usage = "The same, down. By layer, of the row of battle_animation (BTANINIT). Set by BTL@0x3652; read by BTANINIT@0xa4, BTL@0x23f5."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x43b4"
+name = "clip_frames"
+category = "data-table"
+type = "int[3][100]"
+usage = "The part of the picture each frame shows, from 1; 0 for none. By layer, of the row of battle_animation (BTANINIT). Set by BTL@0x3663; read by BTANINIT@0xb9, BTL@0x2326."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x44e0"
+name = "clip_opacities"
+category = "data-table"
+type = "int[3][100]"
+usage = "How opaque each frame is, 1 to 16; 0 for 16, too. By layer, of the row of battle_animation (BTANINIT). Set by BTL@0x366f; read by BTANINIT@0xce, BTL@0x2419."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x460c"
+name = "clip_sounds"
+category = "index-pointer"
+type = "int[3][2]"
+usage = "Two sounds of the clip, 0 for none. By layer, of the row of battle_animation (BTANINIT). Set by BTL@0x367b, BTANINIT@0xe3; read by BTL@0x36fb."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4612"
+name = "clip_sound_frames"
+category = "counter"
+type = "int[3][2]"
+usage = "The frame of the clip each begins at, from 1. By layer, of the row of battle_animation (BTANINIT). Set by BTL@0x3687, BTANINIT@0xf3."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x4618"
+name = "clip_hits"
+category = "counter"
+type = "int[3][5]"
+usage = "The frames of the clip, from 1, at which the other side loses a star and jerks; 0 for none. By layer, of the row of battle_animation (BTANINIT). Set by BTL@0x3693, BTANINIT@0x1c2; read by BTL@0x37b0."
+source = "investigation"
+confidence = "high"
+
+# ---- The items (docs/mahosuku-data-tables.md, "The items") ----
+
+[[global]]
+address = "0x98"
+name = "item_names"
+category = "string-table"
+type = "string[100]"
+usage = "ITINIT's items, 1 to 24. By item. Set by ITINIT@0x0; read by ITEM@0x7a3, STATUS@0x36f."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xfc"
+name = "item_texts"
+category = "string-table"
+type = "string[100][3]"
+usage = "The three lines ITEM shows. By item. Set by ITINIT@0xf; read by ITEM@0x894."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x9641"
+name = "item_kinds"
+category = "data-table"
+type = "int[100]"
+usage = "What it is. By item. Set by ITINIT@0x5; read by ITEM@0x11e, RTN_021@0x23, RTN_022@0x3f, RTN_023@0x3f and 2 more scripts."
+values = { "1" = "For a battle (1 to 8)", "2" = "For the training (9 to 16)", "3" = "An accessory (17 to 24)" }
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x96a5"
+name = "item_level_bonuses"
+category = "data-table"
+type = "int[100][3]"
+usage = "What an accessory adds to each level. By item and colour. Set by ITINIT@0x1e0; read by ITEM@0x97b, SETENP@0x3c, SETSTAR@0x3e, STATUS@0x3c2."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0x97d1"
+name = "item_animations"
+category = "data-table"
+type = "int[100][2]"
+usage = "The battle_animation of its use. By item and side: 0 フローラ, 1 her enemy. Set by ITINIT@0xa, BTL@0xd53."
+source = "investigation"
+confidence = "high"
+
+# ---- The gallery (docs/mahosuku-data-tables.md, "The gallery") ----
+
+[[global]]
+address = "0x9a1f"
+name = "gallery_pictures"
+category = "data-table"
+type = "int[1000][2]"
+usage = "CGINIT's pictures, 1 to 164: the picture, and the one SAVE takes for the slot's small picture in its place, or 0. By place. Set by CGINIT@0xf and 1 more script; read by SAVE@0x7be and 1 more script."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa1ef"
+name = "gallery_pages"
+category = "data-table"
+type = "int[1000]"
+usage = "The page of CGMODE it is on, 1 to 6. By place. Set by CGINIT@0x0; read by CGMODE@0x51."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa5d7"
+name = "gallery_sets"
+category = "data-table"
+type = "int[1000]"
+usage = "The set on the page, 1 to 12. By place. Set by CGINIT@0x5; read by CGMODE@0x5f."
+source = "investigation"
+confidence = "high"
+
+[[global]]
+address = "0xa9bf"
+name = "gallery_orders"
+category = "data-table"
+type = "int[1000]"
+usage = "Where in the set it comes. CGMODE goes by the places instead. By place. Set by CGINIT@0xa; read by CGMODE@0x8fd."
+source = "investigation"
+confidence = "med"
+
+[[global]]
+address = "0xada7"
+name = "gallery_scenes"
+category = "data-table"
+type = "int[20]"
+usage = "HLIST: the scripts HMODE runs. By place. Set by HLIST@0x0, HMODE@0x161; read by HMODE@0x14c."
+source = "investigation"
+confidence = "high"
+
+# ---- Record tables ----
+
+[[table]]
+name = "item"
+records = 100
+built_by = "boot"
+usage = "ITINIT's items keyed by id, 1 to 24: 1 to 8 for a battle, 9 to 16 for the training, 17 to 24 accessories. What an item does is in BTL, TRAIN and SETSTAR, by its id."
+
+[table.fields]
+name = "item_names"
+texts = "item_texts"
+kind = "item_kinds"
+level_bonuses = "item_level_bonuses"
+animations = "item_animations"
+
+[table.refs]
+animations = { table = "animation", zero = true }
+
+[[table]]
+name = "combatant"
+records = 30
+built_by = "boot"
+usage = "EBINIT's combatants keyed by id: 1 is フローラ as she begins, 2 to 21 her enemies in the order of the story. battle_enemy picks one."
+
+[table.fields]
+name = "combatant_names"
+pictures = "combatant_pictures"
+background = "combatant_backgrounds"
+cut_in = "combatant_cut_ins"
+cut_in_voice = "combatant_cut_in_voices"
+balloons = "combatant_balloons"
+levels = "combatant_levels"
+affinities = "combatant_affinities"
+attack_animations = "combatant_animations"
+colour_weights = "combatant_colour_weights"
+special_animation = "combatant_special_animations"
+special_damage = "combatant_special_damages"
+attack_seconds = "combatant_attack_seconds"
+routine = "combatant_routines"
+items = "combatant_items"
+time_limit = "combatant_time_limits"
+
+[table.refs]
+attack_animations = { table = "animation", zero = true }
+special_animation = { table = "animation", zero = true }
+routine = { table = "routine", zero = true }
+items = { table = "item", zero = true }
+
+[[table]]
+name = "routine"
+records = 30
+built_by = "boot"
+usage = "RTINIT's routines keyed by id, 1 to 20, up to twenty steps each. RTN goes through the steps from the first and stops at one without an action."
+
+[table.fields]
+actions = "routine_actions"
+chances = "routine_chances"
+values_a = "routine_values_a"
+values_b = "routine_values_b"
+values_c = "routine_values_c"
+flags_needed = "routine_flags_needed"
+flags_excluded = "routine_flags_excluded"
+
+[[table]]
+name = "roulette"
+records = 36
+built_by = "boot"
+usage = "ROINIT's roulettes, ten cells each: 0 to 35 by the level, the other side's affinity and the stars spent (roulette_cells)."
+
+[table.fields]
+cells = "roulette_cells"
+
+[[table]]
+name = "battle_line"
+records = 1000
+built_by = "boot"
+usage = "BAINIT's lines keyed by number, 1 to 594. BTL takes the first one that fits, so a line put after another that fits as well is never said."
+
+[table.fields]
+event = "battle_line_events"
+actor = "battle_line_actors"
+target = "battle_line_targets"
+star_limits = "battle_line_star_limits"
+colour = "battle_line_colours"
+result = "battle_line_results"
+item = "battle_line_items"
+special = "battle_line_specials"
+balloons = "battle_line_balloons"
+voices = "battle_line_voices"
+
+[table.refs]
+actor = { table = "combatant", zero = true }
+target = { table = "combatant", zero = true }
+item = { table = "item", zero = true }
+
+[[table]]
+name = "animation"
+records = 1000
+built_by = "boot"
+usage = "BTANINIT2's animations keyed by number: up to three clips of BTANINIT, each with the frame it begins at and how far it is moved."
+
+[table.fields]
+clips = "battle_animation_clips"
+starts = "battle_animation_starts"
+x = "battle_animation_x"
+y = "battle_animation_y"
+
+[[table]]
+name = "gallery_picture"
+records = 1000
+built_by = "boot"
+usage = "CGINIT's pictures of CGMODE keyed by place, 1 to 164."
+
+[table.fields]
+pictures = "gallery_pictures"
+page = "gallery_pages"
+set = "gallery_sets"
+order = "gallery_orders"
+
+[[table]]
+name = "clip"
+records = 3
+built_by = "animation_shown"
+usage = "The clips of the animation shown (battle_animation), one for each layer. BTANINIT fills them, and BTL has emptied them before."
+
+[table.fields]
+picture = "clip_pictures"
+kind = "clip_kinds"
+columns = "clip_columns"
+rows = "clip_rows"
+length = "clip_lengths"
+x = "clip_x"
+y = "clip_y"
+frames = "clip_frames"
+opacities = "clip_opacities"
+sounds = "clip_sounds"
+sound_frames = "clip_sound_frames"
+hits = "clip_hits"
+
+# ---- Scopes ----
+
+[[scope]]
+name = "animation_shown"
+first = 1
+last = 999
+usage = "The animation shown, by battle_animation. BTANINIT fills one clip for each layer."
+
+[scope.tables]
+clip = "clip"

@@ -1,0 +1,378 @@
+# What 魔法が世界を救います！'s scripts do, in words (game data export spec §8.2): hand-written notes that
+# tools/reference_bundle.py merges with the committed script index, docs/script-index-mahosuku.json, into the
+# reference bundle's games/mahosuku/scripts.json. The format is vm-map/scripts-kamidori.toml's. Every note here
+# comes from docs/mahosuku-data-tables.md. The chapters and scenes (SC…, SP…) have none: that document says how the
+# story goes through them.
+
+# ----------------------------------------------------------------------------------------------------- the start
+
+[[script]]
+name = "SYSTEM3"
+summary = "The first script the engine runs. It sets up the text boxes, the settings and the keys, runs INIT2 with the tables of the boot, shows LOGO and OP once, then INIT and TITLE. After that it runs what system_mode says: a chapter, a battle or the training."
+source = "docs/mahosuku-data-tables.md (The start)"
+
+[[script]]
+name = "INIT2"
+summary = "Runs the seven table scripts of the boot."
+source = "docs/mahosuku-data-tables.md (The start)"
+
+[[script]]
+name = "INIT"
+summary = "The start of a new play before the title: フローラ's levels and her four first items."
+source = "docs/mahosuku-data-tables.md (The start)"
+
+[[script]]
+name = "LOGO"
+summary = "Shows one of nine films of the logo, at random among those whose picture was seen."
+source = "docs/mahosuku-data-tables.md (The start)"
+
+[[script]]
+name = "OP"
+summary = "Plays the opening movie."
+source = "docs/mahosuku-data-tables.md (The start)"
+
+[[script]]
+name = "TITLE"
+summary = "The title page: a new play, the gallery, the saves and the exit. Left alone, it plays the opening movie again."
+source = "docs/mahosuku-data-tables.md (The start)"
+
+[[script]]
+name = "GAMESTART"
+summary = "Begins a new play. Once a play was won, it asks whether to take over its levels, items and accessory."
+source = "docs/mahosuku-data-tables.md (The start)"
+
+[[script]]
+name = "GAMECLEAR"
+summary = "Marks the play as won in the shared profile and asks whether to store what a new play can take over."
+source = "docs/mahosuku-data-tables.md (The start)"
+
+# ---------------------------------------------------------------------------------------------------- the tables
+
+[[script]]
+name = "ITINIT"
+summary = "Fills the 24 items: their names, texts and kinds, what an accessory adds, and the animations of their use."
+source = "docs/mahosuku-data-tables.md (The items)"
+
+[[script]]
+name = "EBINIT"
+summary = "Fills the 21 combatants, フローラ first."
+source = "docs/mahosuku-data-tables.md (The combatants)"
+
+[[script]]
+name = "RTINIT"
+summary = "Fills the 20 routines of the enemies."
+source = "docs/mahosuku-data-tables.md (The routines)"
+
+[[script]]
+name = "ROINIT"
+summary = "Fills the 36 roulettes of a battle, ten cells each."
+source = "docs/mahosuku-data-tables.md (A battle)"
+
+[[script]]
+name = "BAINIT"
+summary = "Fills the 594 lines of a battle: when each is said, its speech balloons and its voices."
+source = "docs/mahosuku-data-tables.md (What is said in a battle)"
+
+[[script]]
+name = "BTANINIT2"
+summary = "Fills the battle animations: the clip on each of three layers, when it begins and where it is."
+source = "docs/mahosuku-data-tables.md (The battle animations)"
+
+[[script]]
+name = "BTANINIT"
+summary = "Fills the clips of the animation in battle_animation: picture, frames, sounds and strikes."
+source = "docs/mahosuku-data-tables.md (The battle animations)"
+[script.arguments]
+battle_animation = "The animation."
+
+[[script]]
+name = "CGINIT"
+summary = "Fills the gallery's pictures, with their pages and sets."
+source = "docs/mahosuku-data-tables.md (The gallery)"
+
+# ----------------------------------------------------------------------------------------------------- the story
+
+[[script]]
+name = "SCSELECT"
+summary = "Finds the script of the chapter story_section is in, twenty sections each."
+source = "docs/mahosuku-data-tables.md (The chapters)"
+[script.arguments]
+story_section = "The section of the story."
+
+[[script]]
+name = "BUNKI"
+summary = "Shows a choice of up to ten lines and leaves the value of the one taken in choice_result."
+source = "docs/mahosuku-data-tables.md (The chapters)"
+[script.arguments]
+choice_count = "How many lines there are."
+choice_values = "What choice_result becomes for each line. The lines are in choice_texts."
+choice_mode = "How the choice is shown, as bits."
+
+[[script]]
+name = "BUNKIMOVE"
+summary = "Moves the window of a choice in or out."
+source = "docs/mahosuku-data-tables.md (The chapters)"
+[script.arguments]
+choice_closing = "0 opens the window, 1 closes it."
+choice_count = "How many lines there are."
+choice_mode = "How the choice is shown, as bits."
+
+[[script]]
+name = "HIDEWIN"
+summary = "Lets the player scroll an event picture taller than the screen while the message window is hidden, until the right button."
+source = "docs/mahosuku-data-tables.md (The chapters)"
+
+[[script]]
+name = "SLIDE"
+summary = "Changes the picture by sliding the new one in from a side."
+source = "docs/mahosuku-data-tables.md (The chapters)"
+[script.arguments]
+star_colours_counted = "The first cell is the steps of the movement, the second its direction."
+
+[[script]]
+name = "FLASHFADE"
+summary = "Changes the picture through a flash."
+source = "docs/mahosuku-data-tables.md (The chapters)"
+
+[[script]]
+name = "CALLBACK_LOAD"
+summary = "Runs after a load: sets up the text, the pictures and the music of the scene again."
+source = "docs/mahosuku-data-tables.md (Saved state)"
+
+[[script]]
+name = "CALLBACK_TEXT"
+summary = "Runs when the player moves through the text shown before: draws the message window for that message."
+source = "docs/mahosuku-data-tables.md (The chapters)"
+
+[[script]]
+name = "CALLBACK_SETTING"
+summary = "Runs when the engine's 設定 was changed: draws the message window again, unless a page is open."
+source = "docs/mahosuku-data-tables.md (The chapters)"
+
+[[script]]
+name = "GAMEOVER"
+summary = "Shows the end of a play that was lost."
+source = "docs/mahosuku-data-tables.md (The start)"
+
+[[script]]
+name = "COUNTSTAR"
+summary = "Adds up フローラ's levels in the colours asked for."
+source = "docs/mahosuku-data-tables.md (フローラ)"
+[script.arguments]
+star_colours_counted = "1 for each colour to add."
+
+# -------------------------------------------------------------------------------------------- フローラ and the items
+
+[[script]]
+name = "SETSTAR"
+summary = "Works out how each of her levels is made up, for the pages that draw them."
+source = "docs/mahosuku-data-tables.md (フローラ)"
+
+[[script]]
+name = "STATUS"
+summary = "The page of her levels and of the chapter."
+source = "docs/mahosuku-data-tables.md (フローラ)"
+
+[[script]]
+name = "ADDITEM"
+summary = "Gives フローラ an item, up to the number she can hold."
+source = "docs/mahosuku-data-tables.md (The items)"
+[script.arguments]
+item_chosen = "The item."
+item_amount = "How many."
+
+[[script]]
+name = "ITEM"
+summary = "The page of the items. In a battle and in the training it uses one, and in a chapter and in the training it puts an accessory on or off."
+source = "docs/mahosuku-data-tables.md (The items)"
+
+[[script]]
+name = "TRAIN"
+summary = "The training: 30 days, and a roulette of twelve cells for each colour."
+source = "docs/mahosuku-data-tables.md (The training)"
+
+# ------------------------------------------------------------------------------------------------------ a battle
+
+[[script]]
+name = "BTL"
+summary = "A battle against battle_enemy, from its opening to its result."
+source = "docs/mahosuku-data-tables.md (A battle)"
+[script.arguments]
+battle_enemy = "The combatant フローラ fights."
+battle_result_sections = "The section after the battle, by its result."
+
+[[script]]
+name = "SETENP"
+summary = "Lays both sides of a battle out: stars, affinities, speed and the enemy's items."
+source = "docs/mahosuku-data-tables.md (A battle)"
+[script.arguments]
+battle_enemy = "The combatant フローラ fights."
+
+[[script]]
+name = "RTN"
+summary = "Goes through the steps of the enemy's routine until one of them attacks."
+source = "docs/mahosuku-data-tables.md (The routines)"
+
+[[script]]
+name = "RTN_000"
+summary = "The attack without a step: one star."
+source = "docs/mahosuku-data-tables.md (The routines)"
+
+[[script]]
+name = "RTN_001"
+summary = "Attacks with a stars."
+source = "docs/mahosuku-data-tables.md (The routines)"
+
+[[script]]
+name = "RTN_004"
+summary = "Attacks with a stars in colour b while the enemy has at least c stars of it."
+source = "docs/mahosuku-data-tables.md (The routines)"
+
+[[script]]
+name = "RTN_005"
+summary = "Attacks with a stars in colour b while the enemy has at most c stars of it."
+source = "docs/mahosuku-data-tables.md (The routines)"
+
+[[script]]
+name = "RTN_006"
+summary = "Attacks with a stars while the other side has at most b stars."
+source = "docs/mahosuku-data-tables.md (The routines)"
+
+[[script]]
+name = "RTN_007"
+summary = "Attacks with a stars while the enemy has at most b stars."
+source = "docs/mahosuku-data-tables.md (The routines)"
+
+[[script]]
+name = "RTN_008"
+summary = "Attacks with a stars while the enemy is ahead by at least b stars."
+source = "docs/mahosuku-data-tables.md (The routines)"
+
+[[script]]
+name = "RTN_009"
+summary = "Attacks with a stars while the enemy is behind by at least b stars."
+source = "docs/mahosuku-data-tables.md (The routines)"
+
+[[script]]
+name = "RTN_021"
+summary = "Uses item a."
+source = "docs/mahosuku-data-tables.md (The routines)"
+
+[[script]]
+name = "RTN_022"
+summary = "Uses item a while the other side has at most b stars."
+source = "docs/mahosuku-data-tables.md (The routines)"
+
+[[script]]
+name = "RTN_023"
+summary = "Uses item a while the enemy has at most b stars."
+source = "docs/mahosuku-data-tables.md (The routines)"
+
+[[script]]
+name = "RTN_024"
+summary = "Uses item a while the enemy is ahead by at least b stars."
+source = "docs/mahosuku-data-tables.md (The routines)"
+
+[[script]]
+name = "RTN_025"
+summary = "Uses item a while the enemy is behind by at least b stars."
+source = "docs/mahosuku-data-tables.md (The routines)"
+
+[[script]]
+name = "RTN_031"
+summary = "Makes the enemy attack every a seconds, once it has at most b stars."
+source = "docs/mahosuku-data-tables.md (The routines)"
+
+[[script]]
+name = "RTN_032"
+summary = "Makes the enemy attack every a seconds, once it is ahead by at least b stars."
+source = "docs/mahosuku-data-tables.md (The routines)"
+
+[[script]]
+name = "RTN_033"
+summary = "Makes the enemy attack every a seconds, once it is behind by at least b stars."
+source = "docs/mahosuku-data-tables.md (The routines)"
+
+[[script]]
+name = "RTN_034"
+summary = "Lets the enemy bear every colour better by one, once it has at most a stars."
+source = "docs/mahosuku-data-tables.md (The routines)"
+
+[[script]]
+name = "RTN_035"
+summary = "Sets how well the enemy bears colour b, once it has at most a stars."
+source = "docs/mahosuku-data-tables.md (The routines)"
+
+[[script]]
+name = "RTN_036"
+summary = "The enemy's special attack, once it has at most a stars."
+source = "docs/mahosuku-data-tables.md (The routines)"
+
+# ------------------------------------------------------------------------------------- the gallery and the saves
+
+[[script]]
+name = "ROOM"
+summary = "The page that leads to the pictures, the scenes, the music, the staff's comments and アナスタシア's explanations."
+source = "docs/mahosuku-data-tables.md (The gallery)"
+
+[[script]]
+name = "CGMODE"
+summary = "The pictures of the gallery."
+source = "docs/mahosuku-data-tables.md (The gallery)"
+
+[[script]]
+name = "HMODE"
+summary = "The scenes that can be shown again."
+source = "docs/mahosuku-data-tables.md (The gallery)"
+
+[[script]]
+name = "HLIST"
+summary = "Fills the list of the scenes HMODE shows."
+source = "docs/mahosuku-data-tables.md (The gallery)"
+
+[[script]]
+name = "MMODE"
+summary = "The music."
+source = "docs/mahosuku-data-tables.md (The gallery)"
+
+[[script]]
+name = "STAFF"
+summary = "The staff's comments."
+source = "docs/mahosuku-data-tables.md (The gallery)"
+
+[[script]]
+name = "STAFFSELECT"
+summary = "The list of the staff's twenty comments; choice_result says which one was taken."
+source = "docs/mahosuku-data-tables.md (The gallery)"
+
+[[script]]
+name = "HOSOKUSELECT"
+summary = "The list of アナスタシア's thirteen explanations; choice_result says which one was taken."
+source = "docs/mahosuku-data-tables.md (The gallery)"
+
+[[script]]
+name = "HOSOKU"
+summary = "アナスタシア's explanations of the game's world."
+source = "docs/mahosuku-data-tables.md (The gallery)"
+
+[[script]]
+name = "SAVE"
+summary = "The page of the saves: 40 slots, to save, load, move, copy or delete."
+source = "docs/mahosuku-data-tables.md (Saved state)"
+[script.arguments]
+save_page_mode = "0 to save, 1 to load."
+
+[[script]]
+name = "SBUNKI"
+summary = "Shows SAVE's question and leaves the line taken in slot_question_result."
+source = "docs/mahosuku-data-tables.md (Saved state)"
+[script.arguments]
+slot_question_count = "How many lines there are. They are in slot_question_texts."
+slot_question_mode = "How the question is shown, as bits."
+
+[[script]]
+name = "SBUNKIMOVE"
+summary = "Moves the window of SAVE's question in or out."
+source = "docs/mahosuku-data-tables.md (Saved state)"
+[script.arguments]
+choice_closing = "0 opens the window, 1 closes it."

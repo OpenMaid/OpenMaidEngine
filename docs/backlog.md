@@ -994,7 +994,11 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 7 is done (2026-12-27), P3:** saves, settings and the menu are the original's, and each engine loads the other's save
     (`engine-re.md`, "Saves and settings in 3.32A"). It showed one thing that holds for every build: a load empties the table of the
     controls, which the port did not do.
-  - **Next:** step 9, the data tables, and then step 8, the comparison of the battles, the training and the other pages.
+  - **Step 9 is done (2026-12-28):** `mahosuku-data-tables.md` covers the start, the chapters and what leads from one section to the
+    next, the items, the training, the combatants, the reckoning of a battle, the enemies' routines, the battle animations, the
+    gallery and saved state; `vm-map/globals-mahosuku.toml` names 179 globals and declares 8 tables; the script index and the notes on
+    66 scripts are there. Not declared: what the project site would publish (`vm-map/entities-mahosuku.toml`).
+  - **Next:** step 8, the comparison of the battles, the training and the other pages, then step 10, M1 and M3.
 - **Onboard 峰深き瀬にたゆたう唄 (tayuuta, AGE 3.32I, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "let's get
   started on tayuuta". The sixth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until
   the user says so. It stands at **P3** and **M3** since 2026-12-27.

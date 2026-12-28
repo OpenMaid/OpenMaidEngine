@@ -841,11 +841,22 @@ TAYUUTA: dict[str, Leader] = {
     "BTANINIT2": Leader("G", 0x17e5ed, 6000, stride=5),   # battle animations, five layers each; no strings
 }
 
+MAHOSUKU: dict[str, Leader] = {
+    "ITINIT": Leader("GS", 0x98, 100, arrays=(("G", 0x96a5, 3),)),   # items, from 1; five accessories write the array
+    "EBINIT": Leader("GS", 0x7a, 30),   # combatants, from 1
+    "RTINIT": Leader("G", 0x462b, 600, group=20),   # routines, twenty steps each; no strings
+    "ROINIT": Leader("G", 0x98a2, 36, stride=10,   # roulettes, ten cells each; no strings
+                     arrays=(("G", 0x98a2, 10),)),   # BTL's array of three before it would move the base
+    "BAINIT": Leader("G", 0x5ba7, 1000),   # what is said in a battle; no strings
+    "BTANINIT2": Leader("G", 0x29dd, 1000, stride=3),   # battle animations, three layers each; no strings
+    "CGINIT": Leader("G", 0x9a1f, 1000, stride=2),   # pictures of the gallery
+}
+
 LEADERS: dict[str, Leader] = {"arterial": ARTERIAL, "verita": VERITA, "bg0": BG0, "koukaku": KOUKAKU,
                                "ladea": LADEA, "rhapsody": RHAPSODY, "sankai": SANKAI,
                                "amayui": AMAYUI, "fuukan": FUUKAN, "tenmei": TENMEI,
                                "labyrinth": LABYRINTH, "bg2": BG2, "pg2": PG2, "kuutei": KUUTEI,
-                               "reiki": REIKI, "tayuuta": TAYUUTA}.get(paths.CONTEXT.profile_id, {})
+                               "reiki": REIKI, "tayuuta": TAYUUTA, "mahosuku": MAHOSUKU}.get(paths.CONTEXT.profile_id, {})
 AREA: AreaRule | None = AREAS.get(paths.CONTEXT.profile_id)
 
 

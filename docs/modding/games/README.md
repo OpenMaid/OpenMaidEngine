@@ -269,9 +269,9 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Boot script | `SYSTEM3.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/mahosuku/` beside the repository by default |
 | Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/mahosuku/` of the engine's data folder) |
-| OMS modules | `mahosuku.scripts` (generated; no `mahosuku.globals`, the game has no registry yet) |
+| OMS modules | `mahosuku.globals`, `mahosuku.scripts` (generated) |
 | Speakers | no dialogue prelude yet |
-| Tables | none yet |
+| Tables | `item[100]` (5 fields), `combatant[30]` (16 fields), `routine[30]` (7 fields), `roulette[36]` (1 fields), `battle_line[1000]` (10 fields), `animation[1000]` (4 fields), `gallery_picture[1000]` (4 fields), `clip[3]` (12 fields) ([reference](../../global-reference-mahosuku.md)) |
 | Named patch points | none yet (fragments use offsets) |
 | Publisher's page | none |
 | Guide | [Mahou ga Sekai o Sukuimasu!'s guide](mahosuku.md) |
