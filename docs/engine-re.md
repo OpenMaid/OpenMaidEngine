@@ -6003,6 +6003,26 @@ its index is 1, with its closing edge too. And the nearest point is worked out a
 DirectDraw and makes no Direct3D device, which is what sets the x87 to single precision in SYS4 ("The x87 runs at single
 precision"). The port has both as `AgercMapRules.Lands` in `AgercMap`.
 
+### Battles, the home, the map and the pages against the original (2026-12-28)
+
+The parts a new game reaches late were played on both side by side, with the random numbers made equal (`rand-seed 13`). Both ran a
+copy of the install with scripts compiled by `omp export`: the title's last entry goes straight to a chosen battle, the home, the
+town map or a section of the story. A battle follows the mouse and does not wait, so its script got a player of its own, which acts
+by the count of the script's ticks and stops at chosen ticks. Both engines then play the same battle however fast they run, and each
+stop is a picture to compare.
+
+| What | How it compares |
+|---|---|
+| Seventeen battles (11, 27, 32, 33, 36, 42, 46, 47, 51, 53, 54, 56, 66, 71, 103, 108 and 113), about 360 stops: each of the rules 1 to 10 by which one is won, collisions, falls, items, skills and cut-ins, the keyboard's control (51), 30 frames a second (54) and a game speed of 75 (56) | the same to the pixel, and each ends at the same moment on both |
+| The points after a victory, and the scene that follows | the same to the pixel |
+| The page before a battle: the stage's information, the pairs, the choice; the page of the two sides | the same but for the figures, which bob by the clock; the page of the two sides to the pixel |
+| The home: its menu, a training from the choice to its result, the page of the talk that spends points | the same to the pixel but for the small animated figures |
+| The town map with its places, both tabs of the status page | the same to the pixel; for the status page, in pictures taken where the figures stand alike |
+| Every template of the scene module in a scene of our own, the question page, a save and its load | the same but for the wait mark, which moves by the clock |
+
+The gallery and every explicit part (all `SP*` scripts, the home's second entry) were left out, and so were the tutorial and
+the mouse wheel. No fault of the port came up.
+
 ### Where the port differs from AGE 3.35E on purpose
 
 The rows of 3.32I's table above hold here too, but for the one about a save's comment, which this game does not have; and so do the rows
