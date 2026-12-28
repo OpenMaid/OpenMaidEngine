@@ -935,7 +935,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     `[1660564, 2, 37249, 2, 2, 2]`. 26 settings pairs, no key and no file type the other games lack. Catalog and script revision are
     冥色の隷姫's, so the title tells the two apart. The engine is pinned and compared with 3.30D and 3.37C (`engine-re.md`, "AGE 3.32I").
   - **The install is at the game's update 1.01.** Its 39 loose scripts, dated 28 and 29 August 2006, are byte for byte the 39 files
-    of `TAYUUTA_101M.EXE` beside them (listed and unpacked with 7-Zip, not run). Each replaces a script of the archives.
+    of `TAYUUTA_101M.EXE` beside them (listed and unpacked with 7-Zip, not run). Each stands in for a script of the archives, and
+    31 of them differ from it.
   - **Step 3 is done (2026-12-27), P1:** the profile, the engine build 3.32I (3.30D's child) and the ABI layer `SYS3324`, which
     is now observed in two games. Op `0x31` has its handler (`engine-re.md`, "The transition area"), so no opcode is without one, and
     the catalog scan agrees with the intake. No script passes an operand its handler does not read, but for op `0x1a7`'s, the
@@ -958,7 +959,11 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 8 is done (2026-12-27):** a fixed floor and one made at random, two battles, the pages of the field, the shops, the
     status page and a save in the dungeon run on both as the original has them (`engine-re.md`, "The dungeon, battles and the
     shops against the original"). No fault of the port came up.
-  - **Next:** step 10, M1 and M3.
+  - **Step 10 is at M1 (2026-12-27):** every script rebuilds from Open Maid Script at the three levels, `tayuuta-base` carries
+    the toolchain (`oms/adv.oms`) and 18 patch points in both revisions of the scripts update 1.01 changed, and two examples
+    play on both targets. The guide is `modding/games/tayuuta.md`. A language package showed a fault of the port, which is
+    fixed: a narrowed glyph on a text surface left a black column beside it.
+  - **Next:** M3, the base mod's events, helpers and data files.
 - **Onboard 冥色の隷姫 (reiki, AGE 3.30D, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "Let's take on reiki
   next". The fifth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until the user says
   so. It stands at **P3** and **M3** since 2026-12-27.

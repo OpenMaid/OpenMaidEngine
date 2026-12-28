@@ -1732,9 +1732,10 @@ targets reach the same offsets, and their shots are alike but for the turning wa
 `bg2-prologue-line.steps` does the same for 戦女神2's prologue, SC2990, with `oms/examples/mods/example.bg2-prologue-line`,
 and `bg2-new-scene.steps` plays `example.bg2-new-scene`: a scene from the mod's own catalog with a save made in it, and its load.
 `pg2-prologue-line.steps` and `pg2-new-scene.steps` play 幻燐の姫将軍2's two of the same kind, in SC000,
-`kuutei-prologue-line.steps` and `kuutei-new-scene.steps` 空帝戦騎's, in its SC000, and `reiki-prologue-line.steps` and
-`reiki-new-scene.steps` 冥色の隷姫's, in SC480.
-Each says at its top how the exported mod gets into a native scratch copy. Both targets pass all eight, and their shots are the same
+`kuutei-prologue-line.steps` and `kuutei-new-scene.steps` 空帝戦騎's, in its SC000, `reiki-prologue-line.steps` and
+`reiki-new-scene.steps` 冥色の隷姫's, in SC480, and `tayuuta-prologue-line.steps` and `tayuuta-new-scene.steps`
+峰深き瀬にたゆたう唄's, in SC0000.
+Each says at its top how the exported mod gets into a native scratch copy. Both targets pass all ten, and their shots are the same
 but for the mark that turns at the window's lower right (2026-12-26 and 27).
 `reiki-test-start.steps` plays `example.reiki-test-start` the same way: the page of settings, 冥色の隷姫's first map and its 軍事
 page, the first two the same to the pixel on both targets and the third but for two arrows that pulse (2026-12-27).

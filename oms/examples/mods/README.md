@@ -406,6 +406,16 @@ Each folder is an unpacked Open Maid Pack; `Ome.Cli omp build DIR` packs one int
   `GAMESTART.BIN`. `tools/drive/scenarios/port/reiki-base-events.steps` runs the four through a legion raised, a battle that takes
   a country's last base, the shop, a save on the map and its load, and the end of the week.
 
+- `example.tayuuta-prologue-line` is 峰深き瀬にたゆたう唄's first mod (`docs/modding/games/tayuuta.md`): a page before the first
+  one of its prologue (SC0000, site 0x5046, the instruction that empties the window), through `tayuuta.adv`.
+  `NaturalBootIntegrationTests.MinefukakiSeNiTayutauUtaPrologueFragmentIsTheFirstPage` boots a new game into it, and
+  `tools/drive/scenarios/tayuuta-prologue-line.steps` plays it on both targets, native AGE on the exported `SC0000.BIN`.
+- `example.tayuuta-new-scene` adds two scripts in its own append catalog, the first selector, since the install has no append.
+  AUTO, its startup script, renames item 1 at its first rank through a call the link adds, and SCENE is two pages that the
+  prologue runs before its first page, the second with a speaker's name and the item's new one. It targets `native`.
+  `NaturalBootIntegrationTests.MinefukakiSeNiTayutauUtaNewSceneModPlaysItsSceneBeforeTheProloguesFirstPage` boots into it, and
+  `tools/drive/scenarios/tayuuta-new-scene.steps` plays it on both targets, with a save made in the scene and its load.
+
 - `example.maidinbunny-prologue-line` is めいどいんばに～'s first mod (`docs/modding/games/maidinbunny.md`): a page before the first
   one of its prologue (S_001, site 0xf59, the instruction that resets the text box), through `maidinbunny.adv`, whose lines
   name the box they stand in. `NaturalBootIntegrationTests.MaidInBunnyPrologueFragmentIsTheFirstPage` boots a new game into

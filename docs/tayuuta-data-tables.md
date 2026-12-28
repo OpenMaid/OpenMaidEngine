@@ -52,7 +52,7 @@ also take over the members' levels, the skills, the money with the items, and th
 | `CGINIT` | boot | the gallery's pictures |
 | `OPINIT` | boot | the help for each line of `CONFIG` and `GAMESTART` |
 | `CHINIT` | before the title | the members' values at the start |
-| `ENINIT`, `TRINIT` | on demand | the groups of enemies and the found things of the floor |
+| `ENINIT`, `TRINIT` | as a floor is entered or a save in it loaded | the groups of enemies and the found things of the floor |
 | `SHINIT`, `CIINIT1` to `CIINIT3` | on demand | the goods of a shop; what two items make |
 | `CCINIT` | on demand | what a class brings, in tenths where it is a growth |
 | `ORINIT` | on demand | the fortune teller's hints |
@@ -262,7 +262,8 @@ When a new screen has enemies (`screen_enemy_count`), they get all their HP back
 
 1. `screens_since_encounter` goes up by one, and picks the column of `floor_encounter_chances`: 1 to 3, 4 to 6, 7 to 9,
    10 to 12, more. The skills 魔物封鎖 and 呼び寄せ of the active member change the chance.
-2. `ENINIT` fills twelve groups by the floor's `floor_encounter_tables`. A group's weight is `encounter_weights`, and
+2. One of twelve groups is drawn, which `ENINIT` filled by the floor's `floor_encounter_tables` when `FLOOR` entered it or a
+   save in the dungeon was loaded. A group's weight is `encounter_weights`, and
    after eight hours in the dungeon its second value is added every ten minutes.
 3. `SETENP` makes the group at combatants 420 to 499, and `encounter_formations` says where it may stand: anywhere, not
    next to the party, or at least four steps away, and whether close together. Five groups are kept, so that a screen
@@ -276,7 +277,8 @@ What it wears (places 0 to 2 of `unit_items`) it always has, at the rank of `dif
 behind by `unit_item_chances`. What it carries (places 3 to 7) it has by that chance, at a rank drawn by
 `floor_item_rank_weights`, and then always leaves it. `unit_thefts` is the one 盗む can take.
 
-`TRINIT` fills the found things in the same way by `loot_table`. `SETTREASURE` draws one of them.
+`TRINIT` fills the found things in the same way by `loot_table`, which `FLOOR` sets to the floor's `floor_loot_tables`.
+`SETTREASURE` draws one of them. The scenes `SC1900`, `SC1910` and `SC1920` fill another list before it draws.
 
 ## The combatants
 

@@ -1,0 +1,30 @@
+# 峰深き瀬にたゆたう唄's prologue with oms/examples/mods/example.tayuuta-prologue-line: the title, a new game and SC0000's
+# first page, which is the mod's. Native AGE takes the exported patch in a scratch copy of its own:
+#   Ome.Cli omp export --game tayuuta --output-dir build/games/tayuuta/export-prologue-line --mod oms/examples/mods/example.tayuuta-prologue-line
+#   py -3.11 -X utf8 tools/native_scratch.py --game tayuuta --name prologue --replace --overlay build/games/tayuuta/export-prologue-line/SC0000.BIN
+#   py -3.11 -X utf8 tools/drive.py --game tayuuta native start --exe build/games/tayuuta/native-scratch-prologue/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game tayuuta port start --mod oms/examples/mods/example.tayuuta-prologue-line
+#   py -3.11 -X utf8 tools/drive.py --game tayuuta <target> run tools/drive/scenarios/tayuuta-prologue-line.steps
+# Both targets show the mod's page at SC0000@0x50a9 and the game's first page after it at SC0000@0x5109 (0x50a3 unpatched),
+# and their shots are the same to the pixel but for the mark that turns at the window's lower right (2026-12-27).
+
+rand-seed 13
+wait-state script=OP timeout=90
+wait 1
+click adv.next                             # ends the movie
+wait-state script=TITLE timeout=60
+wait 4                                     # its entries come in
+move title.start
+wait 0.5
+click title.start hold=200
+wait-state script=GAMESTART timeout=60
+settle timeout=20
+move start.game
+wait 0.5
+click start.game hold=200
+wait-state top=SC0000@0x50a9 timeout=60
+settle timeout=20
+shot tayuuta-prologue-line-page1
+advance
+expect top=SC0000@0x5109
+shot tayuuta-prologue-line-page2

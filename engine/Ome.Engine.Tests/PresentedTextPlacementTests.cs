@@ -107,6 +107,28 @@ public class PresentedTextPlacementTests
         Assert.NotEqual(glyph, glyph with { WidthPercent = 80 });
     }
 
+    [Fact]
+    public void ANarrowedGlyphsWholeCellGetsItsBackgroundBack()
+    {
+        // Where the background goes back before each glyph (GlyphBackdrop), the cell that is copied to the screen has to be
+        // covered at every width: a column left out is copied as it is, which is black.
+        AdvTextStyle style = Style with { PrimaryFontSize = 20 };   // a half cell is 10 wide, as the rasterizer's glyphs are
+        IReadOnlyList<GlyphRasterRequest> requests = ImmediateSurfaceTextRenderer.CreateRequests(
+            "below", style, GlyphRasterPolicy.PortableUnicode);
+        for (int percent = 50; percent <= 100; percent++)
+        {
+            var restored = new List<int>();
+            var backdrop = new GlyphBackdrop((_, x, _, width, _) => restored.Add(x + width));
+            GlyphTextLayoutResult result = new RetainedGlyphLayoutEngine(Cache()).Render(
+                new RgbaImage(80, 24, new byte[80 * 24 * 4]),
+                new GlyphTextLayoutOptions(0, 0, 0, 80, 24, true, style, Backdrop: backdrop),
+                requests.Select(request => request with { WidthPercent = percent }).ToArray());
+            Assert.Equal(5, restored.Count);
+            Assert.All(restored.Zip(result.Records), pair => Assert.True(pair.First >= pair.Second.Right,
+                $"{percent} %: the background ends at {pair.First}, the cell at {pair.Second.Right}"));
+        }
+    }
+
     // ---- extents, fit, alignment ---------------------------------------------------------------------------------
 
     [Fact]

@@ -5927,7 +5927,7 @@ shakes = "clip_shakes"
 name = "encounter_table"
 first = 1
 last = 60
-usage = "A list of groups of enemies, by the floor's floor_encounter_tables. ENCOUNT has ENINIT fill it anew each time."
+usage = "A list of groups of enemies, by the floor's floor_encounter_tables. FLOOR has ENINIT fill it when a floor is entered or a save in the dungeon is loaded, and ENCOUNT draws from it."
 
 [scope.tables]
 group = "encounter_group"
@@ -5936,7 +5936,7 @@ group = "encounter_group"
 name = "loot_list"
 first = 1
 last = 67
-usage = "A list of found things, by loot_table. SETTREASURE has TRINIT fill it anew each time."
+usage = "A list of found things, by loot_table. FLOOR has TRINIT fill it by floor_loot_tables when a floor is entered or a save in the dungeon is loaded, and the scenes SC1900, SC1910 and SC1920 fill another one before SETTREASURE draws."
 
 [scope.tables]
 entry = "loot"

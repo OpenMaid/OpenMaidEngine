@@ -1,0 +1,884 @@
+oms 1
+// 峰深き瀬にたゆたう唄 ADV prelude (spec §11.2): the parts of a dialogue page, the pictures of a scene, its message window and
+// face, the scene header's handlers and the routines the scenes share. Drafted 2026-12-27 from the core decompile of the
+// prologue, whose header 104 scenes carry unchanged. Maintained by hand since.
+//
+// A page is written in parts. The first line of a page with a speaker is the name:
+//
+//     page()
+//     "フィーノ"
+//     voice(0x51)
+//     "「さて、行きますか」"
+//     wait_page()
+//
+// A page without one says where its text begins:
+//
+//     page()
+//     narration(two_lines)
+//     "静かな夜が明けた。"
+//     wait_page()
+module tayuuta.adv
+use tayuuta.scripts
+
+// The start of a scene's script: which surfaces a load fills again, the buttons and the key of the message window, where a
+// load comes back in, and where the window's text goes. A script of its own begins with this, a jump to the next label
+// and, there, continue_save_load_stack_restore().
+inline scene_header() {
+    clear_surface_reloads()
+    set_surface_reload(0x4, 0x1)
+    set_surface_reload(0x5, 0x1)
+    set_surface_reload(0x6, 0x1)
+    set_surface_reload(0x7, 0x1)
+    set_surface_reload(0x8, 0x1)
+    set_surface_reload(0xf, 0x1)
+    set_surface_reload(0x3d, 0x1)
+    set_surface_reload(0x48, 0x1)
+    set_surface_reload(0x49, 0x1)
+    set_surface_reload(0x4a, 0x1)
+    set_surface_reload(0x4b, 0x1)
+    set_surface_reload(0x51, 0x1)
+    coroutine_save_yield_handlers(hide_message_window, show_message_window)
+    register_adv_hotspots()
+    if G[0x0] == 0x1 && G[0x5f19f] == 0x0 {
+        mark_save_resume_frame()
+    }
+    set_adv_text_layout_origin(0x1, 0x96, 0x190)
+}
+
+// A scene that runs another script calls cancel_hotspot_wait() before it and this after it: the other script put its own
+// handlers in the place of the scene's.
+inline resume_scene() {
+    coroutine_save_yield_handlers(hide_message_window, show_message_window)
+    register_adv_hotspots()
+    mark_save_resume_frame()
+}
+
+// Up to three small pictures of a scene can move, by an interrupt that runs ANIME every tenth of a second. The scenes stop
+// it while they change what the screen shows, and start it again after.
+inline stop_animations() {
+    G[0x7b2ed] = 0x1
+    if G[0x73098] {
+        zero_int_range(G[0x73099], 0x3)
+        clear_run_state_0x1000()
+    }
+}
+inline move_animations() {
+    G[0x7b2ed] = 0x0
+    if G[0x73098] {
+        arm_interval_interrupt(0x64, 0x1e)
+    }
+}
+
+// The pictures of the scene are on the screen now: what moves may be drawn over them.
+inline pictures_drawn() {
+    G[0x1371] = 0x1
+    G[0x1372] = 0x1
+    G[0x1373] = 0x1
+    copy_inline_int_array(G[0x7308c], [0x1, 0x1, 0x1])
+}
+
+// Empties the message window for a new page. The voice of the page before stops, unless G[0x1370] says that this page goes
+// on with it.
+inline page() {
+    reset_adv_text_layout(0x1)
+    redraw_scene()
+    stop_voice()
+}
+
+// The voice of the page before stops, unless G[0x1370] is 1, which holds for one page.
+inline stop_voice() {
+    if G[0x1370] == 0x0 {
+        reset_message_voice_state()
+    }
+    G[0x1370] = 0x0
+}
+
+// The voice of a page, between the speaker's name and the text.
+inline voice(voice: const) {
+    play_voice(voice)
+}
+
+// Where the text of a page without a speaker begins, so that so many lines stand in the middle of the window. A page of
+// this kind with a voice has voice() after it, one without has narration().
+enum lines {
+    one_line = 0x33
+    two_lines = 0x22
+    three_lines = 0x11
+}
+inline voiced_narration(lines: lines, voice: const) {
+    set_adv_text_cursor(0x1, 0x23, 0x28 + lines)
+    play_voice(voice)
+}
+inline narration(lines: lines) {
+    set_adv_text_cursor(0x1, 0x23, 0x28 + lines)
+    arm_voice_duck_release()
+}
+
+// One line of a page, the speaker's name too. A string by itself in a page is this template.
+@dialogue inline line(text: text) {
+    show_text(0x0, text)
+    end_text_line(0x0)
+}
+
+// A part of a line that ends in a word with its reading over it. What follows, as a line of its own, goes on in the same
+// line of the page.
+inline furigana(text: text, word: text, reading: text) {
+    show_text(0x0, text)
+    display_furigana(0x0, word, reading)
+}
+
+// Waits for the player at the end of the page.
+inline wait_page() {
+    wait_for_input(0x0)
+    end_text_line(0x0)
+}
+
+// The message window comes, or goes, with the next fade_scene.
+inline show_window() {
+    G[0xb29] = 0x1
+    arm_voice_duck_release()
+}
+inline hide_window() {
+    G[0xb29] = 0x0
+    arm_voice_duck_release()
+}
+
+// Draws the scene as it is now and fades the screen to it, in sixteen times `time` milliseconds. With the option for fades
+// off (G[0xb2d]) it changes at once.
+inline fade_scene(time: const) {
+    stop_animations()
+    stop_voice()
+    copy_picture_rect(0x3, 0xe, 0x0, 0x0, 0x320, 0x258, 0x0, 0x0, 0x1)
+    draw_scene()
+    if G[0xb2d] {
+        copy_picture_rect(0x3, 0x0, 0x0, 0x0, 0x320, 0x258, 0x0, 0x0, 0x1)
+    } else {
+        crossfade_surfaces(0xe, 0x3, time)
+    }
+    pictures_drawn()
+    move_animations()
+}
+
+// Draws the scene as it is now, with no fade.
+inline redraw_scene() {
+    draw_scene()
+    copy_picture_rect(0x3, 0x0, 0x0, 0x0, 0x320, 0x258, 0x0, 0x0, 0x1)
+    pictures_drawn()
+}
+
+// Shakes the scene: so many pictures of it, each moved a little, ten milliseconds apart. The game's own scenes mostly take
+// 0x32, half a second. With the option for fades off nothing moves.
+inline shake_scene(count: const) {
+    stop_animations()
+    if G[0xb2d] == 0x0 {
+        shake_surface(0x3, 0xa, count, 0x2)
+    }
+    pictures_drawn()
+    move_animations()
+}
+
+// Black bars at the top and the bottom come in, or go away, a line of them `height` pixels high in so many steps of ten
+// milliseconds. The game's own scenes take 0xa steps and 0x28 pixels. They are drawn over a full picture alone.
+inline show_bars(steps: const, height: const) {
+    G[0x192ea2] = steps
+    G[0x192ea3] = height
+    G[0x192ea4] = 0x1
+    cancel_hotspot_wait()
+    run BELT
+    resume_scene()
+}
+inline hide_bars(steps: const, height: const) {
+    G[0x192ea2] = steps
+    G[0x192ea3] = height
+    G[0x192ea4] = 0x0
+    cancel_hotspot_wait()
+    run BELT
+    resume_scene()
+}
+
+// The portraits: one in the middle, one at the left behind it and one at the right behind it, each on the lower edge of
+// the screen. A picture shows with the next fade_scene.
+inline portrait(picture: const) {
+    G[0xb22] = 0x1
+    G[0x1371] = 0x0
+    G[0x732b3] = 0x0
+    G[0x732b4] = 0x0
+    load_picture(picture, 0x6)
+    query_surface(0x6, out G[0xb11], out G[0xb12], out G[0xb28])
+    G[0xb10] = 0x190 - G[0xb11] / 0x2
+}
+inline portrait_left(picture: const) {
+    G[0xb23] = 0x1
+    G[0x1372] = 0x0
+    G[0x732b5] = 0x0
+    G[0x732b6] = 0x0
+    load_picture(picture, 0x7)
+    query_surface(0x7, out G[0xb14], out G[0xb15], out G[0xb28])
+    G[0xb13] = 0xc8 - G[0xb14] / 0x2
+}
+inline portrait_right(picture: const) {
+    G[0xb24] = 0x1
+    G[0x1373] = 0x0
+    G[0x732b7] = 0x0
+    G[0x732b8] = 0x0
+    load_picture(picture, 0x8)
+    query_surface(0x8, out G[0xb17], out G[0xb18], out G[0xb28])
+    G[0xb16] = 0x258 - G[0xb17] / 0x2
+}
+inline clear_portrait() {
+    G[0xb22] = 0x0
+    G[0x1371] = 0x0
+    G[0x732b3] = 0x0
+    G[0x732b4] = 0x0
+    release_picture_surface(0x6)
+}
+inline clear_portrait_left() {
+    G[0xb23] = 0x0
+    G[0x1372] = 0x0
+    G[0x732b5] = 0x0
+    G[0x732b6] = 0x0
+    release_picture_surface(0x7)
+}
+inline clear_portrait_right() {
+    G[0xb24] = 0x0
+    G[0x1373] = 0x0
+    G[0x732b7] = 0x0
+    G[0x732b8] = 0x0
+    release_picture_surface(0x8)
+}
+
+// The small face at the left of the message window. It shows with the next fade_scene, while the window does.
+inline face(picture: const) {
+    G[0xb27] = 0x1
+    G[0x1374] = 0x0
+    load_picture(picture, 0x3d)
+    query_surface(0x3d, out G[0xb20], out G[0xb21], out G[0xb28])
+}
+inline clear_face() {
+    G[0xb27] = 0x0
+    G[0x1374] = 0x0
+    release_picture_surface(0x3d)
+}
+
+// A picture over the portraits, moved by x and y from the middle of the screen: an item, a letter.
+inline inset(picture: const, x: const, y: const) {
+    G[0x77a8f] = 0x1
+    load_picture(picture, 0x51)
+    query_surface(0x51, out G[0x77a92], out G[0x77a93], out G[0xb28])
+    G[0x77a90] = 0x190 - G[0x77a92] / 0x2 + x
+    G[0x77a91] = 0x12c - G[0x77a93] / 0x2 + y
+}
+inline clear_inset() {
+    G[0x77a8f] = 0x0
+    release_picture_surface(0x51)
+}
+
+// Take away one of the three pictures that move.
+inline clear_layer_0() {
+    G[0x73089] = 0x0
+    G[0x7308c] = 0x0
+    release_picture_surface(0x49 + 0x0)
+    G[0x73098] = G[0x73089] | G[0x7308a] | G[0x7308b]
+    if G[0x73098] == 0x0 {
+        clear_run_state_0x1000()
+    }
+}
+inline clear_layer_1() {
+    G[0x7308a] = 0x0
+    G[0x7308d] = 0x0
+    release_picture_surface(0x49 + 0x1)
+    G[0x73098] = G[0x73089] | G[0x7308a] | G[0x7308b]
+    if G[0x73098] == 0x0 {
+        clear_run_state_0x1000()
+    }
+}
+inline clear_layer_2() {
+    G[0x7308b] = 0x0
+    G[0x7308e] = 0x0
+    release_picture_surface(0x49 + 0x2)
+    G[0x73098] = G[0x73089] | G[0x7308a] | G[0x7308b]
+    if G[0x73098] == 0x0 {
+        clear_run_state_0x1000()
+    }
+}
+
+// Takes away the portraits, the inset, the face and what moves. A new background and a plain screen do it too.
+inline clear_figures() {
+    clear_portrait()
+    clear_portrait_left()
+    clear_portrait_right()
+    clear_inset()
+    clear_face()
+    clear_layer_0()
+    clear_layer_1()
+    clear_layer_2()
+}
+
+// The picture behind the scene's figures. town_picture() and full_picture() put one on the screen that stays while figures
+// come and go; event_picture() takes the figures away and may be larger than the screen.
+inline full_picture(picture: const) {
+    clear_event_picture()
+    load_picture(picture, 0x5)
+    G[0xb25] = 0x1
+}
+
+// The same for a place that has pictures for the times of the day and for snow: BGLOAD takes the one that goes with
+// sky_look.
+inline town_picture(picture: const) {
+    clear_event_picture()
+    G[0x192e9f] = picture
+    cancel_hotspot_wait()
+    run BGLOAD
+    resume_scene()
+    G[0xb25] = 0x1
+}
+inline clear_event_picture() {
+    if G[0xb26] {
+        G[0xb26] = 0x0
+        G[0x73076] = 0x0
+        G[0x7b2bc] = 0x0
+    }
+}
+inline event_picture(picture: const) {
+    G[0xb25] = 0x0
+    G[0xb26] = 0x1
+    G[0x73076] = picture
+    load_picture(picture, 0x4)
+    clear_figures()
+    query_surface(0x4, out G[0xb32], out G[0xb33], out G[0xb28])
+    if G[0xb32] <= 0x320 && G[0xb33] <= 0x258 {
+        G[0x7b2bc] = 0x0
+        G[0x7b2ba] = 0x0
+        G[0x7b2bb] = 0x0
+    }
+}
+
+// The whole screen in one color, with no figures on it.
+inline black_screen() {
+    G[0xb25] = 0x0
+    G[0xb26] = 0x2
+    fill_picture_rect(0x4, 0x0, 0x0, 0x320, 0x258, 0x0)
+    clear_figures()
+}
+inline white_screen() {
+    G[0xb25] = 0x0
+    G[0xb26] = 0x3
+    fill_picture_rect(0x4, 0x0, 0x0, 0x320, 0x258, 0xffffff)
+    clear_figures()
+}
+
+// A sound, and one that goes on until stop_sounds().
+inline sound(sound: const) {
+    sfx_load(sound, 0x0)
+    sfx_start(0x0)
+}
+inline loop_sound(sound: const) {
+    G[0x73073] = sound
+    sfx_load(sound, 0x9)
+    sfx_start_loop(0x9)
+}
+inline stop_sounds() {
+    sfx_release(0x0)
+    sfx_release(0x9)
+    G[0x73073] = 0x0
+}
+
+// The music goes to so many percent of its volume in so many milliseconds. 0 and 0x64 are the whole volume again.
+inline music_volume(percent: const, time: const) {
+    fade_bgm(percent * 0x64, time)
+    if percent == 0x0 || percent == 0x64 {
+        set_voice_bgm_duck_control(0x0)
+        G[0x73294] = 0x0
+    } else {
+        set_voice_bgm_duck_control(0x1)
+        G[0x73294] = 0x1
+    }
+    G[0x73293] = percent
+}
+
+// Puts so many of an item into the bag, or takes them out of it with a count below 0. G[0xb28] is the item's place then,
+// 0 when there was no room for it (ADDITEM). Rank 0 is the first rank.
+inline give_item(item: const, rank: const, count: const) {
+    G[0x8a5e3] = item
+    G[0x8a5e4] = rank
+    G[0x8a5e5] = 0x0
+    G[0x8a5e6] = count
+    cancel_hotspot_wait()
+    run ADDITEM
+    resume_scene()
+}
+
+// Raises one of a member's values, from 1 the HP, 2 the MP and 3 the SP, and from 4 to 19 命中, 回避, 攻撃 and 防御 in
+// turn for each of the four kinds of attack (ADDPARA).
+inline raise_value(member: const, value: const, by: const) {
+    G[0x192ea2] = member
+    G[0x192ea3] = value
+    G[0x192ea4] = by
+    run ADDPARA
+}
+
+// Lets so many minutes pass within a scene, without touching what the scene as a whole will take (FORWARDTIME).
+inline pass_minutes(minutes: const) {
+    G[0x7306d] = G[0x7306c]
+    G[0x73070] = G[0x7306f]
+    G[0x7306c] = minutes
+    G[0x7306f] = 0x0
+    run FORWARDTIME
+    G[0x7306c] = G[0x7306d]
+    G[0x7306f] = G[0x73070]
+}
+
+// The next day begins (FORWARDDAY).
+inline new_day() {
+    cancel_hotspot_wait()
+    run FORWARDDAY
+    resume_scene()
+}
+
+// The comment a save of this part of the scene gets.
+inline save_comment(text: text) {
+    GS[0x12c] = set_string(text)
+}
+
+// A question: choice() for each answer, then ask(). The answer's number, from 0 in the order they were given, is in
+// G[0x7b2c5], or the value choice_value() gave it.
+inline choice(text: text) {
+    GS[0x7bf][G[0x7b2c4]] = set_string(text)
+    G[0x7b2c6][G[0x7b2c4]] = G[0x7b2c4]
+    G[0x7b2c4] += 0x1
+}
+inline choice_value(text: text, value: const) {
+    GS[0x7bf][G[0x7b2c4]] = set_string(text)
+    G[0x7b2c6][G[0x7b2c4]] = value
+    G[0x7b2c4] += 0x1
+}
+inline ask() {
+    G[0x7b2da] = 0x2
+    stop_animations()
+    cancel_hotspot_wait()
+    run BUNKI
+    resume_scene()
+    move_animations()
+}
+
+// What stands on surface 3 of the scene: the picture behind it with its bars, the portraits, the inset, the message window
+// with its face, and the window's buttons. draw_scene() is this, and a button that the pointer comes to or leaves draws it
+// all again.
+inline draw_parts() {
+    if G[0x7b2c2] {
+        goto drawn
+    }
+    G[0x7b2c2] = 0x1
+    if G[0xb26] {
+        if G[0xb26] == 0x1 {
+            copy_picture_rect(0x4, 0x3, G[0x7b2ba], G[0x7b2bb], 0x320, 0x258, 0x0, 0x0, 0x1)
+        } else {
+            copy_picture_rect(0x4, 0x3, 0x0, 0x0, 0x320, 0x258, 0x0, 0x0, 0x1)
+        }
+    } else if G[0xb25] {
+        copy_picture_rect(0x5, 0x3, 0x0, 0x0, 0x320, 0x258, 0x0, 0x0, 0x1)
+        if G[0x78a3d] {
+            fill_picture_rect(0x3, 0x0, 0x0, 0x320, G[0x78a3d], 0x0)
+            fill_picture_rect(0x3, 0x0, 0x258 - G[0x78a3d], 0x320, G[0x78a3d], 0x0)
+        }
+    } else if G[0x73072] {
+        copy_picture_rect(0xa, 0x3, 0x0, 0x0, 0x320, 0x258, 0x0, 0x0, 0x1)
+        if G[0x78a3d] {
+            fill_picture_rect(0x3, 0x0, 0x0, 0x320, G[0x78a3d], 0x0)
+            fill_picture_rect(0x3, 0x0, 0x258 - G[0x78a3d], 0x320, G[0x78a3d], 0x0)
+        }
+    } else {
+        fill_picture_rect(0x3, 0x0, 0x0, 0x320, 0x258, 0x0)
+    }
+    if G[0xb23] {
+        copy_picture_rect(0x7, 0x3, 0x0, 0x0, G[0xb14], G[0xb15], G[0xb13] + G[0x732b5], 0x258 - G[0xb15] + G[0x732b6], 0x1)
+    }
+    if G[0xb24] {
+        copy_picture_rect(0x8, 0x3, 0x0, 0x0, G[0xb17], G[0xb18], G[0xb16] + G[0x732b7], 0x258 - G[0xb18] + G[0x732b8], 0x1)
+    }
+    if G[0xb22] {
+        copy_picture_rect(0x6, 0x3, 0x0, 0x0, G[0xb11], G[0xb12], G[0xb10] + G[0x732b3], 0x258 - G[0xb12] + G[0x732b4], 0x1)
+    }
+    if G[0x77a8f] {
+        copy_picture_rect(0x51, 0x3, 0x0, 0x0, G[0x77a92], G[0x77a93], G[0x77a90], G[0x77a91], 0x1)
+    }
+    if G[0x79404] {
+        copy_picture_rect(0x48, 0x3, 0x0, 0x0, 0x320, 0xc8, 0x0, 0xa0, 0x1)
+    }
+    if G[0xb29] {
+        G[0xb2e] = get_message_window_alpha()
+        blend_two_surfaces(0x11, 0x3, 0x3, 0x0, 0xc8, 0x28a, 0xc8, 0x96, 0x190, 0x28a, 0xc8, G[0xb2e])
+        if G[0xb27] {
+            copy_picture_rect(0x3d, 0x3, 0x0, 0x0, G[0xb20], G[0xb21], 0x0, 0x19f, 0x1)
+        }
+        if G[0xb2b] {
+            copy_picture_rect(0x11, 0x3, 0x0, 0x0, 0x28a, 0xc8, 0x96, 0x190, 0x1)
+            if G[0xb2a] == 0x1 {
+                G[0xb30] = get_auto_message()
+                if G[0xb30] {
+                    copy_picture_rect(0x11, 0x3, 0x180, 0x190, 0x20, 0x14, 0x250, 0x199, 0x1)
+                }
+                G[0xb30] = get_message_skip_enabled()
+                if G[0xb30] {
+                    copy_picture_rect(0x11, 0x3, 0x1a0, 0x190, 0x20, 0x14, 0x27a, 0x199, 0x1)
+                }
+                G[0xb30] = get_read_message_skip()
+                if G[0xb30] {
+                    copy_picture_rect(0x11, 0x3, 0x1c0, 0x190, 0x20, 0x14, 0x2a4, 0x199, 0x1)
+                }
+                query_current_text_redraw(out G[0x7b2bf], out G[0x7b2c0], out G[0x7b2c1])
+                if G[0x7b2bf] {
+                    copy_picture_rect(0x11, 0x3, 0xc0, 0x190, 0x20, 0x14, 0x250, 0x199, 0x1)
+                    copy_picture_rect(0x11, 0x3, 0xe0, 0x190, 0x20, 0x14, 0x27a, 0x199, 0x1)
+                    copy_picture_rect(0x11, 0x3, 0x100, 0x190, 0x20, 0x14, 0x2a4, 0x199, 0x1)
+                    if G[0xb37] {
+                        copy_picture_rect(0x11, 0x3, 0x60, 0x190, 0x20, 0x14, 0x2c6, 0x199, 0x1)
+                        copy_picture_rect(0x11, 0x3, 0x15c, 0x1a4, 0x64, 0x18, 0x2b5, 0x181, 0x1)
+                    }
+                    if G[0xb38] {
+                        copy_picture_rect(0x11, 0x3, 0x80, 0x190, 0x20, 0x14, 0x2e8, 0x199, 0x1)
+                        copy_picture_rect(0x11, 0x3, 0x1c0, 0x1a4, 0x64, 0x18, 0x2b5, 0x181, 0x1)
+                    }
+                    copy_picture_rect(0x11, 0x3, 0x160, 0x190, 0x20, 0x14, 0x2fc, 0x23b, 0x1)
+                    goto buttons
+                }
+                if G[0xb34] {
+                    copy_picture_rect(0x11, 0x3, 0x0, 0x190, 0x20, 0x14, 0x250, 0x199, 0x1)
+                    copy_picture_rect(0x11, 0x3, 0x0, 0x1a4, 0x74, 0x18, 0x250, 0x181, 0x1)
+                }
+                if G[0xb35] {
+                    copy_picture_rect(0x11, 0x3, 0x20, 0x190, 0x20, 0x14, 0x27a, 0x199, 0x1)
+                    copy_picture_rect(0x11, 0x3, 0x74, 0x1a4, 0x74, 0x18, 0x250, 0x181, 0x1)
+                }
+                if G[0xb36] {
+                    copy_picture_rect(0x11, 0x3, 0x40, 0x190, 0x20, 0x14, 0x2a4, 0x199, 0x1)
+                    copy_picture_rect(0x11, 0x3, 0xe8, 0x1a4, 0x74, 0x18, 0x250, 0x181, 0x1)
+                }
+                if G[0xb37] {
+                    copy_picture_rect(0x11, 0x3, 0x60, 0x190, 0x20, 0x14, 0x2c6, 0x199, 0x1)
+                    copy_picture_rect(0x11, 0x3, 0x15c, 0x1a4, 0x64, 0x18, 0x2b5, 0x181, 0x1)
+                }
+                if G[0xb38] {
+                    copy_picture_rect(0x11, 0x3, 0x80, 0x190, 0x20, 0x14, 0x2e8, 0x199, 0x1)
+                    copy_picture_rect(0x11, 0x3, 0x1c0, 0x1a4, 0x64, 0x18, 0x2b5, 0x181, 0x1)
+                }
+                if G[0xb39] {
+                    copy_picture_rect(0x11, 0x3, 0xa0, 0x190, 0x20, 0x14, 0x2fc, 0x23b, 0x1)
+                }
+            buttons:
+                goto figures
+            }
+            copy_picture_rect(0x11, 0x3, 0xc0, 0x190, 0x20, 0x14, 0x250, 0x199, 0x1)
+            copy_picture_rect(0x11, 0x3, 0xe0, 0x190, 0x20, 0x14, 0x27a, 0x199, 0x1)
+            copy_picture_rect(0x11, 0x3, 0x100, 0x190, 0x20, 0x14, 0x2a4, 0x199, 0x1)
+            copy_picture_rect(0x11, 0x3, 0x120, 0x190, 0x20, 0x14, 0x2c6, 0x199, 0x1)
+            copy_picture_rect(0x11, 0x3, 0x140, 0x190, 0x20, 0x14, 0x2e8, 0x199, 0x1)
+            copy_picture_rect(0x11, 0x3, 0x160, 0x190, 0x20, 0x14, 0x2fc, 0x23b, 0x1)
+        }
+    }
+figures:
+    G[0x7b2c2] = 0x0
+drawn:
+}
+
+// One rectangle of the screen drawn anew: a group of the window's buttons with the name of the one the pointer is on.
+inline draw_buttons(x: const, y: const, width: const, height: const) {
+    set_surface_clip(0x0, x, y, width, height)
+    draw_parts()
+    copy_picture_rect(0x3, 0x0, x, y, width, height, x, y, 0x1)
+    set_surface_clip(0x0, 0x0, 0x0, 0x320, 0x258)
+}
+
+// The scene header's handlers: placed where each scene registers them, so the sidecar records their place.
+sub register_adv_hotspots {
+    if G[0xb2b] {
+        register_hotspot_callbacks(0x250, 0x199, 0x20, 0x14, auto_button_enter, auto_button_leave, auto_button_click)
+        register_hotspot_callbacks(0x27a, 0x199, 0x20, 0x14, skip_button_enter, skip_button_leave, skip_button_click)
+        register_hotspot_callbacks(0x2a4, 0x199, 0x20, 0x14, read_skip_button_enter, read_skip_button_leave, read_skip_button_click)
+        register_hotspot_callbacks(0x2c6, 0x199, 0x20, 0x14, text_back_enter, text_back_leave, text_back_click)
+        register_hotspot_callbacks(0x2e8, 0x199, 0x20, 0x14, text_forward_enter, text_forward_leave, text_forward_click)
+        register_hotspot_callbacks(0x2fc, 0x23b, 0x20, 0x14, hide_button_enter, hide_button_leave, hide_button_click)
+    }
+    if G[0x0] == 0x1 && G[0x5f19f] == 0x0 {
+        register_hotspot_callbacks(-(0x3e8), -(0x3e8), 0x1, 0x1, menu_key_enter, menu_key_leave, menu_key)
+        bind_hotspot_key(-(0x3e8), -(0x3e8), 0x1, 0x1, 0x7)
+    }
+    arm_hotspot_wait()
+    return
+}
+sub auto_button_enter {
+    G[0xb34] = 0x1
+    if G[0xb29] == 0x0 {
+        return
+    }
+    draw_buttons(0x250, 0x181, 0x74, 0x2c)
+    return
+}
+sub auto_button_leave {
+    G[0xb34] = 0x0
+    if G[0xb29] == 0x0 {
+        return
+    }
+    draw_buttons(0x250, 0x181, 0x74, 0x2c)
+    return
+}
+sub auto_button_click {
+    query_current_text_redraw(out G[0x7b2bf], out G[0x7b2c0], out G[0x7b2c1])
+    if G[0x7b2bf] {
+        return
+    }
+    G[0xb30] = get_auto_message()
+    G[0xb30] += 0x1
+    G[0xb30] %= 0x2
+    set_auto_message(G[0xb30])
+    sleep(0x64)
+    get_cursor_virtual(out G[0xb32], out G[0xb33])
+    set_cursor_virtual(G[0xb32], G[0xb33] + G[0xb31] * 0x2 - 0x1)
+    G[0xb31] = 0x1 - G[0xb31]
+    reset_message_skip_input()
+    draw_buttons(0x250, 0x181, 0x74, 0x2c)
+    return
+}
+sub skip_button_enter {
+    G[0xb35] = 0x1
+    if G[0xb29] == 0x0 {
+        return
+    }
+    draw_buttons(0x250, 0x181, 0x74, 0x2c)
+    return
+}
+sub skip_button_leave {
+    G[0xb35] = 0x0
+    if G[0xb29] == 0x0 {
+        return
+    }
+    draw_buttons(0x250, 0x181, 0x74, 0x2c)
+    return
+}
+sub skip_button_click {
+    query_current_text_redraw(out G[0x7b2bf], out G[0x7b2c0], out G[0x7b2c1])
+    if G[0x7b2bf] {
+        return
+    }
+    set_message_skip(0x1)
+    get_cursor_virtual(out G[0xb32], out G[0xb33])
+    set_cursor_virtual(G[0xb32], G[0xb33] + G[0xb31] * 0x2 - 0x1)
+    G[0xb31] = (G[0xb31] + 0x1) % 0x2
+    reset_message_skip_input()
+    draw_buttons(0x250, 0x181, 0x74, 0x2c)
+    return
+}
+sub read_skip_button_enter {
+    G[0xb36] = 0x1
+    if G[0xb29] == 0x0 {
+        return
+    }
+    draw_buttons(0x250, 0x181, 0x74, 0x2c)
+    return
+}
+sub read_skip_button_leave {
+    G[0xb36] = 0x0
+    if G[0xb29] == 0x0 {
+        return
+    }
+    draw_buttons(0x250, 0x181, 0x74, 0x2c)
+    return
+}
+sub read_skip_button_click {
+    query_current_text_redraw(out G[0x7b2bf], out G[0x7b2c0], out G[0x7b2c1])
+    if G[0x7b2bf] {
+        return
+    }
+    G[0xb30] = get_read_message_skip()
+    G[0xb30] = 0x1 - G[0xb30]
+    set_read_message_skip(G[0xb30])
+    sleep(0x64)
+    get_cursor_virtual(out G[0xb32], out G[0xb33])
+    set_cursor_virtual(G[0xb32], G[0xb33] + G[0xb31] * 0x2 - 0x1)
+    G[0xb31] = (G[0xb31] + 0x1) % 0x2
+    reset_message_skip_input()
+    draw_buttons(0x250, 0x181, 0x74, 0x2c)
+    return
+}
+sub text_back_enter {
+    G[0xb37] = 0x1
+    if G[0xb29] == 0x0 {
+        return
+    }
+    query_current_text_redraw(out G[0x7b2bf], out G[0x7b2c0], out G[0x7b2c1])
+    if G[0x7b2bf] {
+        G[0x7b2ec] = 0x1
+    }
+    draw_buttons(0x2b5, 0x181, 0x64, 0x2c)
+    G[0x7b2ec] = 0x0
+    return
+}
+sub text_back_leave {
+    G[0xb37] = 0x0
+    if G[0xb29] == 0x0 {
+        return
+    }
+    query_current_text_redraw(out G[0x7b2bf], out G[0x7b2c0], out G[0x7b2c1])
+    if G[0x7b2bf] {
+        G[0x7b2ec] = 0x1
+    }
+    draw_buttons(0x2b5, 0x181, 0x64, 0x2c)
+    G[0x7b2ec] = 0x0
+    return
+}
+sub text_back_click {
+    step_text_view(-(0x1))
+    sleep(0x64)
+    get_cursor_virtual(out G[0xb32], out G[0xb33])
+    set_cursor_virtual(G[0xb32], G[0xb33] + G[0xb31] * 0x2 - 0x1)
+    G[0xb31] = (G[0xb31] + 0x1) % 0x2
+    reset_message_skip_input()
+    return
+}
+sub text_forward_enter {
+    G[0xb38] = 0x1
+    if G[0xb29] == 0x0 {
+        return
+    }
+    query_current_text_redraw(out G[0x7b2bf], out G[0x7b2c0], out G[0x7b2c1])
+    if G[0x7b2bf] {
+        G[0x7b2ec] = 0x1
+    }
+    draw_buttons(0x2b5, 0x181, 0x64, 0x2c)
+    G[0x7b2ec] = 0x0
+    return
+}
+sub text_forward_leave {
+    G[0xb38] = 0x0
+    if G[0xb29] == 0x0 {
+        return
+    }
+    query_current_text_redraw(out G[0x7b2bf], out G[0x7b2c0], out G[0x7b2c1])
+    if G[0x7b2bf] {
+        G[0x7b2ec] = 0x1
+    }
+    draw_buttons(0x2b5, 0x181, 0x64, 0x2c)
+    G[0x7b2ec] = 0x0
+    return
+}
+sub text_forward_click {
+    step_text_view(0x1)
+    sleep(0x64)
+    get_cursor_virtual(out G[0xb32], out G[0xb33])
+    set_cursor_virtual(G[0xb32], G[0xb33] + G[0xb31] * 0x2 - 0x1)
+    G[0xb31] = (G[0xb31] + 0x1) % 0x2
+    reset_message_skip_input()
+    return
+}
+sub hide_button_enter {
+    G[0xb39] = 0x1
+    if G[0xb29] == 0x0 {
+        return
+    }
+    draw_buttons(0x2fc, 0x23b, 0x20, 0x14)
+    return
+}
+sub hide_button_leave {
+    G[0xb39] = 0x0
+    if G[0xb29] == 0x0 {
+        return
+    }
+    draw_buttons(0x2fc, 0x23b, 0x20, 0x14)
+    return
+}
+sub hide_button_click {
+    query_current_text_redraw(out G[0x7b2bf], out G[0x7b2c0], out G[0x7b2c1])
+    if G[0x7b2bf] {
+        return
+    }
+    yield_adv_coroutine()
+    sleep(0x64)
+    get_cursor_virtual(out G[0xb32], out G[0xb33])
+    set_cursor_virtual(G[0xb32], G[0xb33] + G[0xb31] * 0x2 - 0x1)
+    G[0xb31] = (G[0xb31] + 0x1) % 0x2
+    reset_message_skip_input()
+    return
+}
+// The two are the same, and the decompiler names the last one in a script first: so the leave one stands first here.
+sub menu_key_leave {
+    query_current_text_redraw(out G[0x7b2bf], out G[0x7b2c0], out G[0x7b2c1])
+    if G[0x7b2bf] {
+        return
+    }
+    return
+}
+sub menu_key_enter {
+    query_current_text_redraw(out G[0x7b2bf], out G[0x7b2c0], out G[0x7b2c1])
+    if G[0x7b2bf] {
+        return
+    }
+    return
+}
+sub menu_key {
+    query_current_text_redraw(out G[0x7b2bf], out G[0x7b2c0], out G[0x7b2c1])
+    if G[0x7b2bf] {
+        return
+    }
+    cancel_hotspot_wait()
+    if G[0x7b2eb] {
+        G[0xb34] = 0x0
+        G[0xb35] = 0x0
+        G[0xb36] = 0x0
+        G[0xb37] = 0x0
+        G[0xb38] = 0x0
+        G[0xb39] = 0x0
+        draw_scene()
+        GS[0x7bf][G[0x7b2c4]] = set_string("シーン回想終了")
+        G[0x7b2c6][G[0x7b2c4]] = G[0x7b2c4]
+        G[0x7b2c4] += 0x1
+        GS[0x7bf][G[0x7b2c4]] = set_string("キャンセル")
+        G[0x7b2c6][G[0x7b2c4]] = G[0x7b2c4]
+        G[0x7b2c4] += 0x1
+        G[0x7b2da] = 0x7
+        run BUNKI
+        if G[0x7b2c5] == 0x0 {
+            G[0x7b2eb] = -(0x1)
+            exit
+        }
+    } else {
+        run MENU
+    }
+    register_adv_hotspots()
+    draw_scene()
+    copy_picture_rect(0x3, 0x2, 0x0, 0x0, 0x320, 0x258, 0x0, 0x0, 0x1)
+    query_current_text_redraw(out G[0x7b2bf], out G[0x7b2c0], out G[0x7b2c1])
+    set_text_target_surface(0x1, 0x2)
+    redraw_retained_text_group(0x1, G[0x7b2c1], 0x0, 0x0, 0x0)
+    set_text_target_surface(0x1, 0x0)
+    copy_picture_rect(0x2, 0x0, 0x0, 0x0, 0x320, 0x258, 0x0, 0x0, 0x1)
+    return
+}
+coroutine hide_message_window {
+    G[0xb29] = 0x0
+    copy_picture_rect(0x3, 0xe, 0x0, 0x0, 0x320, 0x258, 0x0, 0x0, 0x1)
+    draw_scene()
+    crossfade_surfaces(0xe, 0x3, 0x14)
+    if G[0x7b2bc] {
+        run HIDEWIN
+        yield_adv_coroutine()
+    }
+    resume
+}
+coroutine show_message_window {
+    G[0xb29] = 0x1
+    copy_picture_rect(0x3, 0xe, 0x0, 0x0, 0x320, 0x258, 0x0, 0x0, 0x1)
+    draw_scene()
+    copy_picture_rect(0x3, 0x2, 0x0, 0x0, 0x320, 0x258, 0x0, 0x0, 0x1)
+    query_current_text_redraw(out G[0x7b2bf], out G[0x7b2c0], out G[0x7b2c1])
+    set_text_target_surface(0x1, 0x2)
+    redraw_retained_text_group(0x1, G[0x7b2c1], 0x0, 0x0, 0x0)
+    set_text_target_surface(0x1, 0x0)
+    crossfade_surfaces(0xe, 0x2, 0x14)
+    resume
+}
+
+// The routine behind the end of every scene.
+@guard sub draw_scene {
+    draw_parts()
+    return
+}

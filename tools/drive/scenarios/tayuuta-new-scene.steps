@@ -1,0 +1,87 @@
+# 峰深き瀬にたゆたう唄's prologue with oms/examples/mods/example.tayuuta-new-scene: the title, a new game, the two pages of the
+# mod's own scene, a save on the first, the prologue's first page, and the save loaded back. Native AGE takes the exported
+# files in a scratch copy of its own:
+#   Ome.Cli omp export --game tayuuta --output-dir build/games/tayuuta/export-new-scene --mod oms/examples/mods/example.tayuuta-new-scene
+#   py -3.11 -X utf8 tools/native_scratch.py --game tayuuta --name newscene --replace (--overlay FILE for each file exported)
+#   py -3.11 -X utf8 tools/drive.py --game tayuuta native start --exe build/games/tayuuta/native-scratch-newscene/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game tayuuta port start --mod oms/examples/mods/example.tayuuta-new-scene
+#   py -3.11 -X utf8 tools/drive.py --game tayuuta <target> run tools/drive/scenarios/tayuuta-new-scene.steps
+# The export has the mod's catalog (APPEND01.AAI and .ALF: the install has no append), SC0000, which runs the scene, and
+# SYSTEM3 with the call that runs the startup script. The second page shows the item's name that script wrote, and after the
+# load too: the game writes its own name again first (a load runs SYSTEM3's INIT2).
+# Both targets pass, and their shots are the same to the pixel but for the mark that turns at the window's lower right
+# (2026-12-27).
+
+rand-seed 13
+wait-state script=OP timeout=90
+wait 1
+click adv.next                             # ends the movie
+wait-state script=TITLE timeout=60
+wait 4                                     # its entries come in
+move title.start
+wait 0.5
+click title.start hold=200
+wait-state script=GAMESTART timeout=60
+settle timeout=20
+move start.game
+wait 0.5
+click start.game hold=200
+wait-state top=$1$SCENE@0x15b timeout=60    # the scene's first page
+settle timeout=20
+shot tayuuta-new-scene-page1
+
+rclick adv.next                            # save here
+wait-state script=MENU timeout=20
+settle timeout=20
+move menu.save
+wait 0.4
+click menu.save hold=200
+wait-state script=SAVE timeout=20
+settle timeout=20
+move slot.0
+wait 0.4
+click slot.0 hold=200
+wait-state script=SBUNKI timeout=20
+settle timeout=20
+move save.yes
+wait 0.4
+click save.yes hold=200
+wait-state top=SAVE timeout=30             # the save returns to the slot page
+wait 1
+settle timeout=20
+rclick adv.next hold=200                   # the page watches the button itself, and the menu leaves with it
+wait-state top=$1$SCENE@0x15b timeout=20
+settle timeout=20
+
+advance
+expect top=$1$SCENE@0x1b7                  # its second
+shot tayuuta-new-scene-page2
+advance
+expect top=SC0000@0x50b0                   # the prologue's first page
+shot tayuuta-new-scene-prologue
+rclick adv.next                            # and load it
+wait-state script=MENU timeout=20
+settle timeout=20
+move menu.load
+wait 0.4
+click menu.load hold=200
+wait-state script=SAVE timeout=20
+settle timeout=20
+move slot.0
+wait 0.4
+click slot.0 hold=200
+wait-state script=SBUNKI timeout=20
+settle timeout=20
+move save.yes
+wait 0.4
+click save.yes hold=200
+wait-state top=$1$SCENE@0x15b timeout=60
+settle timeout=20
+state
+shot tayuuta-new-scene-loaded
+advance
+expect top=$1$SCENE@0x1b7
+shot tayuuta-new-scene-loaded-page2        # the item's new name again
+advance
+expect top=SC0000@0x50b0
+shot tayuuta-new-scene-loaded-prologue

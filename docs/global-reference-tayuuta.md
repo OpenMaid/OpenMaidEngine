@@ -424,7 +424,7 @@ The clips of the animation shown, which BTANINIT fills by animation_clips.
 
 Ids 1 to 60. A data file reaches each table below as `encounter_table.<id>.<name>.<record>` and not by its own name (data patches spec §6.2).
 
-A list of groups of enemies, by the floor's floor_encounter_tables. ENCOUNT has ENINIT fill it anew each time.
+A list of groups of enemies, by the floor's floor_encounter_tables. FLOOR has ENINIT fill it when a floor is entered or a save in the dungeon is loaded, and ENCOUNT draws from it.
 
 | name | table |
 |---|---|
@@ -434,7 +434,7 @@ A list of groups of enemies, by the floor's floor_encounter_tables. ENCOUNT has 
 
 Ids 1 to 67. A data file reaches each table below as `loot_list.<id>.<name>.<record>` and not by its own name (data patches spec §6.2).
 
-A list of found things, by loot_table. SETTREASURE has TRINIT fill it anew each time.
+A list of found things, by loot_table. FLOOR has TRINIT fill it by floor_loot_tables when a floor is entered or a save in the dungeon is loaded, and the scenes SC1900, SC1910 and SC1920 fill another one before SETTREASURE draws.
 
 | name | table |
 |---|---|

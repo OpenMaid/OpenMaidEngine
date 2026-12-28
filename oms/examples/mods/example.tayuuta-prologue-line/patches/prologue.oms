@@ -1,0 +1,13 @@
+oms 1
+// A page before the first one of 峰深き瀬にたゆたう唄's prologue, SC0000, which every new game starts with. 0x5046 is the
+// instruction that empties the message window for the game's own first page.
+patch "SC0000.BIN" fingerprint "sha256:5f79cd8ce0b66d7e8d4d6688a65f2707c8ec533313581e6be6f9184e06997c42"
+use tayuuta.adv
+
+before site 0x5046 {
+    page()
+    narration(two_lines)
+    "[OMS] A mod put this page"
+    "before the first one."
+    wait_page()
+}

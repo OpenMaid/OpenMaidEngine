@@ -12,7 +12,7 @@
   "engineBuild": "3.32I",
   "engineAbiId": "SYS3324",
   "naturalBootScript": "SYSTEM3.BIN",
-  "support": { "play": "P3", "modding": "none" },
+  "support": { "play": "P3", "modding": "M1" },
   "metadataReferences": {},
   "textEntry": {
     "limit": "two-strings",
@@ -43,5 +43,10 @@
       "floatPointers": 1,
       "stringPointers": 1
     }
+  },
+  "launcher": {
+    "site": "https://www.eukleia.co.jp/eushully/",
+    "banner": { "url": "https://www.eukleia.co.jp/eushully/eu08/banner_eu08a.jpg", "sha256": "7695a8c0a7feb3fb59d33694b0269d59e4fa55ef3e46717b8fcf2f1c5d852120" },
+    "cover": { "url": "https://www.eukleia.co.jp/eushully/itm/eudv008.png", "sha256": "efb56dba0357515e2ab2892f7f3f7c089c017f0efc65ed4d90edaa858ea97aad" }
   }
 }

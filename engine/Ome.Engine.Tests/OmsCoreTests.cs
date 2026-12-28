@@ -1743,6 +1743,25 @@ public class OmsCoreTests
     public void InstalledReikiCorpusRoundTripsThroughIdiomaticSource(bool fixedPoint)
         => AssertCorpus("reiki", "SYS3324", fixedPoint, raw: 1, level: OmsSourceRoundTrip.IdiomaticLevel, pinned: 9);
 
+    /// <summary>Its one raw statement is 戦女神2's. Its data tables leave less of the corpus to fold than the other games'
+    /// do: one instruction in 12.</summary>
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "tayuuta")]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InstalledTayuutaCorpusRoundTripsThroughCoreSource(bool fixedPoint)
+        => AssertCorpus("tayuuta", "SYS3324", fixedPoint, raw: 1, folding: 13);
+
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "tayuuta")]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InstalledTayuutaCorpusRoundTripsThroughIdiomaticSource(bool fixedPoint)
+        => AssertCorpus("tayuuta", "SYS3324", fixedPoint, raw: 1, level: OmsSourceRoundTrip.IdiomaticLevel,
+                        folding: 13);
+
     private static void AssertCorpus(string game, string abiId, bool fixedPoint = false,
                                      string level = OmsSourceRoundTrip.CoreLevel, int absent = 0, int raw = 0,
                                      int folding = 8, int pinned = 20, int librarySubs = 10)

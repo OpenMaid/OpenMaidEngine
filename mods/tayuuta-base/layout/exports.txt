@@ -1,0 +1,958 @@
+# DO NOT EDIT -- generated from vm-map/globals-tayuuta.toml by tools/base_mod_build.py --build
+# The names tayuuta-base 1 exports (Lua scripting spec §9.1): its globals, then its
+# record tables and their fields (data patches plan §9.1), then its scopes and their tables' short names
+# (data patches spec §6.2), then the names its OMS modules declare, oms/*.oms (modding from a release
+# spec §5.2). Each stays until the major version changes: a renamed global, table or field keeps its old
+# name, listed as OLD = NAME; a scope and a module's names have no old-name form.
+major = 1
+acting_cell_x
+acting_cell_y
+acting_combatant
+active_member
+acts_again
+ailment_attack_kinds
+ailment_attack_rates
+ailment_criticals
+ailment_defense_rates
+ailment_endings
+ailment_evasions
+ailment_hits
+ailment_names
+ailment_texts
+animation_clips
+animation_starts
+animation_x_offsets
+animation_y_offsets
+argument_1
+argument_2
+argument_3
+argument_4
+attack_damage
+attack_element_names
+attack_kind
+attack_result
+attack_side
+background_color
+background_shown
+bag_count
+bag_experience
+bag_items
+bag_page
+bag_ranks
+bag_uses
+bag_weight
+battle_countdown
+battle_music
+battle_state
+book_page
+carried_over
+carry_over_stored
+cat_punch_result
+cell_effect_damage
+cell_effect_delays
+cell_effect_results
+cell_effect_sides
+cell_effects
+cell_marks
+cell_openness
+cell_steps_left
+chapter
+chapter_texts
+character_book_names
+character_book_order
+character_book_pictures
+character_book_texts
+characters_met
+choice
+choice_flags
+choice_values
+class_animations
+class_attack_growths
+class_changing_member
+class_changing_name
+class_changing_to
+class_defense_growths
+class_evasion_growths
+class_hit_growths
+class_hp_growth
+class_level_limits
+class_mp_growth
+class_skills
+class_sp_growth
+clip_animations
+clip_columns
+clip_frames
+clip_kinds
+clip_lengths
+clip_opacities
+clip_pictures
+clip_rows
+clip_shakes
+clip_sound_frames
+clip_sounds
+clip_x
+clip_y
+combatant_accessories
+combatant_accessory_ranks
+combatant_accessory_uses
+combatant_ailments
+combatant_animations
+combatant_armor_ranks
+combatant_armor_uses
+combatant_armors
+combatant_attacks
+combatant_back_defenses
+combatant_cells
+combatant_decision_cells
+combatant_decisions
+combatant_defenses
+combatant_difficulties
+combatant_directions
+combatant_evasions
+combatant_fights
+combatant_hits
+combatant_hp
+combatant_item_experience
+combatant_item_ranks
+combatant_item_uses
+combatant_items
+combatant_jumps
+combatant_knockback_ranks
+combatant_levels
+combatant_made_anew
+combatant_max_hp
+combatant_max_mp
+combatant_max_sp
+combatant_mp
+combatant_shown_skills
+combatant_side_defenses
+combatant_skills
+combatant_sp
+combatant_thefts
+combatant_units
+combatant_weapon_ranks
+combatant_weapon_uses
+combatant_weapons
+crafting_first_item
+current_floor
+current_font
+current_minute
+current_routine
+current_routine_step
+cursor_moved_to_choice
+debug_battle_values
+debug_field
+difficulty
+difficulty_item_ranks
+drop_x
+drop_y
+dropped_item_details
+dropped_items
+dungeon_marked_floor
+dungeon_mode
+dungeon_start_minute
+effects_skipped
+element_damage_rates
+element_names
+encounter_counts
+encounter_formations
+encounter_place
+encounter_units
+encounter_weights
+encounters_off
+enemy_animations_skipped
+enter_from_white
+evasion_base
+event_count
+event_counts
+event_done_flags
+event_flags_excluded
+event_flags_needed
+event_kinds
+event_limits
+extra_scene
+extra_scene_counts
+face_height
+face_shown
+face_width
+field_frame
+field_input_reset
+field_leaving
+field_music
+field_redrawn
+field_state
+field_surface
+finished_once
+fixed_enemy_directions
+floor_branchings
+floor_combatant_flags
+floor_encounter_chances
+floor_encounter_tables
+floor_entered
+floor_event_script
+floor_item_rank_weights
+floor_kinds
+floor_level_spreads
+floor_levels
+floor_loot_counts
+floor_loot_tables
+floor_marks
+floor_menu_places
+floor_music
+floor_names
+floor_note_flags
+floor_notes
+floor_numbers
+floor_object_counts
+floor_pictures
+floor_screens
+floor_scripts
+floor_sizes
+floor_stair_columns
+floor_stair_rows
+floor_stairs
+floor_title
+floor_wall_weights
+floor_way_columns
+floor_way_rows
+fortune_texts
+gallery_pictures
+gallery_scenes
+gallery_small_columns
+gallery_small_pictures
+gallery_small_rows
+game_speed
+handled_item
+handled_item_count
+handled_item_rank
+handled_item_state
+hit_base
+in_dungeon
+item_ailment_changes
+item_ailments_carried
+item_animations
+item_area_shapes
+item_area_sizes
+item_armor_wears
+item_attack_elements
+item_attack_kinds
+item_attacks
+item_cell_x
+item_cell_y
+item_counts
+item_crafting_kinds
+item_criticals
+item_cursed
+item_defense_elements
+item_defenses
+item_evasions
+item_far_ranges
+item_fullness_amounts
+item_hits
+item_hp_amounts
+item_icons
+item_kind_names
+item_kinds
+item_max_hp
+item_max_mp
+item_max_sp
+item_mp_amounts
+item_names
+item_near_ranges
+item_orders
+item_page_not_kept
+item_prices
+item_rarities
+item_reach_modes
+item_remodel_results
+item_sale_prices
+item_sp_amounts
+item_synthesis_shares
+item_taken_flags
+item_texts
+item_use_scopes
+item_uses
+item_vigor_amounts
+item_weights
+items_met
+laid_experience
+laid_items
+laid_kinds
+laid_money
+laid_ranks
+last_floor
+last_leader_x
+last_leader_y
+last_screen_x
+last_screen_y
+layer_columns
+layer_frame_counts
+layer_frames
+layer_heights
+layer_running
+layer_shown
+layer_widths
+layer_x
+layer_y
+leader_direction_kept
+leader_x
+leader_y
+level_experience
+level_experience_factors
+level_up_changes
+log_clearing
+log_line_count
+log_lines
+looked_at_other
+looked_at_x
+looked_at_y
+loot_kinds
+loot_table
+loot_values
+loot_weights
+made_combatant
+made_floor_cells
+made_floor_event_kinds
+made_floor_events
+made_floor_extra
+made_floor_items
+made_floor_objects
+made_floor_pictures
+made_floor_slot
+made_floors
+made_unit
+map_draw_flags
+map_screen_scripts
+map_screens
+member_accessory_slots
+member_ailments
+member_animations
+member_armor_slots
+member_attack_growths
+member_attack_modes
+member_attacks
+member_back_defenses
+member_bonds
+member_carry_limits
+member_class_names
+member_classes
+member_defense_growths
+member_defenses
+member_earned_experience
+member_evasion_growths
+member_evasions
+member_experience
+member_flags
+member_hit_growths
+member_hits
+member_hp_growths
+member_levels
+member_max_hp
+member_max_mp
+member_max_sp
+member_mp
+member_mp_growths
+member_side_defenses
+member_skill_slots
+member_skills
+member_sp
+member_sp_growths
+member_weapon_slots
+menu_closing
+message_count
+message_window_picture
+message_window_shown
+messages
+minute_to_set
+minute_to_set_kept
+minutes_to_pass
+minutes_to_pass_kept
+mixing_results
+money
+motion_animation
+motion_frame
+movement_names
+music_lowered
+music_volume
+object_count
+object_faintness
+object_frame
+object_frames
+object_from_cells
+object_heights
+object_in_front
+object_moves
+object_names
+object_picture_x
+object_picture_y
+object_places
+object_shot_through
+object_start_places
+object_stops_party
+object_surfaces
+object_taken_flags
+object_type_faintness
+object_type_frames
+object_type_from_cells
+object_type_heights
+object_type_in_front
+object_type_names
+object_type_picture_x
+object_type_picture_y
+object_type_shot_through
+object_type_stops_party
+object_type_surfaces
+object_type_walkable
+object_type_widths
+object_types
+object_walkable
+object_widths
+objects_moved
+option_texts
+options_initialized
+page_left
+party_animations_skipped
+party_carry_limit
+party_fullness
+party_hp
+party_max_hp
+party_vigor
+picture_shown
+place_events
+portrait_2_shown
+portrait_2_x
+portrait_3_shown
+portrait_3_x
+portrait_height
+portrait_shown
+portrait_width
+portrait_x
+pushed_direction
+pushed_object
+pushed_object_x
+pushed_object_y
+questions_shown
+quick_slot_view
+quick_slots
+rank_experience
+rank_names
+reachable_cell_found
+routine_actions
+routine_cell
+routine_chances
+routine_flags_excluded
+routine_flags_needed
+routine_result
+routine_values_a
+routine_values_b
+routine_values_c
+running_event
+save_chapters
+save_difficulties
+save_in_dungeon
+save_member_flags
+save_member_levels
+save_member_max_hp
+save_member_max_mp
+save_member_max_sp
+save_minutes
+save_notes
+save_page
+save_page_loads
+save_questions_shown
+save_title
+save_titles
+save_value_shown
+scene_minute_to_set
+scene_minutes
+scene_moment
+scene_picture
+scene_script_id
+scene_section
+scene_step
+scene_x
+scene_y
+screen_combatants
+screen_empty
+screen_encounters
+screen_enemy_count
+screen_events
+screen_items
+screen_objects
+screen_picture
+screen_terrain
+screen_unit_heights
+screen_unit_widths
+screen_units
+screen_x
+screen_y
+screens_since_encounter
+script_result
+scroll_text_shown
+seek_movement
+seek_x
+seek_y
+shop_entered
+shop_goods
+shop_goods_count
+shop_menu
+shop_questions_shown
+skill_chances
+skill_experience
+skill_growth_rows
+skill_icons
+skill_items
+skill_learned
+skill_names
+skill_ranks
+skill_texts
+skill_uses
+skill_with_weapon
+sky_look
+sprite_form_columns
+sprite_form_rows
+stair_columns
+stair_rows
+stand_frame
+stand_frame_counts
+stand_frames
+store_experience
+store_items
+store_page
+store_ranks
+store_uses
+story_flags
+synthesis_extra_results
+synthesis_results
+system_mode
+system_mode_kept
+tall_things_faint
+target_combatant
+term_names
+term_texts
+terms_met
+terrain_heights
+terrain_in_front
+terrain_names
+terrain_picture_x
+terrain_picture_y
+terrain_shot_through
+terrain_type_heights
+terrain_type_in_front
+terrain_type_names
+terrain_type_picture_x
+terrain_type_picture_y
+terrain_type_shot_through
+terrain_type_walkable
+terrain_types
+terrain_walkable
+time_of_day
+town_music
+town_place
+treasure_names
+treasure_pictures
+treasure_texts
+treasures_held
+treasures_met
+unit_animations
+unit_armor_kinds
+unit_attack_bases
+unit_attack_growths
+unit_back_defenses
+unit_book_orders
+unit_class_names
+unit_defense_bases
+unit_defense_growths
+unit_elements
+unit_evasion_bases
+unit_evasion_growths
+unit_experience
+unit_highest_levels
+unit_hit_bases
+unit_hit_growths
+unit_hp_bases
+unit_hp_growths
+unit_item_chances
+unit_items
+unit_lowest_levels
+unit_money
+unit_money_chances
+unit_move_ranges
+unit_movements
+unit_mp_bases
+unit_mp_growths
+unit_music_ranks
+unit_names
+unit_pictures
+unit_routines
+unit_side_defenses
+unit_skills
+unit_sp_bases
+unit_sp_growths
+unit_sprite_forms
+unit_texts
+unit_thefts
+unit_weapon_kinds
+units_met
+used_skill_rank
+used_skill_slot
+view_cell_flags
+walk_frame
+walk_frame_counts
+walk_frames
+warped
+weapon_kind_bare_hands
+who_walks
+window_buttons_shown
+window_frame_shown
+window_opacity
+table ailment
+table animation
+table character_book
+table clip
+table combatant
+table encounter_group
+table floor
+table gallery
+table item
+table loot
+table member
+table object_type
+table option
+table routine
+table skill
+table term
+table terrain_type
+table treasure
+table unit
+field ailment.attack_kind
+field ailment.attack_rates
+field ailment.critical
+field ailment.defense_rates
+field ailment.ending
+field ailment.evasions
+field ailment.hits
+field ailment.name
+field ailment.texts
+field animation.clips
+field animation.starts
+field animation.x_offsets
+field animation.y_offsets
+field character_book.character
+field character_book.name
+field character_book.pictures
+field character_book.texts
+field clip.columns
+field clip.frames
+field clip.kind
+field clip.length
+field clip.opacities
+field clip.picture
+field clip.row
+field clip.rows
+field clip.shakes
+field clip.sound_frames
+field clip.sounds
+field clip.x
+field clip.y
+field combatant.accessory
+field combatant.accessory_rank
+field combatant.accessory_uses
+field combatant.ailments
+field combatant.animations
+field combatant.armor
+field combatant.armor_rank
+field combatant.armor_uses
+field combatant.attacks
+field combatant.back_defense
+field combatant.cell
+field combatant.defenses
+field combatant.direction
+field combatant.evasions
+field combatant.hits
+field combatant.hp
+field combatant.item_ranks
+field combatant.item_uses
+field combatant.items
+field combatant.level
+field combatant.max_hp
+field combatant.max_mp
+field combatant.max_sp
+field combatant.mp
+field combatant.side_defense
+field combatant.skills
+field combatant.sp
+field combatant.theft
+field combatant.unit
+field combatant.weapon
+field combatant.weapon_rank
+field combatant.weapon_uses
+field encounter_group.counts
+field encounter_group.formation
+field encounter_group.units
+field encounter_group.weights
+field floor.branching
+field floor.encounter_chances
+field floor.encounter_table
+field floor.item_rank_weights
+field floor.kind
+field floor.level
+field floor.level_spread
+field floor.loot_count
+field floor.loot_table
+field floor.music
+field floor.name
+field floor.note_flags
+field floor.notes
+field floor.number
+field floor.object_counts
+field floor.pictures
+field floor.script
+field floor.size
+field floor.stair_columns
+field floor.stair_rows
+field floor.stairs
+field floor.wall_weights
+field floor.way_columns
+field floor.way_rows
+field gallery.pictures
+field gallery.small_column
+field gallery.small_picture
+field gallery.small_row
+field item.ailment_changes
+field item.ailments_carried
+field item.animation
+field item.area_shape
+field item.area_size
+field item.armor_wear
+field item.attack_element
+field item.attack_kind
+field item.attacks
+field item.crafting_kind
+field item.critical
+field item.cursed
+field item.defense_element
+field item.defenses
+field item.evasions
+field item.far_range
+field item.fullness_amount
+field item.hits
+field item.hp_amount
+field item.icon
+field item.kind
+field item.max_hp
+field item.max_mp
+field item.max_sp
+field item.mp_amount
+field item.name
+field item.near_range
+field item.order
+field item.price
+field item.rarity
+field item.reach_mode
+field item.remodel_results
+field item.sale_price
+field item.sp_amount
+field item.synthesis_share
+field item.texts
+field item.use_scope
+field item.uses
+field item.vigor_amount
+field item.weight
+field loot.kind
+field loot.value
+field loot.weights
+field member.ailments
+field member.animations
+field member.attack_growths
+field member.attacks
+field member.back_defense
+field member.carry_limit
+field member.class
+field member.class_name
+field member.defense_growths
+field member.defenses
+field member.evasion_growths
+field member.evasions
+field member.experience
+field member.flags
+field member.hit_growths
+field member.hits
+field member.hp_growth
+field member.level
+field member.max_hp
+field member.max_mp
+field member.max_sp
+field member.mp
+field member.mp_growth
+field member.side_defense
+field member.skills
+field member.sp
+field member.sp_growth
+field object_type.faintness
+field object_type.frames
+field object_type.from_cells
+field object_type.height
+field object_type.in_front
+field object_type.name
+field object_type.picture_x
+field object_type.picture_y
+field object_type.shot_through
+field object_type.stops_party
+field object_type.surface
+field object_type.walkable
+field object_type.width
+field option.texts
+field routine.actions
+field routine.chances
+field routine.flags_excluded
+field routine.flags_needed
+field routine.values_a
+field routine.values_b
+field routine.values_c
+field skill.chance
+field skill.growth_row
+field skill.icon
+field skill.item
+field skill.name
+field skill.text
+field skill.use
+field skill.with_weapon
+field term.name
+field term.texts
+field terrain_type.height
+field terrain_type.in_front
+field terrain_type.name
+field terrain_type.picture_x
+field terrain_type.picture_y
+field terrain_type.shot_through
+field terrain_type.walkable
+field treasure.name
+field treasure.texts
+field unit.animations
+field unit.armor_kind
+field unit.attack_bases
+field unit.attack_growths
+field unit.back_defense
+field unit.class_name
+field unit.defense_bases
+field unit.defense_growths
+field unit.element
+field unit.evasion_bases
+field unit.evasion_growths
+field unit.experience
+field unit.highest_level
+field unit.hit_bases
+field unit.hit_growths
+field unit.hp_base
+field unit.hp_growth
+field unit.item_chances
+field unit.items
+field unit.lowest_level
+field unit.money
+field unit.money_chance
+field unit.move_range
+field unit.movement
+field unit.mp_base
+field unit.mp_growth
+field unit.music_rank
+field unit.name
+field unit.picture
+field unit.routines
+field unit.side_defense
+field unit.skills
+field unit.sp_base
+field unit.sp_growth
+field unit.sprite_form
+field unit.texts
+field unit.theft
+field unit.weapon_kind
+scope animation_shown
+scope animation_shown.clip
+scope encounter_table
+scope encounter_table.group
+scope loot_list
+scope loot_list.entry
+module tayuuta.adv.ask
+module tayuuta.adv.auto_button_click
+module tayuuta.adv.auto_button_enter
+module tayuuta.adv.auto_button_leave
+module tayuuta.adv.black_screen
+module tayuuta.adv.choice
+module tayuuta.adv.choice_value
+module tayuuta.adv.clear_event_picture
+module tayuuta.adv.clear_face
+module tayuuta.adv.clear_figures
+module tayuuta.adv.clear_inset
+module tayuuta.adv.clear_layer_0
+module tayuuta.adv.clear_layer_1
+module tayuuta.adv.clear_layer_2
+module tayuuta.adv.clear_portrait
+module tayuuta.adv.clear_portrait_left
+module tayuuta.adv.clear_portrait_right
+module tayuuta.adv.draw_buttons
+module tayuuta.adv.draw_parts
+module tayuuta.adv.draw_scene
+module tayuuta.adv.event_picture
+module tayuuta.adv.face
+module tayuuta.adv.fade_scene
+module tayuuta.adv.full_picture
+module tayuuta.adv.furigana
+module tayuuta.adv.give_item
+module tayuuta.adv.hide_bars
+module tayuuta.adv.hide_button_click
+module tayuuta.adv.hide_button_enter
+module tayuuta.adv.hide_button_leave
+module tayuuta.adv.hide_message_window
+module tayuuta.adv.hide_window
+module tayuuta.adv.inset
+module tayuuta.adv.line
+module tayuuta.adv.lines
+module tayuuta.adv.loop_sound
+module tayuuta.adv.menu_key
+module tayuuta.adv.menu_key_enter
+module tayuuta.adv.menu_key_leave
+module tayuuta.adv.move_animations
+module tayuuta.adv.music_volume
+module tayuuta.adv.narration
+module tayuuta.adv.new_day
+module tayuuta.adv.one_line
+module tayuuta.adv.page
+module tayuuta.adv.pass_minutes
+module tayuuta.adv.pictures_drawn
+module tayuuta.adv.portrait
+module tayuuta.adv.portrait_left
+module tayuuta.adv.portrait_right
+module tayuuta.adv.raise_value
+module tayuuta.adv.read_skip_button_click
+module tayuuta.adv.read_skip_button_enter
+module tayuuta.adv.read_skip_button_leave
+module tayuuta.adv.redraw_scene
+module tayuuta.adv.register_adv_hotspots
+module tayuuta.adv.resume_scene
+module tayuuta.adv.save_comment
+module tayuuta.adv.scene_header
+module tayuuta.adv.shake_scene
+module tayuuta.adv.show_bars
+module tayuuta.adv.show_message_window
+module tayuuta.adv.show_window
+module tayuuta.adv.skip_button_click
+module tayuuta.adv.skip_button_enter
+module tayuuta.adv.skip_button_leave
+module tayuuta.adv.sound
+module tayuuta.adv.stop_animations
+module tayuuta.adv.stop_sounds
+module tayuuta.adv.stop_voice
+module tayuuta.adv.text_back_click
+module tayuuta.adv.text_back_enter
+module tayuuta.adv.text_back_leave
+module tayuuta.adv.text_forward_click
+module tayuuta.adv.text_forward_enter
+module tayuuta.adv.text_forward_leave
+module tayuuta.adv.three_lines
+module tayuuta.adv.town_picture
+module tayuuta.adv.two_lines
+module tayuuta.adv.voice
+module tayuuta.adv.voiced_narration
+module tayuuta.adv.wait_page
+module tayuuta.adv.white_screen

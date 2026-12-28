@@ -112,6 +112,9 @@
         "items_met": [0, 0, 1],
         "party_carry_limit": [1, 0, 0],
         "script_result": [0, 3, 0]
+      },
+      "patch_points": {
+        "tayuuta.item.added": "0x24a"
       }
     },
     "ADDITEM2.BIN": {
@@ -1024,6 +1027,12 @@
         "who_walks": [0, 3, 0]
       },
       "unnamed": [0, 2, 0],
+      "patch_points": {
+        "tayuuta.battle.began": "0x8bc",
+        "tayuuta.enemy.defeated": "0x2ffa",
+        "tayuuta.battle.round_done": "0x3f5d",
+        "tayuuta.battle.done": "0x630e"
+      },
       "waits": {
         "crossfade-surfaces": 3,
         "run-timed-callback-sequence": 3,
@@ -1072,6 +1081,9 @@
         "routine_result": [1, 1, 0],
         "story_flags": [0, 0, 2],
         "unit_routines": [0, 0, 1]
+      },
+      "patch_points": {
+        "tayuuta.enemy.decided": "0x19c"
       }
     },
     "BUNKI.BIN": {
@@ -1394,6 +1406,9 @@
         "used_skill_slot": [7, 2, 0],
         "view_cell_flags": [0, 0, 2],
         "weapon_kind_bare_hands": [0, 0, 2]
+      },
+      "patch_points": {
+        "tayuuta.damage.calculated": "0x1649"
       }
     },
     "CALCILL.BIN": {
@@ -2685,6 +2700,9 @@
         "terrain_types": [0, 0, 1],
         "terrain_walkable": [0, 0, 1],
         "unit_movements": [0, 0, 1]
+      },
+      "patch_points": {
+        "tayuuta.encounter.drawn": "0xb44"
       }
     },
     "ENINIT.BIN": {
@@ -3061,6 +3079,10 @@
         "terrain_walkable": [0, 0, 2]
       },
       "unnamed": [2, 1, 1],
+      "patch_points": {
+        "tayuuta.floor.after_loader": "0x278",
+        "tayuuta.floor.entered": "0xed3"
+      },
       "waits": {
         "show-and-clear-diagnostic": 1
       }
@@ -3118,6 +3140,9 @@
         "story_flags": [1, 20, 0]
       },
       "unnamed": [0, 1, 0],
+      "patch_points": {
+        "tayuuta.day.passed": "0x246"
+      },
       "waits": {
         "crossfade-surfaces": 1,
         "run-timed-callback-sequence": 1
@@ -3180,6 +3205,9 @@
         "minutes_to_pass": [2, 1, 0],
         "party_fullness": [2, 2, 0],
         "party_vigor": [2, 2, 0]
+      },
+      "patch_points": {
+        "tayuuta.time.passed": "0x11a"
       }
     },
     "GAMECLEAR.BIN": {
@@ -3358,6 +3386,9 @@
         "treasures_met": [0, 0, 1],
         "units_met": [0, 0, 1],
         "window_opacity": [1, 1, 0]
+      },
+      "patch_points": {
+        "tayuuta.game.started": "0xf4b"
       },
       "waits": {
         "crossfade-surfaces": 1,
@@ -4171,6 +4202,9 @@
         "current_minute": [0, 1, 0],
         "member_bonds": [0, 4, 0],
         "scene_moment": [0, 1, 0]
+      },
+      "patch_points": {
+        "tayuuta.start.written": "0x27"
       }
     },
     "INIT2.BIN": {
@@ -42068,7 +42102,10 @@
         "system_mode_kept": [73, 73, 0],
         "town_place": [1731, 0, 0]
       },
-      "unnamed": [438, 3577, 0]
+      "unnamed": [438, 3577, 0],
+      "patch_points": {
+        "tayuuta.scene.chosen": "0x250c3"
+      }
     },
     "SCROLL3.BIN": {
       "id": 94,
@@ -42433,6 +42470,9 @@
         "unit_sp_bases": [0, 0, 1],
         "unit_sp_growths": [0, 0, 1],
         "unit_thefts": [0, 0, 1]
+      },
+      "patch_points": {
+        "tayuuta.enemy.after_build": "0x97c"
       }
     },
     "SETEXTRA.BIN": {
@@ -42661,6 +42701,9 @@
         "shop_goods": [0, 0, 178],
         "shop_goods_count": [356, 179, 0],
         "story_flags": [298, 0, 0]
+      },
+      "patch_points": {
+        "tayuuta.shop.stocked": "0x1dcb"
       }
     },
     "SHOP.BIN": {
@@ -47604,6 +47647,9 @@
         "window_frame_shown": [1, 2, 0]
       },
       "unnamed": [7, 49, 0],
+      "patch_points": {
+        "tayuuta.boot.data_layered": "0x163"
+      },
       "waits": {
         "show-and-clear-diagnostic": 1
       }

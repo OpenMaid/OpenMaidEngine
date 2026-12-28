@@ -1,0 +1,12 @@
+omp = 1
+id = "example.tayuuta-new-scene"
+name = "A scene of its own (峰深き瀬にたゆたう唄)"
+version = "1.0.0"
+description = "Adds a scene from the mod's own append catalog, which the prologue plays before its first page, and renames an item at boot: new scripts, a startup script and a patch, on native AGE and in the port."
+
+[game]
+profile = "tayuuta"
+target = "native"
+
+[scripts]
+names = ["AUTO", "SCENE"]

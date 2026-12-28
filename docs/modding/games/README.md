@@ -31,7 +31,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Meishoku no Reiki | `reiki` | `SYS3324` | P3 (complete) | M3 (base mod) | [the guide](reiki.md) |
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
-| Minefukaki Se ni Tayutau Uta | `tayuuta` | `SYS3324` | P3 (complete) | none | [the guide](tayuuta.md) |
+| Minefukaki Se ni Tayutau Uta | `tayuuta` | `SYS3324` | P3 (complete) | M1 (scripts) | [the guide](tayuuta.md) |
 | Tenmei no Conquista | `tenmei` | `SYS4482` | P3 (complete) | M3 (base mod) | [the guide](tenmei.md) |
 | Ikusa Megami VERITA | `verita` | `SYS4424` | P3 (complete) | M3 (base mod) | [the guide](verita.md) |
 
@@ -361,18 +361,18 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `tayuuta` (`--game tayuuta`) |
 | Title | Minefukaki Se ni Tayutau Uta (峰深き瀬にたゆたう唄) |
-| Support | play P3 (complete); modding none |
+| Support | play P3 (complete); modding M1 (scripts) |
 | Engine build | AGE `3.32I` |
 | Engine ABI | `SYS3324` |
 | Catalog revision | `S3IC324` |
 | Boot script | `SYSTEM3.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/tayuuta/` beside the repository by default |
 | Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/tayuuta/` of the engine's data folder) |
-| OMS modules | `tayuuta.globals`, `tayuuta.scripts` (generated) |
-| Speakers | no dialogue prelude yet |
+| OMS modules | `tayuuta.globals`, `tayuuta.scripts` (generated); `tayuuta.adv` ([its source in `tayuuta-base`](../../../mods/tayuuta-base/oms/adv.oms)) |
+| Speakers | no list of them: the guide says how a page names one |
 | Tables | `item[1000]` (40 fields), `skill[100]` (8 fields), `ailment[30]` (9 fields), `unit[1000]` (38 fields), `routine[1000]` (7 fields), `floor[500]` (24 fields), `terrain_type[200]` (7 fields), `object_type[200]` (13 fields), `animation[1000]` (4 fields), `treasure[50]` (2 fields), `term[100]` (2 fields), `character_book[50]` (4 fields), `option[100]` (1 fields), `gallery[1000]` (4 fields), `member[6]` (27 fields), `combatant[500]` (32 fields), `encounter_group[12]` (4 fields), `loot[12]` (3 fields), `clip[5]` (13 fields) ([reference](../../global-reference-tayuuta.md)) |
-| Named patch points | none yet (fragments use offsets) |
-| Publisher's page | none |
+| Named patch points | `tayuuta.boot.data_layered`, `tayuuta.start.written`, `tayuuta.game.started`, `tayuuta.scene.chosen`, `tayuuta.floor.after_loader`, `tayuuta.floor.entered`, `tayuuta.enemy.after_build`, `tayuuta.encounter.drawn`, `tayuuta.battle.began`, `tayuuta.battle.round_done`, `tayuuta.enemy.decided`, `tayuuta.damage.calculated`, `tayuuta.enemy.defeated`, `tayuuta.battle.done`, `tayuuta.item.added`, `tayuuta.time.passed`, `tayuuta.day.passed`, `tayuuta.shop.stocked` ([reference](../../patch-point-reference-tayuuta.md)) |
+| Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Minefukaki Se ni Tayutau Uta's guide](tayuuta.md) |
 
 ## Tenmei no Conquista

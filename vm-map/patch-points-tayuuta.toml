@@ -1,0 +1,269 @@
+# Named patch points for 峰深き瀬にたゆたう唄 (mod loader spec §5: docs/superpowers/specs/2026-11-03-mod-loader-design.md).
+#
+# A point gives fragments a stable site name: `before site tayuuta.boot.data_layered { ... }`.
+# Each [[point.at]] entry is one revision of the script: the SHA-256 of its bytes as the catalog serves them
+# (`Ome.Cli oms-patch --fingerprint NAME.BIN --game tayuuta`) and the original dword offset of the instruction the
+# point names. The point's description says what holds when control reaches that instruction.
+#
+# Source data. Run `py -3.11 -X utf8 tools/patch_points_build.py --game tayuuta --build` after editing; it
+# validates every entry against the installed base and generates build/games/tayuuta/patch-points.json and
+# docs/patch-point-reference-tayuuta.md. Then run `tools/base_mod_build.py --build`, which copies the points into the
+# base mod.
+#
+# A script can have two revisions: the one in the archive and the one update 1.01 put beside it as a loose file, which
+# the game opens first. A point in such a script has a place in both.
+
+[[point]]
+name = "tayuuta.boot.data_layered"
+script = "SYSTEM3.BIN"
+role = "startup-scripts"
+description = """
+After SYSTEM3 has run INIT2, which runs the sixteen table scripts. The game has no append and no script that \
+runs an append catalog's scripts, so with a mod that has a startup script the link puts op 0x143 here, before \
+everything mods insert: an insertion here, and a hook here, find the tables as the startup scripts left them. \
+Control reaches here at every boot, and again while a load restores, with the save's cells back already \
+(docs/tayuuta-data-tables.md, "The start" and "Saved state"). At a boot SYSTEM3 goes on to LOGO and OP, then \
+to INIT, which writes the start values, and to TITLE."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:f5af6f147059ed345d6dddd02a06e3542cf580390e3b97a9c7d81ea61c19c37b"
+site = 0x163
+
+[[point]]
+name = "tayuuta.start.written"
+script = "INIT.BIN"
+description = """
+INIT's exit: the values a new game starts with are written (CHINIT): the five members (member) with their \
+levels, skills and growths, and the time of the first day. SYSTEM3 runs INIT before each TITLE, so \
+control reaches here at a boot and each time the title comes back. A load does not come here: it brings the \
+save's values."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:143f64377040f66948addcc6963a4f9245ad0eaee8ec8b11c7b824d9cea5b93e"
+site = 0x27
+
+[[point]]
+name = "tayuuta.game.started"
+script = "GAMESTART.BIN"
+description = """
+GAMESTART's exit: a play begins. The player has chosen the difficulty (difficulty) and, after a finished play, \
+what to take over from it. SCJUMP has chosen the first scene (scene_section, 1: the prologue), and SYSTEM3 runs \
+it next. A player who turns back goes to the title without coming here."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:5972819e194a2ff0b10af4102c7f8cfff68bf08cbe3d4c2fe11c9ca19d32e35d"
+site = 0xf4b
+
+[[point]]
+name = "tayuuta.scene.chosen"
+script = "SCJUMP.BIN"
+description = """
+SCJUMP's exit: the scene that comes next is chosen, by the story flags, the time, the chapter and more. \
+scene_section is the section of the story, 0 for none, and system_mode is 1 when the scene starts now. \
+scene_moment says who asked: 1 the start of a play, 2 the town when the party comes to it, 3 the dungeon, at \
+every screen without enemies. At 0 the town only asks what waits at each of its places: control comes here \
+twelve times in a row, once for each town_place, and place_events[town_place] holds the characters to show \
+there. What a mod writes to scene_section is what waits there; at the other moments system_mode has to be 1 too."""
+
+[[point.at]]                    # the loose file, which this install runs
+fingerprint = "sha256:7e21e4c8923bbe99a92226f238e86e7a40baf7300075f0693f39df71032f0383"
+site = 0x250c3
+
+[[point.at]]                    # the one in DATA1.ALF
+fingerprint = "sha256:c63f7f61f3d50ee27762a12fa08db649300f9b5e83b587bbf6723817851864a1"
+site = 0x2506f
+
+[[point]]
+name = "tayuuta.floor.after_loader"
+script = "FLOOR.BIN"
+description = """
+FLOOR has run ENINIT and TRINIT: encounter_table[…] holds the groups of enemies of this floor \
+(encounter_group), and the loot lists what its chests and enemies may give (loot). The floor's own map is not \
+there yet. current_floor is the floor. Control reaches here each time a floor is entered, and once more when a \
+save made in the dungeon is loaded, for the lists are not saved."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:a6db931a390fbb5e9fac4cb268c62884443a93178e6f38571bab8fac651916f6"
+site = 0x278
+
+[[point]]
+name = "tayuuta.floor.entered"
+script = "FLOOR.BIN"
+description = """
+FLOOR's exit: the floor is there. Its map script has written the map or, for a floor made at random, SETFLOOR \
+has made it; its enemies are made (combatant), its doors and stairs set, and its music chosen (field_music). \
+current_floor is the floor and screen_x and screen_y the screen of the party. Nothing is drawn yet. The loading \
+of a save made in the dungeon comes here too, with the combatants as they were saved."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:a6db931a390fbb5e9fac4cb268c62884443a93178e6f38571bab8fac651916f6"
+site = 0xed3
+
+[[point]]
+name = "tayuuta.enemy.after_build"
+script = "SETENP.BIN"
+description = """
+SETENP's exit: an enemy is made: made_combatant is its number, and combatant[made_combatant] holds its unit, \
+level, HP, MP and SP, attacks, skills, weapon, armour and other items, worked out from unit[made_unit], the \
+level and the difficulty. FLOOR makes a fixed floor's enemies with it, ENCOUNT a group met on the way, and BTL \
+an enemy that joins in a battle."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:3234f011dbc9b3692999d4585b60f14010215be6f567ec38f88a22b281b731e3"
+site = 0x97c
+
+[[point]]
+name = "tayuuta.encounter.drawn"
+script = "ENCOUNT.BIN"
+description = """
+ENCOUNT's exit: the party has entered a screen, and whether enemies wait there is settled. screen_x and \
+screen_y are the screen, screens_since_encounter the screens since the last enemies, 0 when some were made now, \
+and screen_combatants says who stands where. FIELD runs \
+ENCOUNT whenever the party comes to another screen, but not after a load."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:171e585c638a0fb3d5f87d4646d6a6b0c02e95be1825705db619d26e10b6ae57"
+site = 0xb44
+
+[[point]]
+name = "tayuuta.battle.began"
+script = "BTL.BIN"
+description = """
+A battle begins: screen_combatants holds who stands where, screen_enemy_count how many enemies there are, and \
+their values are in combatant. Combatant 1 is the member who fights, active_member. The music is chosen and \
+OUTBREAK has shown the battle's start. The first round comes next."""
+
+[[point.at]]                    # the loose file, which this install runs
+fingerprint = "sha256:6f5a1f9dcc20483cd9512393b8d433e7e0ab24b5c1d08e449ee9d14d6f9b0774"
+site = 0x8bc
+
+[[point.at]]                    # the one in DATA1.ALF
+fingerprint = "sha256:ccb245ec535323928648b8506b0983628df1992fed0215daa733a2ed02c1ed40"
+site = 0x8bc
+
+[[point]]
+name = "tayuuta.battle.round_done"
+script = "BTL.BIN"
+description = """
+A round of a battle is over: the party and every enemy have acted, and what ails them has taken or given its \
+HP. What the round costs in party_vigor is taken next, then the countdown of a battle that has one \
+(battle_countdown), and the next round begins. The round that ends a battle does not come here."""
+
+[[point.at]]                    # the loose file, which this install runs
+fingerprint = "sha256:6f5a1f9dcc20483cd9512393b8d433e7e0ab24b5c1d08e449ee9d14d6f9b0774"
+site = 0x3f5d
+
+[[point.at]]                    # the one in DATA1.ALF
+fingerprint = "sha256:ccb245ec535323928648b8506b0983628df1992fed0215daa733a2ed02c1ed40"
+site = 0x3f27
+
+[[point]]
+name = "tayuuta.enemy.decided"
+script = "BTRTN.BIN"
+description = """
+BTRTN's exit: an enemy has gone through its routine and decided: acting_combatant is the enemy, \
+current_routine its routine (routine), and routine_result what it will do, as bits: 1 to move, 2 to attack, 3 \
+to use an item. routine_cell is the cell or the item. What a mod writes there is what the enemy does; 0 in \
+routine_result leaves it standing."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:56c8715cd2e06722fa95e1ed72be679aece8d4fd2085ef0bacd2a86ca5f1420e"
+site = 0x19c
+
+[[point]]
+name = "tayuuta.damage.calculated"
+script = "CALCDMG.BIN"
+description = """
+CALCDMG's exit: one attack is reckoned: attack_damage is the damage, below 0 for HP given back, and \
+attack_result whether it hit: below -1 and above 1 it worked, 3 is a critical hit. acting_combatant attacks \
+target_combatant, with the skill in used_skill_slot (0 a plain attack); combatant 1 is the member who fights. \
+An item used or thrown comes here too, and then acting_combatant is 0. BTL takes the HP later."""
+
+[[point.at]]                    # the loose file, which this install runs
+fingerprint = "sha256:49755f918812a48f5d99fe17e1fd1d4ce2b16a8383df1dbbfdd82aa88639e97c"
+site = 0x1649
+
+[[point.at]]                    # the one in DATA1.ALF
+fingerprint = "sha256:eebcb73b445fefc2b879bce8c6f01640d4a853ab53692553203c7aeec903bce7"
+site = 0x162e
+
+[[point]]
+name = "tayuuta.enemy.defeated"
+script = "BTL.BIN"
+description = """
+An enemy falls: target_combatant is the enemy, and what it is worth is in member_earned_experience already. \
+Its unit is combatant[target_combatant].unit. It is taken off the floor next, and then what it drops is drawn: \
+money, its items and the finds of its unit. The death of the member who fights does not come here."""
+
+[[point.at]]                    # the loose file, which this install runs
+fingerprint = "sha256:6f5a1f9dcc20483cd9512393b8d433e7e0ab24b5c1d08e449ee9d14d6f9b0774"
+site = 0x2ffa
+
+[[point.at]]                    # the one in DATA1.ALF
+fingerprint = "sha256:ccb245ec535323928648b8506b0983628df1992fed0215daa733a2ed02c1ed40"
+site = 0x2ffa
+
+[[point]]
+name = "tayuuta.battle.done"
+script = "BTL.BIN"
+description = """
+The battle is over: battle_state is 1 when it was won, 2 when the party fled, 3 when it lost or used the way \
+back, and 4 when the countdown ran out. member_earned_experience is what each member gets, the share for the \
+rounds it took included, and level_up_changes the values they had. SETTLE comes next: it gives the experience \
+and the levels, and shows them. What a mod changes in member_earned_experience is given."""
+
+[[point.at]]                    # the loose file, which this install runs
+fingerprint = "sha256:6f5a1f9dcc20483cd9512393b8d433e7e0ab24b5c1d08e449ee9d14d6f9b0774"
+site = 0x630e
+
+[[point.at]]                    # the one in DATA1.ALF
+fingerprint = "sha256:ccb245ec535323928648b8506b0983628df1992fed0215daa733a2ed02c1ed40"
+site = 0x62d8
+
+[[point]]
+name = "tayuuta.item.added"
+script = "ADDITEM.BIN"
+description = """
+ADDITEM's exit: an item went into the bag or out of it: handled_item is the item, handled_item_rank its rank \
+and handled_item_count how many, below 0 for a loss. script_result is its place in the bag, 0 when there was no \
+room for it. Finds, shops and scenes all give items this way; what goes into the store uses ADDITEM2."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:22a73c492ea385313ac071d058bd6a87d838f21cfdb039e7995245171db21ec5"
+site = 0x24a
+
+[[point]]
+name = "tayuuta.time.passed"
+script = "FORWARDTIME.BIN"
+description = """
+FORWARDTIME's exit: time has passed: current_minute is the minute of the day. In the dungeon the party has its \
+HP, party_vigor and party_fullness changed by it already. Control reaches here with every screen the party \
+enters, and with what the scenes and the town take."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:2f813e8922e7f79d5785b1ab7ee02d2d5e3f15833c8c9311bcc998a30f5bd8b3"
+site = 0x11a
+
+[[point]]
+name = "tayuuta.day.passed"
+script = "FORWARDDAY.BIN"
+description = """
+FORWARDDAY's exit: a new day begins, at 6:00 (current_minute): the lodging is paid from money, the members' HP, \
+MP and SP are given back (ADDHP), and the story flags that hold for one day are cleared. The scenes that end a \
+day run it. The game does not count the days."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:7471ff14e078cc2080914c7790b7abddb8d2e0f085def82dfe36d3ae878d26cc"
+site = 0x246
+
+[[point]]
+name = "tayuuta.shop.stocked"
+script = "SHINIT.BIN"
+description = """
+SHINIT's exit: shop_goods holds what the shop sells, each as the item x 10 + the rank, and shop_goods_count \
+how many there are. SHOP01, the buying page, runs it each time it opens and lists the goods next. What a mod \
+adds there is on sale, for the price of the item."""
+
+[[point.at]]                    # DATA1.ALF
+fingerprint = "sha256:9b964e77a23a0bbada5705c9fc915ca656d1f28417cac00b887be46556883e52"
+site = 0x1dcb

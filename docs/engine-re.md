@@ -5611,6 +5611,7 @@ code. Addresses are 3.32I's, or `3.30D=3.32I`.
 | Loading a numbered save | ops `0xab`, `0x190`, `0x19f`, `0x1a1` (`0x40bf60`=`0x40c270`) | the same in practice: set:EnableMemFlip is gone, which no catalog has |
 | How a cell lies in memory | ops `0x64`, `0x12d` to `0x12f`, `0x147`, `0x14a` | the same in practice: 3.37C's form, turned by seven bits more than 3.30D's. The native driver decodes it |
 | Text | ops `0x6e`, `0x7d`, `0x8e`, `0x95`, `0x196` (the wrap `0x43b260`), `0x83` | the same in practice: 3.30D's wrap, laid out otherwise |
+| The first scripts of the append catalogs | op `0x143` (`0x40f7e0`=`0x40fb00`), with `script_launch_queue_dispatch_next` (`0x408760`=`0x4086d0`) | the same code. No script of the game has it, and its install has no append; the mod linker adds it to `SYSTEM3` for a mod's startup script |
 | Leaving a script, a scene's reset, moved fields | ops `0x8`, `0x9`, `0x1bf`, `0xbc`, `0xc6`, `0x101`, `0x19b`, `0x19c`, `0x1ba` | the same in practice. Three fields more go to 0 with a scene (`0x40beb0`) |
 
 ### Drawing in 3.32I
@@ -5723,6 +5724,7 @@ the menu and the wheel on a page with a timed callback, and of a movie that cann
 |---|---|---|---|
 | The last two entries of the catalog in `SAVE.DAT` | Are left out of the file: whether they were ever opened is forgotten when the game ends (`0x404880`, read) | Are written too | As in 3.30D's row: an oversight in the length. Native reads a file of either length |
 | A save's comment that is too long | Says so in a second box over the editor ("AGERC's dialog 10 in each game") | Says so inside the editor, under the text box | The editor is the port's own window, and every game's says it there |
+| The first script of an append catalog | Op `0x143` runs it (`0x40fb00`), and no script of the game has that op, so none ever runs. A catalog that is only put beside the game does nothing at the start | The same, but when a mod of the stack has a startup script, the link puts op `0x143` into `SYSTEM3`, after `INIT2` (patch point `tayuuta.boot.data_layered`), which runs at a boot and at a load. An export has the changed `SYSTEM3` too | As in 3.09H's row |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 
