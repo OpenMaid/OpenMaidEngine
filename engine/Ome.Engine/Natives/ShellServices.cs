@@ -59,10 +59,10 @@ namespace Ome.Engine.Natives;
 /// 4.15D on does. AGE 3.37C's menu 110 has none, and its refresh and command handler do not know the id
 /// (docs/engine-re.md, "The menu bar and the dialogs of 3.37C").</param>
 /// <param name="ReadSkipCommandOnlySets">Whether 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ only turns message:ReadTextSkip over, which the next text
-/// op then reads: AGE 3.21F's AGERC (0x10002760) writes the setting itself. 4.15D's and the later ones ask the engine, which
-/// looks at the page a text wait shows too (adv_toggle_read_skip_and_refresh).</param>
+/// op then reads, and launches no script: AGE 3.21F's AGERC (0x10002760) writes the setting itself. 4.15D's and the later
+/// ones ask the engine, which looks at the page a text wait shows too (adv_toggle_read_skip_and_refresh).</param>
 /// <param name="TogglesLaunchCallback">Whether ﾒｯｾｰｼﾞｽｷｯﾌﾟ and ｵｰﾄﾒｯｾｰｼﾞ launch CALLBACK_SETTING.BIN, as 4.15D's AGERC
-/// and the later ones do. 3.37C's (0x10002890) launches it only from 設定's OK.</param>
+/// and the later ones do, and 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ too unless it only sets (<paramref name="ReadSkipCommandOnlySets"/>). 3.37C's (0x10002890) launches it only from 設定's OK.</param>
 /// <param name="HiddenWindowKeepsCommand">Whether ﾒｯｾｰｼﾞｳｲﾝﾄﾞｳを表示する stays enabled whenever the window is hidden, as
 /// 4.15D's refresh and the later ones leave it. 3.37C's (0x10002400) asks for the text wait there too, as for 消す: a
 /// window that op 0x199 hid leaves the item grayed, and one that Space hid does not.</param>

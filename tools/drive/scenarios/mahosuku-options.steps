@@ -1,0 +1,89 @@
+# 魔法が世界を救います！'s menu bar and 設定 (docs/engine-re.md, "The menu bar and the dialogs of 3.32A"): 終了 over the title
+# cancels; on the first chapter's first page Space hides the window and shows it again, `menu` turns 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ on, which
+# redraws nothing here, and `option` steps set controls of 設定's pages, whose OK does; the bar's TITLE goes back to the title
+# after a question, and 終了's タイトルに戻る resets the scene at once. Natively AGERC's dialogs, on the port the engine shell. The
+# game has no options page of its own.
+#
+# Compare the shots, and SYS3REG.INI after `stop`:
+#   py -3.11 -X utf8 tools/drive.py --game mahosuku native|port start
+#   py -3.11 -X utf8 tools/drive.py --game mahosuku native|port run tools/drive/scenarios/mahosuku-options.steps
+#   py -3.11 -X utf8 tools/drive.py --game mahosuku native|port stop
+
+rand-seed 13
+wait-state script=OP timeout=90 click=adv.next every=2
+wait 1
+click adv.next                             # ends the movie
+wait-state script=TITLE timeout=60
+wait 4                                     # it comes in
+close-request                              # 終了 over the title
+wait 1
+dialogs
+answer ｷｬﾝｾﾙ
+wait 1
+move title.start
+wait 0.5
+click title.start hold=200
+wait-state top=SC000@0x3659 timeout=60     # page 1
+settle timeout=20
+advance 5
+expect top=SC000@0x3934                    # page 6
+shot mahosuku-options-page
+key space
+wait 1.5
+shot mahosuku-options-hidden
+key space
+wait 1.5
+shot mahosuku-options-shown
+
+options                                    # the sandbox's values
+menu read-skip                             # it shows its check from then on, and the page goes on waiting
+wait 1
+shot mahosuku-options-read-skip
+option message-speed 30
+option window-opacity 4
+option auto-wait-voice 900
+option smooth-text off
+option se off
+option lower-bgm-level 20
+option effect-skip on
+options                                    # the values set above
+wait 1
+shot mahosuku-options-set                  # the window is thinner, the text's edges are hard
+expect top=SC000@0x3934
+
+move bar.title                             # the bar's TITLE asks first
+wait 0.4
+click bar.title hold=200
+wait-state script=BUNKI timeout=20
+settle timeout=20
+shot mahosuku-options-title-question
+move save.no
+wait 0.4
+click save.no hold=200
+wait-state top=SC000@0x3934 timeout=20
+settle timeout=20
+shot mahosuku-options-title-no
+click bar.title hold=200
+wait-state script=BUNKI timeout=20
+settle timeout=20
+move save.yes
+wait 0.4
+click save.yes hold=200
+wait-state script=TITLE timeout=90
+wait 4
+
+move title.start
+wait 0.5
+click title.start hold=200
+wait-state top=SC000@0x3934 timeout=60     # page 6: the pages read before are skipped
+settle timeout=20
+shot mahosuku-options-again                # with the settings as they were set
+close-request
+wait 1
+answer タイトルに戻る(&T)
+answer OK
+wait-state script=TITLE timeout=90         # at once, without the logo and the movie
+wait 4
+settle timeout=20
+shot mahosuku-options-title
+options

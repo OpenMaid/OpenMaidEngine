@@ -38,12 +38,15 @@ public sealed partial class VirtualMachine
         catch (Exception error) when (error is RootReloadRequestedException or ProcessExitRequestedException
                                                or FrameReplacedException or NumberedRestoreRequestedException)
         {
-            // An exception that ends the run, the scene or the frame is `ends`, a load's restore `loads`.
+            // An exception that ends the run, the scene or the frame is `ends`, a load's restore `loads`. A load out of
+            // code the instruction ran is that code's: a script's, or a control's callback at a text wait. The
+            // instruction itself ends with its frame.
             bool notItsOwn = _endedByInterrupt;
             _endedByInterrupt = false;
             if (notItsOwn) throw;
-            CheckFlow(ins, (error is NumberedRestoreRequestedException ? OpcodeLeaves.Loads : OpcodeLeaves.Ends)
-                           | (_loopsEntered != loopsBefore ? OpcodeLeaves.Calls : OpcodeLeaves.None));
+            bool ranCode = _loopsEntered != loopsBefore;
+            CheckFlow(ins, (error is NumberedRestoreRequestedException && !ranCode ? OpcodeLeaves.Loads : OpcodeLeaves.Ends)
+                           | (ranCode ? OpcodeLeaves.Calls : OpcodeLeaves.None));
             throw;
         }
         OpcodeLeaves left = step.Kind switch

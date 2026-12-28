@@ -55,6 +55,9 @@ public sealed partial class VirtualMachine
             Write(a[0], 1);
             return StepResult.Next;
         }
+        // numbered_save_load empties the hotspot table before it restores the frames: the saved scripts register their
+        // own, and the first arm meets the pointer where it rests.
+        _scene.Hotspots.Reset();
         throw new NumberedRestoreRequestedException();
     }
 

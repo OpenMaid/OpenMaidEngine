@@ -1708,7 +1708,9 @@ leaves identical `SYS3REG.INI` files (2026-12-27).
 `mahosuku-opening.steps` plays 魔法が世界を救います！'s opening from its logo and movie through the title to the fourteenth page of
 SC000, the first chapter, the game's P2 gate. `mahosuku-text-view.steps` goes on from there and pages back through its messages with
 the keys and two of the buttons on the text window. Both targets pass both, and their shots are the same pixels but for the wait
-mark (2026-12-27).
+mark (2026-12-27). `mahosuku-save-load.steps` is its save round trip, through the bar under the text, with a copy, a move, a delete and
+the quick save, and `mahosuku-options.steps` its menu bar and 設定. Both pass on both targets, and the last leaves identical
+`SYS3REG.INI` files (2026-12-27).
 `maidinbunny-options.steps` changes a value in each row of its Option page, leaves it and opens it again, and
 `maidinbunny-menu.steps` chooses the settings its menu bar holds, each twice to see the check it made. Start both with
 `--sound`. Both targets pass both, and the settings files they leave hold the same values (2026-12-25).

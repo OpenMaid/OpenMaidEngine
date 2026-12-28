@@ -12,7 +12,7 @@
   "engineBuild": "3.32A",
   "engineAbiId": "SYS3324",
   "naturalBootScript": "SYSTEM3.BIN",
-  "support": { "play": "P2", "modding": "none" },
+  "support": { "play": "P3", "modding": "none" },
   "metadataReferences": {},
   "textEntry": {
     "limit": "two-strings",
@@ -31,8 +31,7 @@
   },
   "persistence": {
     "storageNamespace": "mahosuku",
-    "writesEnabled": false,
-    "readOnlyReason": "the port does not write AGE 3.32A's saves yet",
+    "writesEnabled": true,
     "magic": "S3SD",
     "gameId": "魔法が世界を救います！",
     "expectedPackedSaveVersion": 210,

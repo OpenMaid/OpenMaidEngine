@@ -299,6 +299,7 @@ public class MenuServicesTests
         vm.Run();
 
         Assert.Equal((skipping, 1L), (skip.ReadSkipActive, vm.Globals.GetValueOrDefault(ReadSkipAfter)));
+        Assert.Equal(onlySets ? 0 : 1, vm.Globals.GetValueOrDefault(CallbackRan));   // 3.32A's, whose other toggles launch it
     }
 
     [Fact]

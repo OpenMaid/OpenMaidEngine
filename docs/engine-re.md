@@ -5788,6 +5788,38 @@ hides the window.
 `SC000` and the screens of the text view are native's to the pixel in the port, but for the wait indicator, which turns by the
 clock.
 
+### Auto and Skip in 3.32A
+
+- **A click that cancels Skip** (`0x405df0`) is 3.30D's: it ends the fast-forward as the button goes down. The catalog's
+  `CANCELMESSKIPONCLICK` is 1, so no `CALLBACK_SETTING.BIN` runs for it.
+- **Auto** (`0x4095f0`) marks a page it turns as read, as 3.32I's does.
+- **Both at once.** set:CoexistMesSkip does not exist yet, so turning Skip on turns Auto off, and the other way round.
+- **既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ in the menu** writes the setting and launches no script, where the other two toggles launch
+  `CALLBACK_SETTING.BIN`. 3.32A is the first build read that has both, and the port ran the script for all three until the
+  comparison below: the script draws the page again, and one pixel of a glyph that reaches into the next one's cell told.
+
+### Saves and settings in 3.32A
+
+- **The numbered saves** (`0x40b110`, read by `0x40bfe0`), the shared `SAVE.DAT` (`0x405750`) and `SAVE\RT.DAT` are 3.30D's, with the
+  stamp `332A`. `SAVEVERSION` is 210, so the unlocked catalog entries are encrypted, and the marks of the catalog's last two
+  entries are left out as there. The opening movie is marked as seen, as in 3.32I.
+- **A save has no comment.** Its chapter's name, its chapter number and the three colours' levels go into `SAVE.DAT` (ops `0x1a9` and
+  `0x1a2`), and the slot page can move, exchange, copy and delete saves (ops `0x1ab`, `0x1ac`). Slot 0 is the quick save, which the
+  page does not show.
+- **A load empties the table of the controls.** `numbered_save_load` resets it (`input_hotspot_reset`, twice: the choices' too)
+  before it restores the frames, as every build read does. This game's LOAD button empties the table itself first (op `0x93`), and
+  its quick load button does not. The port kept the old scene's controls in front of the loaded one's there, so the button under the
+  resting pointer did not light up. It empties the table since 2026-12-27, in every build.
+- **`SYS3REG.INI`** has 3.32I's keys (writer `0x444e20`). The disc brings one with the game's own values: music and sound effects at
+  5000, voices at 8000, a message speed of 25, a window opacity of 8 and `UseIVideoWindow` 0. A new profile starts from it, as in
+  3.32I. The game has no options page: 設定 and the menu bar are the only way to its settings.
+
+**Checked** (2026-12-27). `tools/drive/scenarios/mahosuku-save-load.steps` passes on both targets with the same pictures, a copy, a
+move, a delete and the quick save among them, and each engine loads the other's save and goes on from its page. The save files and
+`SAVE.DAT` differ in their time stamps and play time alone, `SAVE01.STH` is the same file, and `RT.DAT` marks the same messages and
+differs only in a record pointer that native ignores. With 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ on, both skip a new game's read pages to the same page.
+`mahosuku-options.steps` leaves the same pictures and identical `SYS3REG.INI` files.
+
 ### The menu bar and the dialogs of 3.32A
 
 `/mahosuku/3.32A/AGERC.DLL` (dated 2006-04-25, 81,920 bytes) is version 15.0.1.0, where 3.32I's, three months younger, is 14.0.6.0.

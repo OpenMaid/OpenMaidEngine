@@ -69,7 +69,7 @@ it; git history keeps the record.
     through their runs, the master apart, which the driver sets.
   - **Not checked: a profile the launcher makes.** Whether it starts with the levels unset, and what the 設定 panel
     and the game's page then show.
-  - Where the disc puts a settings file with levels beside the game (空帝戦騎 and 峰深き瀬にたゆたう唄 so far), a new profile starts
+  - Where the disc puts a settings file with levels beside the game (空帝戦騎, 峰深き瀬にたゆたう唄 and 魔法が世界を救います！ so far), a new profile starts
     with them since 2026-12-27 (`engine-re.md`, "Saves and settings in 3.32I"). Kamidori's install has no such file.
   - Done when a new profile's first start is compared on both targets, the page's bars and the levels heard, and the
     port's matches native's or the difference is decided. Until then a data folder made for manual play gets its
@@ -991,7 +991,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 5 is done (2026-12-27):** `drive.py --game mahosuku native` drives the original.
   - **Step 6 is done (2026-12-27), P2:** the boot reaches the first page of `SC000`, the first chapter, with no opcode skipped, in the
     natural boot test and in `mahosuku-opening.steps`, and the pages are native's to the pixel but for the wait mark.
-  - **Next:** step 7, the saves, the settings and the menu.
+  - **Step 7 is done (2026-12-27), P3:** saves, settings and the menu are the original's, and each engine loads the other's save
+    (`engine-re.md`, "Saves and settings in 3.32A"). It showed one thing that holds for every build: a load empties the table of the
+    controls, which the port did not do.
+  - **Next:** step 9, the data tables, and then step 8, the comparison of the battles, the training and the other pages.
 - **Onboard 峰深き瀬にたゆたう唄 (tayuuta, AGE 3.32I, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "let's get
   started on tayuuta". The sixth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until
   the user says so. It stands at **P3** and **M3** since 2026-12-27.

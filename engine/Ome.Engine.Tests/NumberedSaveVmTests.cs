@@ -668,6 +668,80 @@ public class NumberedSaveVmTests
         }
     }
 
+    private sealed class LoadUnderThePointerHost : RecordingWaits
+    {
+        public VirtualMachine Vm = null!;
+
+        public override void WaitForInput(Func<bool> serviceInputCallback)
+        {
+            Waits++;
+            if (Waits == 1)
+            {
+                Vm.UpdatePointer(30, 40);
+                Assert.True(Vm.TryActivatePointer(30, 40));
+            }
+            while (serviceInputCallback()) { }
+        }
+    }
+
+    /// <summary>A load from a control's callback, as 魔法が世界を救います！'s quick load button has it: native's
+    /// numbered_save_load empties the hotspot table, so the loaded script's own control under the resting pointer runs
+    /// its enter callback, and a click reaches that control and not the one the old script registered.</summary>
+    [Fact]
+    public void AFullLoadEmptiesTheHotspotTable()
+    {
+        string root = NewTemporaryDirectory();
+        try
+        {
+            var store = new DirectoryNativeDatStore(root, Identity);
+            int move = Table.ByLabel("mov")!.Value;
+            Operand I(int value) => new(Immediate, value);
+            Operand G(int cell) => new(GlobalInt, cell);
+            Script loader = WithPackedId(ScriptAssembler.Assemble(Table, "LOADER.BIN",
+            [
+                (0x90, [I(10), I(20), I(20), I(20), I(20), I(21), I(22)]),
+                (0x94, []),
+                (0x72, [I(1)]),
+                (0x2, []),
+                (0x5, []),                                     // enter, at 20
+                (0x5, []),                                     // leave
+                (0x1a1, [new Operand(LocalInt, 0), I(1)]),     // click
+                (0x5, []),
+            ], []), 0x99);
+            Script resumed = WithPackedId(ScriptAssembler.Assemble(Table, "RESUMED.BIN",
+            [
+                (0x90, [I(10), I(20), I(20), I(20), I(21), I(27), I(28)]),
+                (0x94, []),
+                (0xae, []),
+                (0x72, [I(1)]),
+                (0x2, []),
+                (move, [G(0x600), I(1)]),                      // enter, at 21
+                (0x5, []),
+                (0x5, []),                                     // leave
+                (0x5, []),                                     // click
+            ], []), 0x88);
+            store.SaveNumberedFile(
+                1, NativeNumberedSaveCodec.Encode(NativeNumberedSaveCodec.Empty(
+                    [new NativeSavedScriptFrame(-1, 0x88, [], -1, -1)])), [],
+                NativeSystemTime.FromLocalDateTime(DateTime.Now), 0);
+            var host = new LoadUnderThePointerHost();
+            var vm = new VirtualMachine(
+                loader, Table, host,
+                provider: new MapProvider(new() { [0x88] = resumed }),
+                saves: new SavesAndSettings(store: store));
+            host.Vm = vm;
+
+            vm.Run();
+
+            Assert.Equal(2, host.Waits);
+            Assert.Equal(1, vm.Globals.GetValueOrDefault(0x600));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     [Theory]
     [InlineData(2, 3, true)]    // Kamidori
     [InlineData(2, 2, true)]

@@ -29,6 +29,22 @@ point = "adv.next"        # where `advance` clicks: the middle of the canvas
 "bar.item" = [585, 577]          # ITEM, once the story opened it
 "bar.title" = [665, 577]         # TITLE: back to the title, after a question
 "bar.exit" = [745, 577]          # EXIT: the exit request
+# The slot page (SAVE): four slots to a page and ten pages, the picks at its left, and the question before a save, a load, a
+# move, a copy or a delete (SBUNKI). The question of the bar's TITLE (BUNKI) has its two lines at the same places.
+"slot.0" = [400, 90]
+"slot.1" = [400, 230]
+"slot.2" = [400, 370]
+"slot.3" = [400, 510]
+"slots.first-page" = [85, 57]    # 01-04; the next pages stand 31 lower each
+"slots.second-page" = [85, 88]   # 05-08
+"slots.save" = [85, 389]
+"slots.load" = [85, 419]
+"slots.move" = [85, 450]         # 移動&交換: a click on one slot, then on the other
+"slots.copy" = [85, 480]
+"slots.delete" = [85, 511]
+"slots.leave" = [85, 542]        # 終了
+"save.yes" = [395, 285]
+"save.no" = [395, 315]
 
 [sandbox]
 settings_file = "SYS3REG.INI"

@@ -80,14 +80,21 @@ public sealed partial class VirtualMachine : IVmMenuServices
                 case ShellMenuRequestKind.Music: SetMusicOn(request.Value != 0); break;
                 case ShellMenuRequestKind.SoundEffects: SetSoundMode(request.Value); break;
             }
-            if (request.LaunchesCallback
-                && (_rules.Shell.TogglesLaunchCallback || request.Kind == ShellMenuRequestKind.MessageSettings))
-                _shell.RequestSettingCallback();
+            if (request.LaunchesCallback && LaunchesSettingCallback(request.Kind)) _shell.RequestSettingCallback();
         }
         if (!_shell.TakeDeviceSetup()) return;
         _graphics.SetUpDeviceTransforms();
         if (_shell.ScreenModeSwitchRedrawsText) _text.RedrawLiveTextAfterScreenModeSwitch();
     }
+
+    // 設定's OK launches it in every build with the dialog. A command that only writes ReadTextSkip launches nothing, where
+    // the other two do (3.32A's 0x10002880) and where they do not (3.21F, 3.30D).
+    private bool LaunchesSettingCallback(ShellMenuRequestKind kind) => kind switch
+    {
+        ShellMenuRequestKind.MessageSettings => true,
+        ShellMenuRequestKind.ReadMessageSkipToggle => _rules.Shell is { TogglesLaunchCallback: true, ReadSkipCommandOnlySets: false },
+        _ => _rules.Shell.TogglesLaunchCallback,
+    };
 
     void IInterpreterInput.ApplyMenuRequests() => ApplyMenuToggles();
 

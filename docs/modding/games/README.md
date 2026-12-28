@@ -26,7 +26,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Kuutei Senki | `kuutei` | `SYS3321` | P3 (complete) | M3 (base mod) | [the guide](kuutei.md) |
 | Amayui Labyrinth Meister | `labyrinth` | `SYS4485` | P3 (complete) | M3 (base mod) | [the guide](labyrinth.md) |
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
-| Mahou ga Sekai o Sukuimasu! | `mahosuku` | `SYS3324` | P2 (boots) | none | [the guide](mahosuku.md) |
+| Mahou ga Sekai o Sukuimasu! | `mahosuku` | `SYS3324` | P3 (complete) | none | [the guide](mahosuku.md) |
 | Maid in Bunny | `maidinbunny` | `SYS3087` | P3 (complete) | M3 (base mod), without data files, Lua state kept with a save, scripts that run when the game starts or text packages for the game's text | [the guide](maidinbunny.md) |
 | Genrin no Kishougun 2 | `pg2` | `SYS3309` | P3 (complete) | M3 (base mod) | [the guide](pg2.md) |
 | Meishoku no Reiki | `reiki` | `SYS3324` | P3 (complete) | M3 (base mod) | [the guide](reiki.md) |
@@ -262,13 +262,13 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `mahosuku` (`--game mahosuku`) |
 | Title | Mahou ga Sekai o Sukuimasu! (魔法が世界を救います！) |
-| Support | play P2 (boots); modding none |
+| Support | play P3 (complete); modding none |
 | Engine build | AGE `3.32A` |
 | Engine ABI | `SYS3324` |
 | Catalog revision | `S3IC324` |
 | Boot script | `SYSTEM3.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/mahosuku/` beside the repository by default |
-| Port saves | disabled (read-only game) |
+| Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/mahosuku/` of the engine's data folder) |
 | OMS modules | `mahosuku.scripts` (generated; no `mahosuku.globals`, the game has no registry yet) |
 | Speakers | no dialogue prelude yet |
 | Tables | none yet |
