@@ -840,8 +840,9 @@ public static class OmsCoreDecompiler
         /// <summary>Recognizes library subs among the carved subs (spec §11 step 4), and at a top-level node that nothing
         /// falls into and that the matched code itself jumps back to: a routine that begins with its own loop is a loop to
         /// the structurer, which carves no sub there. A match may run past the carved sub over following top-level nodes
-        /// (a library function's trailing <c>exit</c>) but must end on a node boundary; matches whose references to other
-        /// library labels do not land on the matching names are dropped until the set is consistent.</summary>
+        /// (a library function's trailing <c>exit</c>) but must end on a node boundary; subs whose code is alike take their
+        /// names from the matches that refer to them; matches whose references to other library labels do not land on the
+        /// matching names are dropped until the set is consistent.</summary>
         public void RecognizeLibrary(List<Node> top)
         {
             if (idioms == null || idioms.Library.Count == 0) return;
@@ -870,6 +871,7 @@ public static class OmsCoreDecompiler
                     taken.Add(pattern.Name);
                     break;
                 }
+            NameAlikeSubsByTheirCallers(matches);
             for (bool changed = true; changed;)
             {
                 changed = false;
@@ -889,6 +891,36 @@ public static class OmsCoreDecompiler
                 foreach (var (offset, label) in match.Pattern.Entries) _libraryNames[entry + offset] = label;
                 UsedModules.Add(match.Pattern.Module);
                 CountLift(match.Pattern.Module, match.End - entry);
+            }
+        }
+
+        /// <summary>Two library subs can have the same code (empty handlers do), and then their places alone do not tell
+        /// them apart. Where a match refers to one by the other's name, the two change names; a name that a match has
+        /// confirmed stays.</summary>
+        private void NameAlikeSubsByTheirCallers(Dictionary<int, (OmsLibraryPattern Pattern, int End, Dictionary<int, string> References)> matches)
+        {
+            Dictionary<string, int> placeOf = matches.ToDictionary(match => match.Value.Pattern.Name, match => match.Key, StringComparer.Ordinal);
+            var confirmed = new HashSet<int>();
+            foreach (var (target, label) in matches.OrderBy(match => match.Key).SelectMany(match => match.Value.References).ToList())
+            {
+                if (!placeOf.TryGetValue(label, out int place) || !matches.TryGetValue(target, out var mine)) continue;
+                if (place != target)
+                {
+                    var other = matches[place];
+                    var mineAsOther = new Dictionary<int, string>();
+                    var otherAsMine = new Dictionary<int, string>();
+                    if (confirmed.Contains(target) || confirmed.Contains(place)
+                        || mine.Pattern.Entries.Count != 1 || other.Pattern.Entries.Count != 1
+                        || mine.Pattern.Code.Length != other.Pattern.Code.Length
+                        || !Match(target, other.Pattern.Code, mineAsOther, null)
+                        || !Match(place, mine.Pattern.Code, otherAsMine, null))
+                        continue;
+                    matches[target] = (other.Pattern, mine.End, mineAsOther);
+                    matches[place] = (mine.Pattern, other.End, otherAsMine);
+                    placeOf[other.Pattern.Name] = target;
+                    placeOf[mine.Pattern.Name] = place;
+                }
+                confirmed.Add(target);
             }
         }
 

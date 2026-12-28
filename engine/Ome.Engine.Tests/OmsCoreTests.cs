@@ -1389,6 +1389,48 @@ public class OmsCoreTests
         Assert.True(decompiled.Layout.IsEmpty, decompiled.Layout.ToJson());
     }
 
+    private static readonly GameModule Handlers = GameModule.FromSource(Parser.ParseScript("""
+        module test.handlers
+        sub nothing {
+            return
+        }
+        sub leave {
+            return
+        }
+        sub enter {
+            return
+        }
+        sub hover {
+            enter()
+            leave()
+            return
+        }
+        """, "handlers.oms"));
+
+    /// <summary>Empty handlers are alike, so the code that refers to them says which is which, wherever the linker or the
+    /// original put them.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("enter leave nothing")]
+    [InlineData("leave nothing enter")]
+    public void LibrarySubsThatAreAlikeAreNamedByTheCodeThatRefersToThem(string placedFirst)
+    {
+        const string source = "use test.handlers\nhover()\nnothing()\nexit\n";
+        var placement = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        foreach (string name in placedFirst.Split(' ', StringSplitOptions.RemoveEmptyEntries)) placement[name] = 3 + placement.Count;
+        OmsLayout? layout = placement.Count == 0 ? null : new OmsLayout { Library = placement };
+        byte[] first = IrEncoder.Encode(OmsCompiler.Compile(Parser.ParseScript("script \"T.BIN\"\n" + source, "t.oms"), Abi, Table, layout,
+            Intrinsics, module => module == "test.handlers" ? Handlers : null));
+        byte[] second = OmsSourceRoundTrip.RoundTrip(first, "T.BIN", Table, Contracts, Intrinsics,
+            OmsSourceRoundTrip.IdiomaticLevel, out OmsDecompilation decompiled, out _, [Handlers],
+            OmsIdioms.Build([Handlers], Abi, Intrinsics));
+        Assert.Equal(first, second);
+        Assert.Null(decompiled.LiftFailure);
+        Assert.Equal(4, decompiled.LibrarySubs);
+        Assert.EndsWith("    hover()\n    nothing()\n    exit\n", decompiled.Source);
+        if (layout == null) Assert.True(decompiled.Layout.IsEmpty, decompiled.Layout.ToJson());
+    }
+
     [Fact]
     public void ALibrarySubThatOtherCodeFallsIntoIsLeftInTheScript()
     {
