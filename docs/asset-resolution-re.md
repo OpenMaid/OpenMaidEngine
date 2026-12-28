@@ -203,7 +203,9 @@ child, and streams exactly that child's declared `cksize`; appended bytes are ne
 whole-buffer importer instead walks beyond the first RIFF and interprets the multipart header's `Cont` as a
 chunk id, causing repeated out-of-range seeks. `RiffWaveSanitizer.PrepareForGodot` now validates the first
 RIFF and all of its declared children, removes any INFO chunks, and returns a transient buffer ending exactly
-at that RIFF's declared extent. It returns the original array without rewriting when the RIFF is invalid and
+at that RIFF's declared extent. Some waves (up to 24 in a game) end in an odd `data` chunk without its pad
+byte, and Godot, which has read all its samples by then, steps past the end and says so in the log; the buffer
+gets that byte. It returns the original array without rewriting when the RIFF is invalid and
 preserves the packed/original bytes in every case. The installed A1215 regression proves 323,009 source bytes
 become the exact 157,940-byte first RIFF with the 157,896-byte PCM `data` chunk unchanged; the Godot selftest
 loads that result through `AudioStreamWav.LoadFromBuffer` without seek errors.

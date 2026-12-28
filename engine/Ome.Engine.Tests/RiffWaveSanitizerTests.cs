@@ -48,7 +48,7 @@ public class RiffWaveSanitizerTests
     }
 
     [Fact]
-    public void DropsBytesAfterAnOddLastChunkWithoutItsPadByte()
+    public void GivesAnOddLastChunkItsPadByteAndDropsWhatFollows()
     {
         // As some of the SYS3 games' waves are: an odd data chunk that ends the RIFF, and zeros after it.
         byte[] data = { 1, 2, 3 };
@@ -57,10 +57,9 @@ public class RiffWaveSanitizerTests
         BinaryPrimitives.WriteInt32LittleEndian(first.AsSpan(4, 4), first.Length - 8);
         byte[] source = [.. first, .. new byte[64]];
 
-        byte[] sanitized = RiffWaveSanitizer.PrepareForGodot(source);
-
-        Assert.Equal(first, sanitized);
-        Assert.EndsWith(Convert.ToHexString(data), Convert.ToHexString(sanitized));
+        Assert.Equal(padded, RiffWaveSanitizer.PrepareForGodot(source));
+        Assert.Equal(padded, RiffWaveSanitizer.PrepareForGodot(first));
+        Assert.Equal(data, Chunk(padded, "data"));
     }
 
     [Fact]

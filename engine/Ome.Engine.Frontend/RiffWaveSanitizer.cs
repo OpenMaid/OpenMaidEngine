@@ -4,7 +4,8 @@ using System.Buffers.Binary;
 /// <summary>Godot-specific WAV input adapter. Native AGE decodes only the first declared RIFF/WAVE
 /// extent, while Godot walks the entire supplied buffer. AGE's Japanese assets also commonly store
 /// CP932 strings in INFO metadata that Godot assumes is UTF-8. Prepare a transient decoder copy that
-/// follows AGE's first-RIFF boundary and removes only INFO metadata within it.</summary>
+/// follows AGE's first-RIFF boundary, removes only INFO metadata within it and gives an odd last chunk the pad byte
+/// some files leave out, past which Godot steps.</summary>
 internal static class RiffWaveSanitizer
 {
     public static byte[] PrepareForGodot(byte[] wavBytes)
@@ -27,9 +28,11 @@ internal static class RiffWaveSanitizer
             if (isInfoList) removedBytes = checked(removedBytes + chunkBytes);
             cursor += chunkBytes;
         }
-        if (removedBytes == 0 && declaredEnd == wavBytes.Length) return wavBytes;
+        // Every chunk but a last one without its pad byte takes an even number of bytes.
+        int keptBytes = declaredEnd - removedBytes;
+        int newDeclaredEnd = checked(keptBytes + (keptBytes & 1));
+        if (removedBytes == 0 && newDeclaredEnd == wavBytes.Length) return wavBytes;
 
-        int newDeclaredEnd = checked(declaredEnd - removedBytes);
         var output = new byte[newDeclaredEnd];
         input[..12].CopyTo(output);
         cursor = 12;
