@@ -25,6 +25,38 @@ point = "adv.next"        # where `advance` clicks: the middle of the canvas
 "adv.config" = [492, 590]
 "adv.status" = [608, 590]
 "adv.history" = [736, 590]
+# HISTORY's buttons at the right
+"history.oldest" = [786, 180]
+"history.older" = [786, 280]
+"history.newer" = [786, 320]
+"history.leave" = [786, 572]
+# The slot page (SAVE): five slots to a page, ten pages and two of the game's own saves, and the picks below them
+"slot.1" = [400, 84]
+"slot.2" = [400, 176]
+"slot.3" = [400, 268]
+"slot.4" = [400, 360]
+"slot.5" = [400, 452]
+"slots.page-1" = [36, 530]
+"slots.page-2" = [100, 525]      # the next stand 64 further right each
+"slots.auto-1" = [694, 525]
+"slots.auto-2" = [758, 525]
+"slots.save" = [121, 583]
+"slots.copy" = [261, 583]
+"slots.move" = [401, 583]
+"slots.delete" = [541, 583]
+"slots.leave" = [681, 583]
+"save.yes" = [400, 251]          # SBUNKI, the question before each
+"save.no" = [400, 294]
+# CONFIG, the options page
+"config.basic" = [90, 57]
+"config.voices" = [330, 57]
+"config.confirm-off" = [370, 101]
+"config.window-p2" = [326, 251]
+"config.window-denser" = [366, 281]
+"config.speed-slower" = [288, 311]
+"config.battle-faster" = [727, 131]
+"config.fps-30" = [608, 251]
+"config.leave" = [470, 583]
 
 [sandbox]
 settings_file = "SYS3REG.INI"
@@ -34,6 +66,9 @@ settings_file = "SYS3REG.INI"
 
 [sandbox.quiet]
 "sound.Volume0" = 0
+
+[native]
+unsmoothed_text = true    # 0x438dd0 draws with TextOutA while 設定 has the text's smoothing off; ClearType would smooth it again
 
 # The [native.*] tables are for the install's AGE.EXE, AGE 3.35E; its unpacked image is build/games/kozukuri/engine-dump
 # (Ghidra /kozukuri/3.35E). Each value was found on 2026-12-28 from 3.37C's by its code:

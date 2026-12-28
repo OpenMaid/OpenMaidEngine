@@ -1722,7 +1722,7 @@ public sealed partial class VirtualMachine
     /// frame.</summary>
     private bool DispatchHotspotCallback(Action returned)
     {
-        if (!_scene.Hotspots.TryDequeue(out int target) || _scene.Hotspots.Owner is not { } owner) return false;
+        if (!_scene.Hotspots.TryDequeue(out int target, out bool clicked) || _scene.Hotspots.Owner is not { } owner) return false;
         // Native keeps one hotspot table and records the script that registered last (+0x7494 of the table at
         // ctx+0x5248). Every hotspot dispatch from an ADV wait first checks that owner against the running frame
         // (FUN_004079b0): a script `run` from a scene whose menu bindings are still armed cannot take them, and AGE
@@ -1740,7 +1740,10 @@ public sealed partial class VirtualMachine
         {
             FlushActionTriggers();   // adv_input_service_poll flushes the latch before it dispatches (0x411294)
             Action? indicatorBack = _textViewOpen ? _text.StopWaitIndicatorForViewCallback() : null;
-            if (indicatorBack == null) _text.StopWaitIndicatorForCallback();
+            // A click at the wait stops the indicator before it looks for a control under the pointer, whatever the
+            // catalog says (adv_input_service_poll, 3.35E's 0x408f70); a hover and a bound action ask the catalog.
+            if (indicatorBack == null && clicked && !_rules.Text.CatalogKeepsIndicatorForClicks) _text.StopWaitIndicator();
+            else if (indicatorBack == null) _text.StopWaitIndicatorForCallback();
             int sentinel = _cur.CallStack.Count;
             _cur.CallStack.Add(HotspotReturnMarker);
             RunWaitCallback(pc);

@@ -187,7 +187,7 @@ public sealed partial class TextManager
             : new PictureCopy(IndicatorSurface, Graphics.ScreenSurface, 0, 0, width, height, x, y, width, height,
                               Opaque: true);
 
-    /// <summary>A callback of the text wait is about to run (adv_input_service_poll, 3.37C's 0x408f70): in a build that
+    /// <summary>A hover's or a bound action's callback of the text wait is about to run (adv_input_service_poll, 3.37C's 0x408f70): in a build that
     /// copies the indicator to the screen it comes off first, or the callback would draw round it and copy it about.
     /// <see cref="RestoreWaitIndicator"/> starts it again. Under the catalog's <c>set:ControlDisibleCursor</c> it stays and
     /// turns on, and the op a callback returns to finds it going.</summary>

@@ -157,7 +157,7 @@ public class Age332IRulesTests
         Assert.Empty(EngineBuilds.Age332A.AbsentOpcodes);
         Assert.Equal(older.Gfx, rules.Gfx);                 // a fill reads no clip rectangle
         Assert.False(rules.Gfx.Pictures!.FillKeepsToClip);
-        Assert.Equal(older.Text, rules.Text);
+        Assert.Equal(older.Text with { CatalogKeepsIndicatorForClicks = false }, rules.Text);
         Assert.Equal(older.Input, rules.Input);
         Assert.Equal(older.Auto with { TurnMarksRead = true }, rules.Auto);
         Assert.Equal(newer.Shell with { ReadSkipCommandOnlySets = true, ScreenshotKeyShown = true }, rules.Shell);
@@ -170,7 +170,7 @@ public class Age332IRulesTests
     public void TheRestIsTheBuildsAroundIt()
     {
         EngineRules rules = EngineBuilds.Age332I.Rules;
-        Assert.Equal(EngineBuilds.Age330D.Rules.Text, rules.Text);
+        Assert.Equal(EngineBuilds.Age330D.Rules.Text with { CatalogKeepsIndicatorForClicks = false }, rules.Text);
         Assert.Equal(EngineBuilds.Age330D.Rules.Input, rules.Input);
         Assert.Equal(EngineBuilds.Age415D.Rules.Shell, rules.Shell);    // its AGERC.DLL's commands are 4.15D's
         Assert.Equal(("332I", true), (rules.Saves.VersionStamp, rules.Saves.KeepsReadText));

@@ -4980,7 +4980,10 @@ surface with a colour where the others leave it alone, and no game's catalog rea
   copied to the screen from there. The first one comes a whole period after the wait began. A late turn moves one picture
   on, never more. When the wait ends, the covered part comes back. Under fast-forward there is no indicator.
 - **A callback at the wait** first takes the indicator off the screen, unless `set:ControlDisibleCursor` is on (it is 0 by
-  default). Its return runs op `0x72` again, which keeps the screen again and starts from the first picture. Op `0x7c`'s
+  default). The setting counts for a hover's and a bound action's callback alone: a click stops the indicator before the engine
+  looks for a control under the pointer, in every build read (4.24J's `0x411539` too) but 3.30D, which asks the setting there as
+  well (`TextRules.CatalogKeepsIndicatorForClicks`). The port left it on under a clicked control's page until 2026-12-28, which
+  みんな大好き子づくりばんちょう's options page showed: that script does not turn the indicator off itself, as the others' do. Its return runs op `0x72` again, which keeps the screen again and starts from the first picture. Op `0x7c`'s
   hidden window is the exception: the indicator stands still meanwhile and then goes on with its next picture.
 - **The backlog** is SYS4's records, which the text view shows in the window (below).
 
@@ -5909,7 +5912,7 @@ so two pictures of the title differ by the clock. The port reads its own clock (
 
 ### Text in 3.35E
 
-The catalog says `ANTIFONTVERSION` 3 and `CONTROLDISIBLECURSOR` 1, and the text is 3.32I's in every rule. The game has no view of
+The catalog says `ANTIFONTVERSION` 3 and `CONTROLDISIBLECURSOR` 1, and the text is 3.37C's in every rule. The game has no view of
 the messages before in the page itself (op `0x84`). Its bar on the page's lower edge has Auto, 既読 Skip, Skip, save, load, the
 settings, the status and `HISTORY`, a page of four rows, each a text layout of its own (2 to 6) that writes into surface 78.
 
@@ -5951,6 +5954,24 @@ same, so the port has the setting for every build.
   `SYS3REG.INI` beside it (`REGFILEPATH`), as the later SYS4 games keep theirs (`save_root_path@0x40c4a0`).
 - **`SYS3REG.INI`** has 3.37C's keys (writer `0x448700`, the same code).
 - **A picture of the screen** (`0x406890`) goes to system:SaveBMPPath, and to the desktop when that is empty, as 3.37C's does.
+- **The slot page** (`SAVE`) has ten pages of five slots and two for the saves the game makes by itself. It can copy, move and delete
+  a save, and a save goes straight back to the page it was made on.
+- **The game's own options page** (`CONFIG`) holds switches of its own (the questions, the fades, three colours of the window, the
+  battle's speed, picture rate and pictures, each character's voice) in the scripts' own cells, and sets the volumes, the
+  message speed, the window's opacity and the times of Auto in `SYS3REG.INI`, which 設定 sets too. Its page for a joystick opens
+  only when one is chosen for the battle.
+
+**Checked** (2026-12-28). `tools/drive/scenarios/kozukuri-save-load.steps` passes on both targets, and its pictures differ only in
+dates, play times and what moves by the clock; each engine loads the other's save and goes on from its page. The save files differ in
+time stamps, play time and five cells that hold times, `SAVE01.STH` is the same file, `RT.DAT` differs in a record pointer that native
+ignores, and `SAVE.DAT` in the marks named below. `kozukuri-options.steps` leaves identical `SYS3REG.INI` files, and every state of
+the options page that it shows is the same to the pixel, the sounds' reset by its 初期化 too (run by hand: it turns the sound on).
+
+### Auto and Skip in 3.35E
+
+The catalog sets `CANCELMESSKIPONCLICK` to 2, `CLICKONUP` to 1 and `COEXISTMESSKIP` to 1, and the code is 3.37C's (the triage above).
+**Checked** (2026-12-28): Auto turns the same pages after the same times on both targets, within a tenth, 既読 Skip runs over the
+pages read before and stops at the first new one, and Skip runs the prologue to its first question.
 
 ### The menu bar and the dialogs of 3.35E
 
@@ -5981,6 +6002,16 @@ the lands, not walls: a line is tested without its closing edge, as a wall is th
 its index is 1, with its closing edge too. And the nearest point is worked out at the x87's double precision: this engine draws with
 DirectDraw and makes no Direct3D device, which is what sets the x87 to single precision in SYS4 ("The x87 runs at single
 precision"). The port has both as `AgercMapRules.Lands` in `AgercMap`.
+
+### Where the port differs from AGE 3.35E on purpose
+
+The rows of 3.32I's table above hold here too, but for the one about a save's comment, which this game does not have; and so do the rows
+of the older tables that it names.
+
+| What | The original | The port | Why |
+|---|---|---|---|
+| The marks of the catalog's last two entries in `SAVE.DAT` | Leaves them out, as 3.30D and 3.32I do | Writes them | As in 3.30D's row |
+| The text with 設定's smoothing off | Draws with `TextOutA` (`0x438dd0`), so a Windows that smooths its fonts, as today's does, puts ClearType's coloured edges on the text, for a setting that says it is off | Draws the letters without smoothing | As in 0.87D's row: the edges are an accident of a later Windows. With Windows' smoothing off for the game (`unsmoothed_text`) the two are the same to the pixel |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 

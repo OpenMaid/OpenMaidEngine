@@ -695,6 +695,7 @@ public static class EngineBuilds
                 LineEnd = LineEndRule.FixedThreeAndSingleBytes,
                 Ruby = RubyRule.FixedOffsetsUnraised,
                 RecordsLineBreaks = false,
+                CatalogKeepsIndicatorForClicks = true,
             },
             // A stretched copy (0x4238f0), a colour blend (0x433610) and a fill (0x4244a0) do not read the clip rectangles.
             // A movie is opened through the catalog (0x440880), as in 3.37C.
@@ -723,6 +724,8 @@ public static class EngineBuilds
         AbsentOpcodes = new HashSet<int>(),
         Rules = Age330D.Rules with
         {
+            // A click at the wait stops the indicator whatever the catalog says, as in 3.37C.
+            Text = Age330D.Rules.Text with { CatalogKeepsIndicatorForClicks = false },
             // A fill reads its surface's clip rectangle again (0x4247e0), and a stretched copy (0x423c30) and a colour blend
             // (0x433960) still do not.
             Gfx = Age330D.Rules.Gfx with { Pictures = Age330D.Rules.Gfx.Pictures! with { FillKeepsToClip = true } },

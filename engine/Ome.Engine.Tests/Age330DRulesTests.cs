@@ -36,7 +36,10 @@ public class Age330DRulesTests
     ];
 
     private static Player Play(Player player, string[] texts, params (int, Operand[])[] ops)
-        => player.Play(Build, Table, Width, Height, [.. Opening, .. ops, (Exit, [])], texts);
+        => Play(Build, player, texts, ops);
+
+    private static Player Play(EngineBuild build, Player player, string[] texts, params (int, Operand[])[] ops)
+        => player.Play(build, Table, Width, Height, [.. Opening, .. ops, (Exit, [])], texts);
 
     // ---- text ----
 
@@ -61,9 +64,15 @@ public class Age330DRulesTests
     /// <summary>What a callback of the wait finds in the indicator's place, and whether the indicator goes on at its next
     /// picture's time or starts over.</summary>
     [Theory]
-    [InlineData(false, Ground, Ground)]     // taken off, and a period passes before the first picture is back
-    [InlineData(true, Red, Blue)]           // it stays, and goes on with its second picture
-    public void TheCatalogLetsTheIndicatorStayThroughACallback(bool keeps, int atTheCallback, int afterIt)
+    [InlineData("3.30D", false, false, Ground, Ground)] // taken off, and a period passes before the first picture is back
+    [InlineData("3.30D", true, false, Red, Blue)]       // it stays, and goes on with its second picture
+    [InlineData("3.30D", false, true, Ground, Ground)]
+    [InlineData("3.30D", true, true, Red, Blue)]
+    [InlineData("3.32I", true, false, Red, Blue)]
+    [InlineData("3.32I", true, true, Ground, Ground)]   // a click takes it off whatever the catalog says
+    [InlineData("3.35E", true, true, Ground, Ground)]
+    public void TheCatalogLetsTheIndicatorStayThroughACallback(string build, bool keeps, bool click, int atTheCallback,
+                                                               int afterIt)
     {
         int seen = 0, after = 0;
         (int, Operand[])[] page =
@@ -72,8 +81,9 @@ public class Age330DRulesTests
             Op(Indicator, Layout, 3, 2, 12, 0, 0, 2, 2, 2, 16),
             Op(Hotspot, 20, 20, 5, 5, 0, 0, 0), Op(ArmHotspots), Op(Wait, Layout), (Exit, []),
         ];
-        page[4] = Op(Hotspot, 20, 20, 5, 5, Opening.Concat(page).Sum(op => 1 + 2 * op.Item2.Length), 0, 0);
-        Play(new Player
+        int callback = Opening.Concat(page).Sum(op => 1 + 2 * op.Item2.Length);
+        page[4] = Op(Hotspot, 20, 20, 5, 5, click ? -1 : callback, -1, click ? callback : -1);
+        Play(EngineBuilds.Find(build)! with { AbiId = Table.AbiId }, new Player
         {
             KeepsIndicatorForCallbacks = keeps,
             AtWait = (player, service) =>
@@ -83,6 +93,7 @@ public class Age330DRulesTests
                 Assert.Equal(Red, Mark());
                 player.Turn(8);
                 player.Vm.UpdatePointer(21, 21);
+                Assert.Equal(click, click && player.Vm.TryActivatePointer(21, 21));
                 while (service()) { }
                 seen = Mark();
                 player.Text.RestoreWaitIndicator(true);

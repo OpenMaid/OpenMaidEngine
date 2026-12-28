@@ -1,0 +1,128 @@
+# みんな大好き子づくりばんちょう's save round trip from the prologue's thirteenth page: the page is saved to slot 1 through the bar
+# under the text, SAVE's own picks copy that slot, move the copy and delete it, the page after it is saved over the first
+# after the question, and slot 1 is loaded back, from a page and from the title.
+# It goes on from tools/drive/scenarios/kozukuri-opening.steps, in the same session, in a sandbox with no save.
+#   py -3.11 -X utf8 tools/drive.py --game kozukuri native|port run tools/drive/scenarios/kozukuri-save-load.steps
+# To check the two engines against each other, start one with --seed native:SANDBOX or port:SANDBOX and load slot 1.
+
+wait-state top=SC0000@0xc046 timeout=10    # page 13
+move 300 592                               # the bar
+wait 1.2
+move adv.save
+wait 0.6
+click adv.save
+wait-state script=SAVE timeout=10
+wait 1.5
+move 20 20
+wait 0.7
+shot kozukuri-save-empty
+move slot.1
+wait 0.6
+click slot.1
+wait-state script=SBUNKI timeout=10
+wait 1
+shot kozukuri-save-question
+move save.yes
+wait 0.4
+click save.yes hold=150
+wait-state top=SC0000@0xc046 timeout=20    # a save goes back to the page
+wait 1.5
+advance 1
+wait-state top=SC0000@0xc28a timeout=10    # page 14
+
+move 300 592                               # the load page has the same picks
+wait 1.2
+move adv.load
+wait 0.6
+click adv.load
+wait-state script=SAVE timeout=10
+wait 1.5
+move slots.copy
+wait 0.5
+click slots.copy
+wait 0.8
+move slot.1
+wait 0.5
+click slot.1
+wait 0.8
+move slot.3
+wait 0.5
+click slot.3
+wait 0.8
+wait-state script=SBUNKI timeout=10
+wait 0.8
+move save.yes
+wait 0.4
+click save.yes hold=150
+wait-state script=SAVE timeout=10
+wait 1.5
+move 20 20
+wait 0.7
+shot kozukuri-save-copied                  # the date, the play time and the slot picked, which pulses, are the run's own
+move slots.move
+wait 0.5
+click slots.move
+wait 0.8
+move slot.3
+wait 0.5
+click slot.3
+wait 0.8
+move slot.2
+wait 0.5
+click slot.2
+wait 0.8
+wait-state script=SBUNKI timeout=10
+wait 0.8
+move save.yes
+wait 0.4
+click save.yes hold=150
+wait-state script=SAVE timeout=10
+wait 1.5
+move 20 20
+wait 0.7
+shot kozukuri-save-moved
+move slots.delete
+wait 0.5
+click slots.delete
+wait 0.8
+move slot.2
+wait 0.5
+click slot.2
+wait 0.8
+wait-state script=SBUNKI timeout=10
+wait 0.8
+move save.yes
+wait 0.4
+click save.yes hold=150
+wait-state script=SAVE timeout=10
+wait 1.5
+move 20 20
+wait 0.7
+shot kozukuri-save-deleted
+move slots.leave
+wait 0.5
+click slots.leave
+wait-state top=SC0000@0xc28a timeout=20
+wait 1
+
+move 300 592
+wait 1.2
+move adv.load
+wait 0.6
+click adv.load
+wait-state script=SAVE timeout=10
+wait 1.5
+move slot.1
+wait 0.5
+click slot.1
+wait-state script=SBUNKI timeout=10
+wait 0.8
+move save.yes
+wait 0.4
+click save.yes hold=150
+wait-state top=SC0000@0xc046 timeout=30    # page 13 again
+settle timeout=20
+shot kozukuri-save-loaded
+advance 1
+wait-state top=SC0000@0xc28a timeout=10
+state

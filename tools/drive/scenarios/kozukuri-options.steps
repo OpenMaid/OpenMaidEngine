@@ -1,0 +1,111 @@
+# みんな大好き子づくりばんちょう's menu bar and 設定 (docs/engine-re.md, "The menu bar and the dialogs of 3.35E"), and its own options
+# page: 終了 over the title cancels; on the prologue's third page Space hides the window and shows it again, `menu` turns
+# 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ on, `option` steps set controls of 設定's pages, whose OK draws the page again; then CONFIG, from the bar
+# under the text, changes its own switches, and 終了's タイトルに戻る resets the scene at once. Natively AGERC's dialogs, on the port
+# the engine shell. CONFIG's 初期化 is left alone: it turns the sound a drive keeps off back on.
+#
+# Compare the shots, and SYS3REG.INI after `stop`:
+#   py -3.11 -X utf8 tools/drive.py --game kozukuri native|port start
+#   py -3.11 -X utf8 tools/drive.py --game kozukuri native|port run tools/drive/scenarios/kozukuri-options.steps
+#   py -3.11 -X utf8 tools/drive.py --game kozukuri native|port stop
+
+rand-seed 13
+wait-state script=TITLE timeout=90 click=adv.next every=2
+move 400 560
+wait 6                                     # the title comes in
+close-request                              # 終了 over the title
+wait 1
+dialogs
+answer ｷｬﾝｾﾙ
+wait 1
+move title.start
+wait 0.5
+click title.start hold=200
+wait-state script=GAMESTART timeout=30
+wait 1
+move start.begin
+wait 0.5
+click start.begin hold=200
+wait-state top=SC0000@0x9fd4 timeout=60    # page 1
+settle timeout=20
+advance 2
+wait-state top=SC0000@0xa57d timeout=10    # page 3
+move 400 60
+wait 2
+shot kozukuri-options-page
+key space
+wait 1.5
+shot kozukuri-options-hidden
+key space
+wait 1.5
+shot kozukuri-options-shown
+
+options                                    # the sandbox's values
+menu read-skip
+wait 1.5
+shot kozukuri-options-read-skip
+menu read-skip
+option message-speed 30
+option window-opacity 4
+option auto-wait-voice 900
+option smooth-text off
+option se off
+option lower-bgm-level 20
+option effect-skip on
+options                                    # the values set above
+wait 1.5
+shot kozukuri-options-set                  # the window is thinner, the text's edges are hard
+wait-state top=SC0000@0xa57d timeout=10
+
+move 300 592                               # the bar under the text
+wait 1.2
+move adv.config
+wait 0.6
+click adv.config
+wait-state script=CONFIG timeout=10
+wait 1.5
+move 20 20
+wait 0.8
+shot kozukuri-options-config               # it shows what 設定 set
+click config.confirm-off
+wait 0.5
+click config.window-p2
+wait 0.5
+click config.window-denser
+wait 0.5
+click config.speed-slower
+wait 0.5
+click config.battle-faster
+wait 0.5
+click config.fps-30
+wait 0.5
+move 20 20
+wait 0.8
+shot kozukuri-options-config-set
+move config.voices
+wait 0.4
+click config.voices
+wait 1.2
+move 20 20
+wait 0.8
+shot kozukuri-options-config-voices
+click config.basic
+wait 1
+move config.leave
+wait 0.4
+click config.leave
+wait-state top=SC0000@0xa57d timeout=20
+wait 2
+move 400 60
+wait 1
+shot kozukuri-options-page-again           # the second of the three windows
+options
+
+close-request
+wait 1
+answer タイトルに戻る(&T)
+answer OK
+wait-state script=TITLE timeout=90         # at once, without the logo
+move 400 560
+wait 6
+options

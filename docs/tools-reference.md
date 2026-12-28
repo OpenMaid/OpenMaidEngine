@@ -1714,7 +1714,9 @@ the quick save, and `mahosuku-options.steps` its menu bar and 設定. Both pass 
 `kozukuri-opening.steps` plays みんな大好き子づくりばんちょう's opening from its logo through the title and the new game's options to the
 thirteenth page of SC0000, the prologue, the game's P2 gate. `kozukuri-history.steps` goes on from there: the bar under the text, the
 message history and its buttons, and the hidden window. Both targets pass both, and their shots are the same pixels but for the
-title's clock and figures, the wait mark and the portraits (2026-12-28).
+title's clock and figures, the wait mark and the portraits (2026-12-28). `kozukuri-save-load.steps` goes on from the opening too: its
+save round trip through the bar, with a copy, a move, a delete and a load from the title. `kozukuri-options.steps` is its menu bar, 設定
+and its own options page. Both pass on both targets, and the last leaves identical `SYS3REG.INI` files (2026-12-28).
 `maidinbunny-options.steps` changes a value in each row of its Option page, leaves it and opens it again, and
 `maidinbunny-menu.steps` chooses the settings its menu bar holds, each twice to see the check it made. Start both with
 `--sound`. Both targets pass both, and the settings files they leave hold the same values (2026-12-25).

@@ -86,6 +86,10 @@ namespace Ome.Engine.Text;
 /// <param name="SignedNumbers">Whether op 0x8a and the other numbers drawn as text have a sign. 3.09H's formatter
 /// (0x414d20) has no case for one: it writes the remainder of each division as it comes, so a negative value gives
 /// characters below '0', and it knows none of the flags that ask for a sign (8, 0x10 and 0x20).</param>
+/// <param name="CatalogKeepsIndicatorForClicks">Whether the catalog's <c>set:ControlDisibleCursor</c> lets the wait
+/// indicator stay on for a clicked control's callback too, as it does for a hover's and a bound action's. 3.30D's poll
+/// (0x409580) asks it there. Every other build read stops the indicator for a click before it looks for a control under the
+/// pointer (3.32A, 3.32I, 3.35E's 0x408f70, 3.37C, 4.15D, 4.24J).</param>
 public sealed record TextRules(GlyphCoverageAlpha GlyphCoverage, RubyRule Ruby, bool FuriganaArmsGlyphTimer,
                                bool HistoryLookupTestsSign, LineEndRule LineEnd, string? ExtendedGlyphFace,
                                AspectCalibration AspectCalibration, bool PublisherGrowsGlyphCells,
@@ -103,7 +107,8 @@ public sealed record TextRules(GlyphCoverageAlpha GlyphCoverage, RubyRule Ruby, 
                                TextRedrawStyle Redraw = TextRedrawStyle.CurrentMode,
                                bool RecordsLineBreaks = true,
                                bool RubyRecordsKeepMode = false,
-                               bool SignedNumbers = true);
+                               bool SignedNumbers = true,
+                               bool CatalogKeepsIndicatorForClicks = false);
 
 /// <summary>What op 0x82 (text_redraw_retained_group) takes from the records it draws again, and what from the text
 /// manager (docs/engine-re.md, "Op 0x82 redraw").</summary>

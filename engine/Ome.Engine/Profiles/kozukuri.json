@@ -12,7 +12,7 @@
   "engineBuild": "3.35E",
   "engineAbiId": "SYS3335",
   "naturalBootScript": "SYSTEM3.BIN",
-  "support": { "play": "P2", "modding": "none" },
+  "support": { "play": "P3", "modding": "none" },
   "metadataReferences": {},
   "textEntry": {
     "limit": "two-strings",
@@ -31,8 +31,7 @@
   },
   "persistence": {
     "storageNamespace": "kozukuri",
-    "writesEnabled": false,
-    "readOnlyReason": "the port does not write AGE 3.35E's saves yet",
+    "writesEnabled": true,
     "magic": "S3SD",
     "gameId": "みんな大好き子づくりばんちょう",
     "expectedPackedSaveVersion": 210,

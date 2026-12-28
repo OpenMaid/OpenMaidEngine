@@ -27,7 +27,7 @@ internal sealed class HotspotRegistry
     public const int Capacity = 100;
 
     private readonly List<Entry> _entries = new();
-    private readonly Queue<int> _pendingTargets = new();
+    private readonly Queue<(int Target, bool Clicked)> _pendingTargets = new();
     private int _hovered = -1;
     private int _hit = -1;
     private bool _hitTestedSinceRegister;
@@ -116,7 +116,7 @@ internal sealed class HotspotRegistry
     {
         if (!Armed || _hit < 0) return false;
 
-        return ConsumeActivation(_entries[_hit].ActivateTarget);
+        return ConsumeActivation(_entries[_hit].ActivateTarget, clicked: true);
     }
 
     /// <summary>Activate the first armed record whose op-0x97 logical action is present in the
@@ -130,12 +130,12 @@ internal sealed class HotspotRegistry
             // input_hotspot_poll_bound_action_callback: a negative action never fires; the bit is the action's low
             // five.
             if (action >= 0 && (actionMask & (1 << (action.Value & 31))) != 0)
-                return ConsumeActivation(_entries[i].ActivateTarget);
+                return ConsumeActivation(_entries[i].ActivateTarget, clicked: false);
         }
         return false;
     }
 
-    private bool ConsumeActivation(int target)
+    private bool ConsumeActivation(int target, bool clicked)
     {
         // At the ADV text wait native keeps the whole registration across an activation. The click
         // callback comes from input_hotspot_current_click_callback@0x404f70, which resets nothing, and the
@@ -147,7 +147,7 @@ internal sealed class HotspotRegistry
         // input_hotspot_take_click_callback@0x404330 serves the modal ops 0x91/0x92/0x95, which the port
         // does not implement.)
         SuspendDispatch();
-        QueueTarget(target);
+        QueueTarget(target, clicked);
         return true;
     }
 
@@ -167,7 +167,13 @@ internal sealed class HotspotRegistry
     public bool Rearm(int pointerX, int pointerY)
         => !Armed && _waitArmed && Arm(pointerX, pointerY);
 
-    public bool TryDequeue(out int target) => _pendingTargets.TryDequeue(out target);
+    /// <summary>Takes the next callback. <paramref name="clicked"/> is false for a hover's and a bound action's.</summary>
+    public bool TryDequeue(out int target, out bool clicked)
+    {
+        bool taken = _pendingTargets.TryDequeue(out (int Target, bool Clicked) next);
+        (target, clicked) = next;
+        return taken;
+    }
 
     /// <summary>Native op 0x93 (<c>input_hotspot_reset</c>): empty the table and clear the hit, the hovered record
     /// and the arm.</summary>
@@ -190,8 +196,8 @@ internal sealed class HotspotRegistry
         return -1;
     }
 
-    private void QueueTarget(int target)
+    private void QueueTarget(int target, bool clicked = false)
     {
-        if (target >= 0 && (uint)target != uint.MaxValue) _pendingTargets.Enqueue(target);
+        if (target >= 0 && (uint)target != uint.MaxValue) _pendingTargets.Enqueue((target, clicked));
     }
 }

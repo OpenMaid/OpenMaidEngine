@@ -3,8 +3,8 @@
 みんな大好き子づくりばんちょう-specific facts for the generic guides. The identity block (game id, engine ABI) is generated on
 [the games page](README.md#minna-daisuki-kozukuri-banchou).
 
-The engine runs the game from its logo through the title into the prologue, but not yet all of it, and it does not save.
-Nothing here can be modded yet.
+The engine has every instruction the game's scripts use, and saves and loads. Its comparison with the original stands at the
+prologue: the battles and the rest of the story have not been played on both. Nothing here can be modded yet.
 
 ## Install and options
 
@@ -20,3 +20,17 @@ game has 474 scripts (361 base, 113 append), all of revision `SYS3335`.
 
 - **From source:** the conventional install is `games/kozukuri/` beside the repository, so `--game-root ../games/kozukuri` from
   `age-reimpl/`.
+
+## Saves and settings
+
+- **The saves are the original's files**, and either engine loads the other's: `SAVE01.DAT` and on, each with its picture (`.STH`),
+  `SAVE.DAT` for what every play shares, and `RT.DAT`. They sit in the profile's `SAVE` folder. The original keeps them in
+  `%LOCALAPPDATA%\Anastasia\みんな大好き子づくりばんちょう\SAVE`.
+- **The settings** are the original's `SYS3REG.INI`, in the profile's folder (the original has it beside its `SAVE` folder). The game's own
+  options page and 設定 in the menu bar both set the volumes, the message speed, the window and Auto's times. 設定, ﾊﾞｰｼﾞｮﾝ情報, the menu
+  bar and the 終了 dialog are the engine's own.
+- **Messages are marked as read**, as in the original. 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ in the menu bar and the second button under the text skip the
+  marked ones alone.
+- **The bar under the text** comes up when the pointer is at the lower edge. A right click hides the window until the next click.
+- **From source:** the driver is `py -3.11 -X utf8 tools/drive.py --game kozukuri port start`. Its points for the game are in
+  [the driver's みんな大好き子づくりばんちょう file](../../../tools/drive/kozukuri.toml).

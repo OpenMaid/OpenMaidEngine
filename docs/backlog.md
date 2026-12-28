@@ -995,7 +995,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Step 6 is done (2026-12-28), P2:** the boot reaches the first page of `SC0000`, the prologue, with no opcode skipped, in the
     natural boot test and in `kozukuri-opening.steps`, and the pages are native's to the pixel but for what moves by the clock.
     The message history is the first to draw a recorded group where the glyphs are copied (op `0x1d1`), and that is built.
-  - **Next:** step 7, the saves, the settings and the menu.
+  - **Step 7 is done (2026-12-28), P3:** saves, settings, the options page and the menu are the original's, and each engine loads the
+    other's save (`engine-re.md`, "Saves and settings in 3.35E"). It showed one thing that holds for nearly every build: a click on a
+    control takes the wait mark off the page whatever the catalog says, which the port did not do.
+  - **Next:** step 9, the data tables, and step 8, the comparison of the battles and the other pages.
 - **Onboard 魔法が世界を救います！ (mahosuku, AGE 3.32A, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "go ahead and
   bring mahosuku up to the same level" (the other SYS3 games' P3 and M3). The seventh SYS3 game and the first of the Anastasia brand.
   The work is on `feature/sys3` (merged there 2026-12-28) and stays off `develop` until the user says so. It stands at **P3** and

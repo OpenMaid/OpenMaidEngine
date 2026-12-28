@@ -16,18 +16,18 @@ wait 1.5
 move 20 20
 wait 0.7
 shot kozukuri-history-newest
-move 786 280                               # one message back
+move history.older                               # one message back
 wait 0.7
-click 786 280
+click history.older
 wait 0.7
 shot kozukuri-history-back1
-click 786 180                              # the oldest
+click history.oldest                              # the oldest
 wait 1
 shot kozukuri-history-oldest
-click 786 320                              # one forward
+click history.newer                              # one forward
 wait 0.7
 shot kozukuri-history-forward1
-click 786 572                              # back to the page
+click history.leave                              # back to the page
 wait 1.5
 wait-state top=SC0000@0xc046 timeout=10
 shot kozukuri-history-left

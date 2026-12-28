@@ -657,9 +657,10 @@ public sealed class GameProfileSelectionTests
                      (kozukuri.SysGenerationId, kozukuri.EngineBuildId, kozukuri.EngineAbiId, kozukuri.NaturalBootScript));
         Assert.Equal(["SYS3335"], kozukuri.ScriptRevisions);
         Assert.True(kozukuri.Matches(new GameCatalogIdentity("S3IC335", "みんな大好き子づくりばんちょう")));
-        Assert.Equal(("P2", "none"), (kozukuri.Support.PlayId, kozukuri.Support.ModdingId));
-        Assert.False(kozukuri.Support.IsPlayable);
-        Assert.False(kozukuri.PersistenceWritesEnabled);
+        Assert.Equal(("P3", "none"), (kozukuri.Support.PlayId, kozukuri.Support.ModdingId));
+        Assert.True(kozukuri.Support.IsPlayable);
+        Assert.True(kozukuri.PersistenceWritesEnabled);
+        Assert.Null(kozukuri.Persistence.ReadOnlyReason);
         Assert.True(kozukuri.Persistence.CatalogStatesSaveVersion);
         Assert.Equal(210, kozukuri.Persistence.ExpectedPackedSaveVersion);
         Assert.Equal([9045, 1, 103, 1, 1, 1], kozukuri.Persistence.BankDimensions.ToArray());
