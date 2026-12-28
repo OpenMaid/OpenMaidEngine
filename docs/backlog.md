@@ -935,7 +935,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     developers' page of them, `DEBUGADV2`, from the title's Quit.
   - **Steps 5 to 7 are done, and it stands at P3 (2026-12-28).** The scenarios are `soukaiv-opening`, `soukaiv-save-load`
     and `soukaiv-options`; what was compared is in `engine-re.md`, "蒼海のヴァルキュリア on Himegari's engine".
-  - **Next: steps 9 and 10**, the data tables (M2), the script toolchain (M1) and the base mod (M3).
+  - **Step 9 is done (2026-12-28).** `soukaiv-data-tables.md` holds the seven tables, the story with its choices, and the
+    information pages, `globals-soukaiv.toml` 165 names and six record tables. It has no entity declarations: the game has
+    no records for the site's database, only scenes and names.
+  - **Next: step 10**, the script toolchain (M1) and the base mod (M3).
   - **Open: P4**, the play to the endings on both targets.
 - **Onboard 蒼海の皇女たち (soukai, AGE 4.14A, catalog `S4IC413`, scripts `SYS4413`).** The user, 2026-12-28, set its install
   up as the next game: a SYS4 game of the Anastasia brand, the oldest SYS4 build taken in. The id is `soukai`, the
