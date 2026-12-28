@@ -1179,6 +1179,14 @@ Each target loads the other's save onto the same page, and the saves made there 
 The code is Himegari's (above), so there is nothing to triage. What the game added is the five opcodes and op `0x32`'s
 other routes, compared with native on the pages of `DEBUGADV2`.
 
+**Checked against native AGE (2026-12-28).** `soukaiv-opening.steps`, 34 pages of `SC0000` after it and 35 more after the
+opening movie stop at the same positions with the same pictures, but for the turning wait icon. The menu, the load page,
+History and Config are the same pixels; the character page of 情報 has 15 pixels that differ by 1 or 2 of 255. In
+`soukaiv-save-load.steps` each target's save of the second page differs from the other's in the time and in one cell,
+`G[0x1089]`, the position in ms of a movie on a surface; the two `SAVE01.STH` are the same bytes. Each target loads the
+other's save onto the same page. `soukaiv-options.steps` lists the same options on both and leaves the same `SYS4REG.INI`
+byte for byte. History's text after a full-width space was a pixel right on the port ("Blanks in the raster workers").
+
 #### Where the port differs from 4.24J on purpose
 
 | What | 4.24J | The port | Why |
@@ -9688,6 +9696,11 @@ are a pixel wider, text after a blank starts a pixel left of where its cell woul
 port drew them a pixel right of native. The port's draw outside aspect mode now does the same
 (`ImmediateSurfaceTextRenderer.RenderGlyphs`; `ImmediateSurfaceTextRendererTests`). The ADV layout measures with
 `GetTextExtentPoint32A` instead and is not affected.
+
+History's renderer (op `0x1d1`) and op `0x82`'s redraw draw each record with these workers as one string, and measure it with
+`GetTextExtentPoint32A`. So the text after a blank is drawn left of its measured cell there too, and the next record starts
+at the end of the extent. Found on 2026-12-28 in 蒼海のヴァルキュリア, whose first page has 0x8140 in bold 20 px Mincho: the
+port's History drew the text after it a pixel right. `GlyphTextLayoutOptions.StringStarts` does it now.
 
 The shipped effect profiles use only modes 1 and 3:
 

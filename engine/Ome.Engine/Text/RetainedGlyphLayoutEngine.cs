@@ -10,6 +10,11 @@ namespace Ome.Engine.Text;
 /// <param name="RowShiftsX">Pixels each row starts right of where it would (<paramref name="CursorX"/> for the first,
 /// <paramref name="LineOriginX"/> for the rest), by row; a row past the list's end is not shifted. Presented text an
 /// entry aligns sets it (localization spec §7.2).</param>
+/// <param name="StringStarts">Glyph indices, ascending, where a string that native draws whole starts, as History's
+/// renderer and op 0x82's redraw draw each record. Outside aspect mode a blank in such a string moves its pen by the
+/// font's half width, not by its cell (<see cref="ImmediateSurfaceTextRenderer.BlankHalves"/>), so in a bold font the
+/// text after it is drawn left of its cell; the cells keep the measured extent, and the next string starts at its end.
+/// Null for text that is drawn glyph by glyph at its cells.</param>
 public readonly record struct GlyphTextLayoutOptions(
     int CursorX,
     int CursorY,
@@ -20,7 +25,8 @@ public readonly record struct GlyphTextLayoutOptions(
     AdvTextStyle Style,
     IReadOnlyList<int>? LineBreaksBefore = null,
     AspectFontRealization? FontRealization = null,
-    IReadOnlyList<int>? RowShiftsX = null);
+    IReadOnlyList<int>? RowShiftsX = null,
+    IReadOnlyList<int>? StringStarts = null);
 
 /// <summary>The room a glyph takes in a layout: how far it moves the pen, and the width of the cell its record keeps
 /// (<see cref="RetainedGlyphLayoutEngine.Room"/>).</summary>
@@ -160,6 +166,9 @@ public sealed class RetainedGlyphLayoutEngine
 
         IReadOnlyList<int> breaks = options.LineBreaksBefore ?? [];
         int nextBreak = 0;
+        // How far left of the cells a string that is drawn whole has come (StringStarts).
+        IReadOnlyList<int>? strings = aspectReference == null ? options.StringStarts : null;
+        int nextString = 0, behind = 0;
         int LineAdvance(int pixelHeight)
             => (options.Style.PrimaryFontSize > 0 ? options.Style.PrimaryFontSize : pixelHeight)
                + options.Style.LineSpacing;
@@ -179,6 +188,8 @@ public sealed class RetainedGlyphLayoutEngine
             ArgumentNullException.ThrowIfNull(request);
             for (; nextBreak < breaks.Count && breaks[nextBreak] <= index; nextBreak++)
                 BreakLine(request.PixelHeight);
+            for (; strings != null && nextString < strings.Count && strings[nextString] <= index; nextString++)
+                behind = 0;
             GlyphMask mask = _rasterizer.Rasterize(request);
             (int advanceX, int cellWidth) = Measure(request, mask, aspectReference);
             int cellHeight = aspectReference == null ? mask.CellHeight
@@ -233,7 +244,7 @@ public sealed class RetainedGlyphLayoutEngine
                     mask, GlyphMaskNarrowing.Scale(referenceBlackBoxWidth, request.WidthPercent),
                     GlyphMaskNarrowing.Scale(fontSize, request.WidthPercent), request.Cp932Code,
                     options.Style.AspectMode, fullWidth: CharacterCells.HalfCells(request) == 2))
-                : cursorX;
+                : checked(cursorX - behind);
             if (destination != null)
             {
                 int shiftX = shiftByEffect ? options.Style.EffectOffsetX : 0;
@@ -245,8 +256,11 @@ public sealed class RetainedGlyphLayoutEngine
                 if (_joinsExtendedDashes)
                     ExtendedDashJoin.AfterGlyph(destination, request, mask, glyphX, glyphY,
                                                 AgeGlyphMaskCompositor.CellTopToBaseline(mask, request.PixelHeight),
-                                                checked(cursorX + shiftX + advanceX), options.Style, _dashStrip);
+                                                checked(cursorX - behind + shiftX + advanceX), options.Style, _dashStrip);
             }
+            if (strings != null && ImmediateSurfaceTextRenderer.BlankHalves(request.Cp932Code) is int halves)
+                behind = checked(behind + advanceX
+                                 - GlyphMaskNarrowing.Scale(-halves * request.RequestedWidth, request.WidthPercent));
             records.Add(new AdvRetainedGlyphRecord(0, cursorX, cursorY, right, bottom));
             cursorX = checked(cursorX + advanceX);
             if (aspectReference == null) cursorY = checked(cursorY + mask.CellAdvanceY);
@@ -421,7 +435,7 @@ public sealed class RetainedGlyphLayoutEngine
                 destination,
                 new GlyphTextLayoutOptions(
                     record.Rect.Left, record.Rect.Top, record.Rect.Left, int.MaxValue, int.MaxValue,
-                    WrapHorizontally: false, record.Style, FontRealization: fontRealization),
+                    WrapHorizontally: false, record.Style, FontRealization: fontRealization, StringStarts: [0]),
                 ImmediateSurfaceTextRenderer.CreateRequests(
                     record.Text, record.Style, policy, antialias, fontRealization, _fontSizes));
             foreach (AdvRetainedGlyphRecord cell in drawn.Records) cells.Add((cell, false));

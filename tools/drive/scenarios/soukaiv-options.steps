@@ -1,0 +1,26 @@
+# 蒼海のヴァルキュリア's 設定, Himegari's: on SC0000's first page `options` lists the options, and three `option` steps set a
+# control on the ﾒｯｾｰｼﾞ page, one on its Auto group and one on the ｻｳﾝﾄﾞ page. Natively AGERC's dialog, on the port the
+# options panel. Compare SYS4REG.INI after `stop`.
+#   py -3.11 -X utf8 tools/drive.py --game soukaiv native|port start
+#   py -3.11 -X utf8 tools/drive.py --game soukaiv native|port run tools/drive/scenarios/soukaiv-options.steps
+#   py -3.11 -X utf8 tools/drive.py --game soukaiv native|port stop
+
+rand-seed 13
+wait-state script=TITLE timeout=40 click=adv.next every=1
+settle timeout=10
+click title.start
+wait-state script=PROLOGUE timeout=20
+wait 2
+click adv.next
+wait 1
+click prologue.skip
+wait-state top=SC0000@0xf15 timeout=60   # page 1, after half a minute of pictures
+settle timeout=10
+
+options                                  # the sandbox's values
+option message-speed 30
+option auto-wait-voice 900
+option se off
+wait 1
+options                                  # the values set above
+expect top=SC0000@0xf15

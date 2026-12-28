@@ -321,7 +321,7 @@ public sealed class ImmediateSurfaceTextRenderer
 
     /// <summary>A blank of the raster workers outside aspect mode, in half widths: 1 for a space or a single-byte
     /// control byte (0x7F among them), 2 for 0x8140; null for a glyph they draw.</summary>
-    private static int? BlankHalves(ushort? code) => code switch
+    internal static int? BlankHalves(ushort? code) => code switch
     {
         < 0x21 or 0x7f => 1,
         0x8140 => 2,

@@ -14,6 +14,27 @@ point = "adv.next"        # where `advance` clicks: the middle of the canvas
 "title.config" = [815, 426]      # CONFIG.BIN
 "title.room" = [815, 466]        # ROOM.BIN
 "title.quit" = [815, 506]
+# The prologue's movie: a click opens スキップ and キャンセル (PROLOGUE.BIN).
+"prologue.skip" = [512, 269]
+# The six small buttons beside the message window (SC0000@0x8c registers them, 34 by 20 each).
+"adv.quicksave" = [992, 503]     # numbered slot 100
+"adv.quickload" = [992, 529]
+"adv.hide" = [992, 555]
+"adv.skip" = [942, 503]
+"adv.read-skip" = [942, 529]
+"adv.auto" = [942, 555]
+# The menu a right click on a page opens (MENU.BIN), a row each 50 pixels. A screen it opened returns to it, and a right
+# click there goes back to the page.
+"menu.save" = [740, 135]
+"menu.load" = [740, 185]
+"menu.history" = [740, 235]
+"menu.option" = [740, 285]       # CONFIG.BIN
+"menu.info" = [740, 335]         # INFO.BIN
+"menu.title" = [740, 385]
+# The slot page: ten slots a page, two columns of five; a slot asks in SBUNKI.
+"slot.0" = [375, 107]            # 00 (SAVE00.DAT)
+"slot.1" = [375, 197]            # 01
+"confirm.yes" = [510, 287]       # はい
 
 # Settings written into a sandbox profile's SYS4REG.INI before every sandboxed launch (as for the other games).
 [sandbox]

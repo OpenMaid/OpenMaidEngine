@@ -395,6 +395,25 @@ public class NaturalBootIntegrationTests
         Assert.True(reachedAdv.VisibleObjectCount > 0);
     }
 
+    /// <summary>蒼海のヴァルキュリア's P2 gate (docs/adding-a-game.md, step 6): its own boot goes through the logo movie, the
+    /// title and the prologue's movie to SC0000's first page, with no opcode skipped
+    /// (tools/drive/scenarios/soukaiv-opening.steps).</summary>
+    [Fact]
+    [Trait("Profile", "soukaiv")]
+    public void SoukaivSystem4Root_NewGameSelectionNaturallyReachesTheFirstAdvPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("soukaiv");
+        // The title's GAME START entry (tools/drive/soukaiv.toml, title.start).
+        var (reachedAdv, entered) = RunNewGameToFirstAdvPage("soukaiv", gameRoot, [gameRoot], 815, 346,
+                                                          movePointerOnto: true, pollSleep: 3);
+        Assert.Contains("TITLE.BIN", entered);
+        Assert.Contains("GAMESTART.BIN", entered);
+        Assert.Contains("PROLOGUE.BIN", entered);
+        Assert.Equal("SC0000.BIN", reachedAdv.ScriptName);
+        Assert.EndsWith("「深度１２０！　艦首を上げろ！」", reachedAdv.Text);
+        Assert.True(reachedAdv.VisibleObjectCount > 0);
+    }
+
     /// <summary>P2 (docs/adding-a-game.md): 魔導巧殻's own boot reaches SC0000's first page with no opcode skipped,
     /// through the title, GAMESTART's 初期設定 page and the PROLOGUE movie.</summary>
     [Fact]

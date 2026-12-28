@@ -378,6 +378,40 @@ public class GlyphMaskCompositorTests
     }
 
     [Fact]
+    public void AStringDrawnWholeKeepsItsCellsButDrawsTheTextAfterABlankAHalfWidthPairOn()
+    {
+        var engine = new RetainedGlyphLayoutEngine(new CountingRasterizer(request =>
+            request.Cp932Code == 0x8140
+                ? new GlyphMask(1, 1, 1, originX: 0, originY: 5, cellAdvanceX: 6, cellAdvanceY: 0, cellWidth: 6,
+                                cellHeight: 5, [0])
+                : CellMask()));
+        GlyphRasterRequest[] glyphs =
+            [NativeRequest(0x82a0, 0x3042), NativeRequest(0x8140, 0x3000), NativeRequest(0x82a2, 0x3044),
+             NativeRequest(0x82a4, 0x3046)];
+        // A full-width space moves the string's pen by two half widths of the font, 2 less than its cell of 6.
+        Assert.Equal(4, -2 * glyphs[1].RequestedWidth);
+
+        int[] Drawn(IReadOnlyList<int>? strings, out GlyphTextLayoutResult result)
+        {
+            var destination = Image(96, 16);
+            result = engine.Render(destination, new GlyphTextLayoutOptions(
+                CursorX: 40, CursorY: 1, LineOriginX: 40, RightBound: int.MaxValue, BottomBound: int.MaxValue,
+                WrapHorizontally: false, Style(), StringStarts: strings), glyphs);
+            return Enumerable.Range(0, 96).Where(x => Pixel(destination, x, 1).A != 0).ToArray();
+        }
+        int[] byCell = Drawn(null, out GlyphTextLayoutResult cells);
+        int[] whole = Drawn([0], out GlyphTextLayoutResult one);
+        int[] split = Drawn([0, 3], out GlyphTextLayoutResult two);
+
+        Assert.Equal(cells.Records, one.Records);
+        Assert.Equal(cells.Records, two.Records);
+        Assert.Equal((58, 58), (one.CursorX, two.CursorX));
+        Assert.Equal([40, 50, 54], byCell);
+        Assert.Equal([40, 48, 52], whole);
+        Assert.Equal([40, 48, 54], split);       // a new string starts at the end of the measured extent
+    }
+
+    [Fact]
     public void GlyphsSitOnTheFontAscentNotThePixelHeight()
     {
         // One ink row just above the baseline. AGE's baseline is cell top + tmAscent (manager +0x458).

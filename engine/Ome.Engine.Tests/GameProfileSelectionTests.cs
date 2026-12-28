@@ -194,7 +194,7 @@ public sealed class GameProfileSelectionTests
     /// Himegari's own engine build, though its catalog and its scripts carry 戦女神VERITA's revision, so the title and not
     /// the revision tells the installs apart.</summary>
     [Fact]
-    public void SoukaivIsBeingAddedOnHimegarisBuild()
+    public void SoukaivRunsOnHimegarisBuild()
     {
         GameProfileManifest soukaiv = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("soukaiv"));
 
@@ -203,10 +203,11 @@ public sealed class GameProfileSelectionTests
         Assert.Equal(["SYS4424"], soukaiv.ScriptRevisions);
         Assert.True(soukaiv.Matches(new GameCatalogIdentity("S4IC424", "蒼海のヴァルキュリア")));
         Assert.False(soukaiv.Matches(new GameCatalogIdentity("S4IC424", "戦女神VERITA")));
-        Assert.Equal(("P1", "none"), (soukaiv.Support.PlayId, soukaiv.Support.ModdingId));
-        // None of its native saves has been read: its saves stay off.
-        Assert.False(soukaiv.PersistenceWritesEnabled);
-        Assert.NotNull(soukaiv.Persistence.ReadOnlyReason);
+        Assert.Equal(("P3", "none"), (soukaiv.Support.PlayId, soukaiv.Support.ModdingId));
+        Assert.True(soukaiv.Support.IsPlayable);
+        // Each target loads the other's saves (tools/drive/scenarios/soukaiv-save-load.steps).
+        Assert.True(soukaiv.PersistenceWritesEnabled);
+        Assert.Null(soukaiv.Persistence.ReadOnlyReason);
         Assert.Equal(310, soukaiv.Persistence.ExpectedPackedSaveVersion);
         Assert.Equal([7318, 1, 221, 1, 1, 1], soukaiv.Persistence.BankDimensions.ToArray());
         Assert.Same(Ome.Engine.Vm.EngineBuilds.Age424J, Ome.Engine.Vm.EngineBuilds.ForProfile(soukaiv));

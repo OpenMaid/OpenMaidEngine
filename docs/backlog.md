@@ -933,6 +933,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     without. `feature/sys3` has handlers for `0x2a`, `0x33` and `0x37` too, under the same names (`shake-surface`,
     `gray-surface-rect`, `blur-picture-rect`), so the two meet at its merge. `example.soukaiv-effect-tests` plays the
     developers' page of them, `DEBUGADV2`, from the title's Quit.
+  - **Steps 5 to 7 are done, and it stands at P3 (2026-12-28).** The scenarios are `soukaiv-opening`, `soukaiv-save-load`
+    and `soukaiv-options`; what was compared is in `engine-re.md`, "蒼海のヴァルキュリア on Himegari's engine".
+  - **Next: steps 9 and 10**, the data tables (M2), the script toolchain (M1) and the base mod (M3).
+  - **Open: P4**, the play to the endings on both targets.
 - **Onboard 蒼海の皇女たち (soukai, AGE 4.14A, catalog `S4IC413`, scripts `SYS4413`).** The user, 2026-12-28, set its install
   up as the next game: a SYS4 game of the Anastasia brand, the oldest SYS4 build taken in. The id is `soukai`, the
   install `games/soukai/` (`PROJECT-STRUCTURE.md`). It was merged into `develop` on 2026-12-28.
