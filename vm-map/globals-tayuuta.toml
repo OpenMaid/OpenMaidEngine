@@ -185,10 +185,11 @@ confidence = "high"
 
 [[global]]
 address = "0xb2e"
-name = "window_opacity"
+name = "window_transparency"
+aliases = ["window_opacity"]
 category = "counter"
 type = "int"
-usage = "How thick the message window's ground is, 0 to 16, read from the engine whenever the window is drawn. Set by BELT@0x2a9, CALLBACK_LOAD@0x393, CALLBACK_SETTING@0x1f8, CALLBACK_TEXT@0x1e8 and 193 more scripts; read by BELT@0x2ac, CALLBACK_LOAD@0x396, CALLBACK_SETTING@0x1fb, CALLBACK_TEXT@0x1eb and 193 more scripts."
+usage = "The message window's transparency, 0 (solid) to 16, as op get-message-window-alpha gives it. Set by BELT@0x2a9, CALLBACK_LOAD@0x393, CALLBACK_SETTING@0x1f8, CALLBACK_TEXT@0x1e8 and 193 more scripts; read by BELT@0x2ac, CALLBACK_LOAD@0x396, CALLBACK_SETTING@0x1fb, CALLBACK_TEXT@0x1eb and 193 more scripts."
 source = "investigation"
 confidence = "high"
 

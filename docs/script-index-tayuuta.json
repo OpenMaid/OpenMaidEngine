@@ -588,7 +588,7 @@
         "scene_y": [1, 0, 0],
         "window_buttons_shown": [1, 0, 0],
         "window_frame_shown": [1, 0, 0],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "unnamed": [40, 18, 0],
       "waits": {
@@ -1572,7 +1572,7 @@
         "system_mode": [1, 0, 0],
         "window_buttons_shown": [1, 0, 0],
         "window_frame_shown": [1, 0, 0],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "unnamed": [43, 14, 0]
     },
@@ -1600,7 +1600,7 @@
         "system_mode": [1, 0, 0],
         "window_buttons_shown": [1, 0, 0],
         "window_frame_shown": [1, 0, 0],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "unnamed": [41, 14, 0]
     },
@@ -1627,7 +1627,7 @@
         "scene_y": [2, 0, 0],
         "window_buttons_shown": [2, 0, 0],
         "window_frame_shown": [2, 0, 0],
-        "window_opacity": [2, 2, 0]
+        "window_transparency": [2, 2, 0]
       },
       "unnamed": [80, 18, 0]
     },
@@ -1893,7 +1893,7 @@
         "system_mode": [3, 0, 0],
         "window_buttons_shown": [1, 0, 0],
         "window_frame_shown": [1, 0, 0],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "unnamed": [42, 16, 0],
       "waits": {
@@ -2078,7 +2078,7 @@
         "scene_y": [1, 0, 0],
         "window_buttons_shown": [1, 0, 0],
         "window_frame_shown": [1, 0, 0],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "unnamed": [40, 12, 0],
       "waits": {
@@ -2150,7 +2150,7 @@
         "units_met": [0, 0, 1],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [997, 1305, 1],
       "waits": {
@@ -2242,7 +2242,7 @@
         "treasures_met": [0, 2, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [730, 341, 1],
       "waits": {
@@ -2589,7 +2589,7 @@
         "warped": [1, 0, 0],
         "window_buttons_shown": [1, 0, 0],
         "window_frame_shown": [1, 0, 0],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "unnamed": [42, 16, 0],
       "waits": {
@@ -3295,7 +3295,7 @@
         "units_met": [0, 0, 1],
         "window_buttons_shown": [1, 0, 0],
         "window_frame_shown": [1, 2, 0],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "unnamed": [53, 44, 0],
       "waits": {
@@ -3390,7 +3390,7 @@
         "terms_met": [0, 0, 1],
         "treasures_met": [0, 0, 1],
         "units_met": [0, 0, 1],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "patch_points": {
         "tayuuta.game.started": "0xf4b"
@@ -3897,7 +3897,7 @@
         "scene_y": [5, 2, 0],
         "window_buttons_shown": [1, 0, 0],
         "window_frame_shown": [1, 0, 0],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "unnamed": [40, 11, 0],
       "waits": {
@@ -3955,7 +3955,7 @@
         "system_mode": [0, 2, 0],
         "window_buttons_shown": [1, 0, 0],
         "window_frame_shown": [1, 0, 0],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "unnamed": [56, 95, 0],
       "waits": {
@@ -4011,7 +4011,7 @@
         "system_mode": [2, 2, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [758, 505, 0],
       "waits": {
@@ -4072,7 +4072,7 @@
         "character_book_texts": [0, 0, 4],
         "characters_met": [0, 0, 2],
         "current_font": [2, 2, 0],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "waits": {
         "sleep": 1
@@ -4106,7 +4106,7 @@
         "unit_weapon_kinds": [0, 0, 1],
         "units_met": [0, 0, 2],
         "weapon_kind_bare_hands": [0, 0, 1],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "waits": {
         "sleep": 1
@@ -4124,7 +4124,7 @@
         "ailment_texts": [0, 0, 3],
         "book_page": [1, 2, 0],
         "current_font": [2, 2, 0],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "waits": {
         "sleep": 1
@@ -4145,7 +4145,7 @@
         "treasure_texts": [0, 0, 3],
         "treasures_held": [0, 0, 1],
         "treasures_met": [0, 0, 2],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "waits": {
         "sleep": 1
@@ -4166,7 +4166,7 @@
         "item_orders": [0, 0, 2],
         "item_texts": [0, 0, 2],
         "items_met": [0, 0, 6],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "waits": {
         "sleep": 1
@@ -4185,7 +4185,7 @@
         "term_names": [0, 0, 3],
         "term_texts": [0, 0, 3],
         "terms_met": [0, 0, 2],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "waits": {
         "sleep": 1
@@ -4705,7 +4705,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [1, 0, 0],
         "window_frame_shown": [1, 0, 0],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "unnamed": [42, 16, 0],
       "waits": {
@@ -4766,7 +4766,7 @@
         "messages": [0, 0, 3],
         "shop_menu": [2, 0, 0],
         "system_mode": [2, 0, 0],
-        "window_opacity": [2, 1, 0]
+        "window_transparency": [2, 1, 0]
       },
       "unnamed": [2, 2, 0],
       "waits": {
@@ -32406,7 +32406,7 @@
         "system_mode": [0, 2, 0],
         "window_buttons_shown": [1, 0, 0],
         "window_frame_shown": [1, 2, 0],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "unnamed": [48, 29, 0],
       "waits": {
@@ -33446,7 +33446,7 @@
         "treasures_met": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [3726, 9549, 1],
       "waits": {
@@ -33564,7 +33564,7 @@
         "warped": [1, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [3113, 7520, 1],
       "waits": {
@@ -33662,7 +33662,7 @@
         "treasures_met": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [6266, 17313, 1],
       "waits": {
@@ -33758,7 +33758,7 @@
         "warped": [1, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [4155, 11180, 1],
       "waits": {
@@ -33861,7 +33861,7 @@
         "warped": [1, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2378, 5430, 1],
       "waits": {
@@ -33940,7 +33940,7 @@
         "system_mode": [5, 7, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2319, 5292, 1],
       "waits": {
@@ -34003,7 +34003,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [844, 660, 1],
       "waits": {
@@ -34087,7 +34087,7 @@
         "treasures_met": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [3257, 8144, 1],
       "waits": {
@@ -34169,7 +34169,7 @@
         "treasures_met": [0, 3, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1629, 3149, 1],
       "waits": {
@@ -34274,7 +34274,7 @@
         "treasures_met": [0, 3, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1898, 3967, 1],
       "waits": {
@@ -34389,7 +34389,7 @@
         "treasures_met": [0, 2, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2513, 5783, 1],
       "waits": {
@@ -34481,7 +34481,7 @@
         "treasures_met": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2494, 5767, 1],
       "waits": {
@@ -34566,7 +34566,7 @@
         "treasures_met": [0, 3, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2335, 5162, 1],
       "waits": {
@@ -34662,7 +34662,7 @@
         "warped": [1, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2983, 7260, 1],
       "waits": {
@@ -34766,7 +34766,7 @@
         "warped": [1, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2981, 7179, 1],
       "waits": {
@@ -34847,7 +34847,7 @@
         "treasures_met": [0, 2, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2063, 4359, 1],
       "waits": {
@@ -34948,7 +34948,7 @@
         "treasures_met": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2437, 5581, 1],
       "waits": {
@@ -35057,7 +35057,7 @@
         "warped": [1, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2128, 4601, 1],
       "waits": {
@@ -35136,7 +35136,7 @@
         "treasures_met": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1524, 2754, 1],
       "waits": {
@@ -35223,7 +35223,7 @@
         "system_mode": [5, 15, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1922, 3985, 1],
       "waits": {
@@ -35286,7 +35286,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [844, 660, 1],
       "waits": {
@@ -35347,7 +35347,7 @@
         "system_mode": [2, 6, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [764, 440, 1],
       "waits": {
@@ -35426,7 +35426,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2277, 4878, 1],
       "waits": {
@@ -35489,7 +35489,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [844, 660, 1],
       "waits": {
@@ -35550,7 +35550,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [844, 660, 1],
       "waits": {
@@ -35611,7 +35611,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [844, 660, 1],
       "waits": {
@@ -35719,7 +35719,7 @@
         "treasures_met": [0, 3, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2829, 6705, 1],
       "waits": {
@@ -35822,7 +35822,7 @@
         "time_of_day": [11, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2679, 6332, 1],
       "waits": {
@@ -35919,7 +35919,7 @@
         "time_of_day": [15, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2864, 6915, 1],
       "waits": {
@@ -36018,7 +36018,7 @@
         "treasures_met": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2564, 5942, 1],
       "waits": {
@@ -36118,7 +36118,7 @@
         "time_of_day": [16, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [3012, 7311, 1],
       "waits": {
@@ -36204,7 +36204,7 @@
         "time_of_day": [1, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1822, 3837, 1],
       "waits": {
@@ -36285,7 +36285,7 @@
         "time_of_day": [1, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2280, 5146, 1],
       "waits": {
@@ -36369,7 +36369,7 @@
         "treasures_met": [0, 2, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [3128, 7770, 1],
       "waits": {
@@ -36440,7 +36440,7 @@
         "time_of_day": [1, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2356, 5295, 1],
       "waits": {
@@ -36503,7 +36503,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [844, 660, 1],
       "waits": {
@@ -36580,7 +36580,7 @@
         "time_of_day": [3, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2728, 6477, 1],
       "waits": {
@@ -36648,7 +36648,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1922, 4022, 1],
       "waits": {
@@ -36724,7 +36724,7 @@
         "treasures_held": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2608, 6147, 1],
       "waits": {
@@ -36793,7 +36793,7 @@
         "time_of_day": [6, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1841, 3717, 1],
       "waits": {
@@ -36855,7 +36855,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [844, 660, 1],
       "waits": {
@@ -36930,7 +36930,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2695, 6320, 1],
       "waits": {
@@ -37008,7 +37008,7 @@
         "time_of_day": [1, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [3125, 7728, 1],
       "waits": {
@@ -37081,7 +37081,7 @@
         "time_of_day": [1, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1663, 3172, 1],
       "waits": {
@@ -37143,7 +37143,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [844, 660, 1],
       "waits": {
@@ -37204,7 +37204,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [844, 660, 1],
       "waits": {
@@ -37282,7 +37282,7 @@
         "terms_met": [0, 2, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [3451, 8792, 1],
       "waits": {
@@ -37368,7 +37368,7 @@
         "treasures_held": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2807, 6860, 1],
       "waits": {
@@ -37460,7 +37460,7 @@
         "time_of_day": [1, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2459, 5576, 1],
       "waits": {
@@ -37549,7 +37549,7 @@
         "time_of_day": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1910, 3936, 1],
       "waits": {
@@ -37632,7 +37632,7 @@
         "time_of_day": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2022, 4275, 1],
       "waits": {
@@ -37703,7 +37703,7 @@
         "time_of_day": [4, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2980, 7158, 1],
       "waits": {
@@ -37785,7 +37785,7 @@
         "time_of_day": [1, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [3038, 7431, 1],
       "waits": {
@@ -37861,7 +37861,7 @@
         "time_of_day": [1, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1288, 2045, 1],
       "waits": {
@@ -37923,7 +37923,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [844, 660, 1],
       "waits": {
@@ -37984,7 +37984,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [844, 660, 1],
       "waits": {
@@ -38066,7 +38066,7 @@
         "treasures_met": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2924, 7069, 1],
       "waits": {
@@ -38151,7 +38151,7 @@
         "treasures_held": [0, 2, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [3124, 7764, 1],
       "waits": {
@@ -38222,7 +38222,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1361, 2282, 1],
       "waits": {
@@ -38299,7 +38299,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1378, 2340, 1],
       "waits": {
@@ -38361,7 +38361,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [844, 660, 1],
       "waits": {
@@ -38444,7 +38444,7 @@
         "treasures_met": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2802, 6730, 1],
       "waits": {
@@ -38528,7 +38528,7 @@
         "time_of_day": [3, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2562, 6007, 1],
       "waits": {
@@ -38611,7 +38611,7 @@
         "treasures_met": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2556, 5944, 1],
       "waits": {
@@ -38686,7 +38686,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2357, 5278, 1],
       "waits": {
@@ -38760,7 +38760,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1013, 1217, 1],
       "waits": {
@@ -38839,7 +38839,7 @@
         "treasures_held": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2636, 6105, 1],
       "waits": {
@@ -38924,7 +38924,7 @@
         "treasures_met": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2336, 5292, 1],
       "waits": {
@@ -39015,7 +39015,7 @@
         "treasures_held": [0, 4, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2602, 6055, 1],
       "waits": {
@@ -39094,7 +39094,7 @@
         "system_mode": [2, 13, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2063, 4356, 1],
       "waits": {
@@ -39156,7 +39156,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [844, 660, 1],
       "waits": {
@@ -39232,7 +39232,7 @@
         "treasures_held": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2326, 5229, 1],
       "waits": {
@@ -39319,7 +39319,7 @@
         "treasures_met": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [4177, 11101, 1],
       "waits": {
@@ -39389,7 +39389,7 @@
         "time_of_day": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2230, 4921, 1],
       "waits": {
@@ -39460,7 +39460,7 @@
         "time_of_day": [1, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1333, 2175, 1],
       "waits": {
@@ -39522,7 +39522,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [844, 660, 1],
       "waits": {
@@ -39601,7 +39601,7 @@
         "treasures_met": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2325, 5230, 1],
       "waits": {
@@ -39681,7 +39681,7 @@
         "terms_met": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2080, 4463, 1],
       "waits": {
@@ -39756,7 +39756,7 @@
         "treasures_met": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1700, 3319, 1],
       "waits": {
@@ -39818,7 +39818,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [844, 660, 1],
       "waits": {
@@ -39879,7 +39879,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [844, 660, 1],
       "waits": {
@@ -39950,7 +39950,7 @@
         "time_of_day": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2033, 4383, 1],
       "waits": {
@@ -40020,7 +40020,7 @@
         "time_of_day": [4, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2427, 5597, 1],
       "waits": {
@@ -40094,7 +40094,7 @@
         "time_of_day": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2196, 4827, 1],
       "waits": {
@@ -40178,7 +40178,7 @@
         "time_of_day": [1, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [3299, 8216, 1],
       "waits": {
@@ -40258,7 +40258,7 @@
         "time_of_day": [1, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1903, 3881, 1],
       "waits": {
@@ -40365,7 +40365,7 @@
         "treasures_met": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2627, 6244, 1],
       "waits": {
@@ -40448,7 +40448,7 @@
         "time_of_day": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1761, 3497, 1],
       "waits": {
@@ -40529,7 +40529,7 @@
         "treasures_held": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1152, 1596, 1],
       "waits": {
@@ -40638,7 +40638,7 @@
         "treasures_held": [0, 3, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2723, 6504, 1],
       "waits": {
@@ -40740,7 +40740,7 @@
         "time_of_day": [15, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2133, 4641, 1],
       "waits": {
@@ -40836,7 +40836,7 @@
         "time_of_day": [35, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1866, 3819, 1],
       "waits": {
@@ -40907,7 +40907,7 @@
         "time_of_day": [25, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1600, 2925, 1],
       "waits": {
@@ -40999,7 +40999,7 @@
         "time_of_day": [11, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1133, 1552, 1],
       "waits": {
@@ -41077,7 +41077,7 @@
         "time_of_day": [4, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1094, 1402, 1],
       "waits": {
@@ -41148,7 +41148,7 @@
         "time_of_day": [1, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1398, 2307, 1],
       "waits": {
@@ -41217,7 +41217,7 @@
         "system_mode": [2, 11, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1315, 2086, 1],
       "waits": {
@@ -41297,7 +41297,7 @@
         "time_of_day": [12, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1220, 1801, 1],
       "waits": {
@@ -41370,7 +41370,7 @@
         "time_of_day": [12, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1002, 1106, 1],
       "waits": {
@@ -41446,7 +41446,7 @@
         "time_of_day": [3, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1385, 2317, 1],
       "waits": {
@@ -41524,7 +41524,7 @@
         "system_mode": [2, 13, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [997, 1117, 1],
       "waits": {
@@ -41617,7 +41617,7 @@
         "system_mode": [2, 16, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1389, 2191, 1],
       "waits": {
@@ -41699,7 +41699,7 @@
         "system_mode": [2, 19, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1638, 3065, 1],
       "waits": {
@@ -41789,7 +41789,7 @@
         "system_mode": [2, 14, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1286, 1899, 1],
       "waits": {
@@ -41866,7 +41866,7 @@
         "treasures_met": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [2524, 5228, 1],
       "waits": {
@@ -41953,7 +41953,7 @@
         "warped": [1, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [3786, 8856, 1],
       "waits": {
@@ -42042,7 +42042,7 @@
         "system_mode": [2, 51, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [17, 17, 0]
+        "window_transparency": [17, 17, 0]
       },
       "unnamed": [1315, 1975, 1],
       "waits": {
@@ -42143,7 +42143,7 @@
         "scroll_text_shown": [0, 1, 0],
         "window_buttons_shown": [1, 0, 0],
         "window_frame_shown": [1, 0, 0],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "unnamed": [46, 13, 0],
       "waits": {
@@ -42797,7 +42797,7 @@
         "town_place": [1, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [683, 217, 0],
       "waits": {
@@ -42865,7 +42865,7 @@
         "shop_questions_shown": [1, 0, 0],
         "unit_armor_kinds": [0, 0, 1],
         "unit_weapon_kinds": [0, 0, 1],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "unnamed": [0, 2, 0],
       "waits": {
@@ -43003,7 +43003,7 @@
         "synthesis_results": [0, 0, 2],
         "unit_armor_kinds": [0, 0, 1],
         "unit_weapon_kinds": [0, 0, 1],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "unnamed": [2, 2, 0],
       "waits": {
@@ -43798,7 +43798,7 @@
         "shop_entered": [14, 4, 0],
         "shop_menu": [7, 0, 0],
         "story_flags": [29, 0, 3],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "unnamed": [0, 15, 0],
       "waits": {
@@ -43861,7 +43861,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [2520, 5579, 0],
       "waits": {
@@ -43922,7 +43922,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1530, 2459, 0],
       "waits": {
@@ -43984,7 +43984,7 @@
         "scene_y": [1, 0, 0],
         "window_buttons_shown": [1, 0, 0],
         "window_frame_shown": [1, 0, 0],
-        "window_opacity": [1, 1, 0]
+        "window_transparency": [1, 1, 0]
       },
       "unnamed": [48, 22, 0],
       "waits": {
@@ -44037,7 +44037,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1020, 1379, 0],
       "waits": {
@@ -44096,7 +44096,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1207, 2076, 0],
       "waits": {
@@ -44155,7 +44155,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1176, 1919, 0],
       "waits": {
@@ -44214,7 +44214,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [911, 1005, 0],
       "waits": {
@@ -44272,7 +44272,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [871, 871, 0],
       "waits": {
@@ -44330,7 +44330,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [816, 688, 0],
       "waits": {
@@ -44388,7 +44388,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [851, 807, 0],
       "waits": {
@@ -44446,7 +44446,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [841, 767, 0],
       "waits": {
@@ -44504,7 +44504,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [809, 660, 0],
       "waits": {
@@ -44562,7 +44562,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [797, 612, 0],
       "waits": {
@@ -44620,7 +44620,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [792, 575, 0],
       "waits": {
@@ -44678,7 +44678,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [792, 592, 0],
       "waits": {
@@ -44734,7 +44734,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1199, 2006, 0],
       "waits": {
@@ -44793,7 +44793,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1212, 2037, 0],
       "waits": {
@@ -44852,7 +44852,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [760, 489, 0],
       "waits": {
@@ -44910,7 +44910,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [878, 894, 0],
       "waits": {
@@ -44969,7 +44969,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [893, 954, 0],
       "waits": {
@@ -45027,7 +45027,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [822, 712, 0],
       "waits": {
@@ -45085,7 +45085,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [871, 866, 0],
       "waits": {
@@ -45143,7 +45143,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [892, 925, 0],
       "waits": {
@@ -45200,7 +45200,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1040, 1433, 0],
       "waits": {
@@ -45258,7 +45258,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1067, 1503, 0],
       "waits": {
@@ -45316,7 +45316,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [785, 589, 0],
       "waits": {
@@ -45375,7 +45375,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [862, 809, 0],
       "waits": {
@@ -45433,7 +45433,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [896, 945, 0],
       "waits": {
@@ -45492,7 +45492,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1026, 1377, 0],
       "waits": {
@@ -45552,7 +45552,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [947, 1128, 0],
       "waits": {
@@ -45610,7 +45610,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [878, 898, 0],
       "waits": {
@@ -45669,7 +45669,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1039, 1450, 0],
       "waits": {
@@ -45729,7 +45729,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1055, 1493, 0],
       "waits": {
@@ -45788,7 +45788,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [983, 1223, 0],
       "waits": {
@@ -45846,7 +45846,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1440, 2882, 0],
       "waits": {
@@ -45905,7 +45905,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1317, 2426, 0],
       "waits": {
@@ -45964,7 +45964,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [931, 1064, 0],
       "waits": {
@@ -46022,7 +46022,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1169, 1920, 0],
       "waits": {
@@ -46080,7 +46080,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [844, 779, 0],
       "waits": {
@@ -46138,7 +46138,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [801, 632, 0],
       "waits": {
@@ -46196,7 +46196,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [894, 937, 0],
       "waits": {
@@ -46254,7 +46254,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [797, 612, 0],
       "waits": {
@@ -46312,7 +46312,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1051, 1473, 0],
       "waits": {
@@ -46370,7 +46370,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1169, 1850, 0],
       "waits": {
@@ -46430,7 +46430,7 @@
         "terms_met": [0, 1, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [919, 1058, 0],
       "waits": {
@@ -46489,7 +46489,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [968, 1235, 0],
       "waits": {
@@ -46547,7 +46547,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1044, 1438, 0],
       "waits": {
@@ -46605,7 +46605,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [848, 799, 0],
       "waits": {
@@ -46662,7 +46662,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [758, 486, 0],
       "waits": {
@@ -46720,7 +46720,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1077, 1581, 0],
       "waits": {
@@ -46779,7 +46779,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [742, 438, 0],
       "waits": {
@@ -46837,7 +46837,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [844, 779, 0],
       "waits": {
@@ -46896,7 +46896,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1022, 1391, 0],
       "waits": {
@@ -46955,7 +46955,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1136, 1747, 0],
       "waits": {
@@ -47014,7 +47014,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1037, 1417, 0],
       "waits": {
@@ -47072,7 +47072,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1058, 1510, 0],
       "waits": {
@@ -47131,7 +47131,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1043, 1449, 0],
       "waits": {
@@ -47187,7 +47187,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [845, 783, 0],
       "waits": {
@@ -47244,7 +47244,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [841, 767, 0],
       "waits": {
@@ -47303,7 +47303,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [764, 501, 0],
       "waits": {
@@ -47361,7 +47361,7 @@
         "system_mode": [2, 0, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [897, 949, 0],
       "waits": {
@@ -47448,7 +47448,7 @@
         "system_mode": [2, 2, 0],
         "window_buttons_shown": [17, 0, 0],
         "window_frame_shown": [16, 0, 0],
-        "window_opacity": [16, 16, 0]
+        "window_transparency": [16, 16, 0]
       },
       "unnamed": [1086, 1477, 0],
       "waits": {

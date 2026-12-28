@@ -39,7 +39,7 @@
   "G:0xb2a": {"name": "window_frame_shown", "type": "int", "address": "0xb2a"},
   "G:0xb2b": {"name": "window_buttons_shown", "type": "int", "address": "0xb2b"},
   "G:0xb2d": {"name": "effects_skipped", "type": "int", "address": "0xb2d"},
-  "G:0xb2e": {"name": "window_opacity", "type": "int", "address": "0xb2e"},
+  "G:0xb2e": {"name": "window_transparency", "aliases": ["window_opacity"], "type": "int", "address": "0xb2e"},
   "G:0xb3a": {"name": "story_flags", "type": "int[2000]", "address": "0xb3a"},
   "G:0x136e": {"name": "scene_step", "type": "int", "address": "0x136e"},
   "G:0x136f": {"name": "chapter", "type": "int", "address": "0x136f"},

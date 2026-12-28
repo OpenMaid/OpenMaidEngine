@@ -603,6 +603,6 @@
   {"name": "who_walks", "bank": "G", "address": "0x8a532", "dims": []},
   {"name": "window_buttons_shown", "bank": "G", "address": "0xb2b", "dims": []},
   {"name": "window_frame_shown", "bank": "G", "address": "0xb2a", "dims": []},
-  {"name": "window_opacity", "bank": "G", "address": "0xb2e", "dims": []}
+  {"name": "window_transparency", "bank": "G", "address": "0xb2e", "dims": [], "aliases": ["window_opacity"]}
  ]
 }

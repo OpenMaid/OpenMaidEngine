@@ -416,9 +416,9 @@ race_joins_race
 race_names
 read_messages_skipped_only
 recollection_running
-redraw_running
-redraw_text_count
-redraw_window
+redraw_running = text_view_direction
+redraw_text_count = text_view_record
+redraw_window = text_view_window
 relation_names
 road_battle_pictures
 road_kinds
@@ -542,6 +542,9 @@ term_names
 term_seen
 text_over_whole_window
 text_style
+text_view_direction
+text_view_record
+text_view_window
 tutorial_part
 unit_attack_animations
 unit_attacks

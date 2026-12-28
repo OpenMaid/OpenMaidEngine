@@ -751,28 +751,31 @@ confidence = "high"
 
 [[global]]
 address = "0x26ae5"
-name = "redraw_running"
+name = "text_view_direction"
+aliases = ["redraw_running"]
 category = "ui-toggle"
 type = "int"
-usage = "The first answer of the engine's text redraw query: 1 while a text is being drawn. Set by AFFAIR@0x96c, AFSC@0xf9, ALLMAP@0x6c1, EXSC001@0xf9 and 250 more scripts; read by AFSC@0x100, EXSC001@0x100, EXSC002@0x100, EXSC003@0x100 and 243 more scripts."
+usage = "Which way the player last moved through the text shown before, -1 or 1, as op query-current-text-redraw gives it; 0 while the page's own text is shown. Set by AFFAIR@0x96c, AFSC@0xf9, ALLMAP@0x6c1, EXSC001@0xf9 and 250 more scripts; read by AFSC@0x100, EXSC001@0x100, EXSC002@0x100, EXSC003@0x100 and 243 more scripts."
 source = "investigation"
 confidence = "high"
 
 [[global]]
 address = "0x26ae6"
-name = "redraw_window"
+name = "text_view_window"
+aliases = ["redraw_window"]
 category = "index-pointer"
 type = "int"
-usage = "Its second answer. Set by AFFAIR@0x971, AFSC@0xf9, ALLMAP@0x6c6, EXSC001@0xf9 and 250 more scripts."
+usage = "The text box of the message the text view shows, from the same op. Set by AFFAIR@0x971, AFSC@0xf9, ALLMAP@0x6c6, EXSC001@0xf9 and 250 more scripts."
 source = "investigation"
 confidence = "med"
 
 [[global]]
 address = "0x26ae7"
-name = "redraw_text_count"
+name = "text_view_record"
+aliases = ["redraw_text_count"]
 category = "counter"
 type = "int"
-usage = "Its third answer: how many texts the window has retained. Set by AFFAIR@0x976, AFSC@0xf9, ALLMAP@0x6cb, EXSC001@0xf9 and 250 more scripts; read by AFFAIR@0xb55, AFSC@0x3241, ALLMAP@0x8aa, EXSC001@0x3241 and 250 more scripts."
+usage = "The first record of that message, from the same op. Set by AFFAIR@0x976, AFSC@0xf9, ALLMAP@0x6cb, EXSC001@0xf9 and 250 more scripts; read by AFFAIR@0xb55, AFSC@0x3241, ALLMAP@0x8aa, EXSC001@0x3241 and 250 more scripts."
 source = "investigation"
 confidence = "high"
 

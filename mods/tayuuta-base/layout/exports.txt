@@ -605,7 +605,8 @@ weapon_kind_bare_hands
 who_walks
 window_buttons_shown
 window_frame_shown
-window_opacity
+window_opacity = window_transparency
+window_transparency
 table ailment
 table animation
 table character_book
