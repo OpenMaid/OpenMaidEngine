@@ -870,9 +870,9 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   a thread of its own (2026-12-23), and holds a Rust rewrite until the main functionality is done. Done when that
   discussion has chosen a form, with a design, or dropped it.
 - **Four SYS4 games nobody here has looked at.** A downstream project says it runs 戦女神VERITA外伝 and 永焔の戦姫 (AGE
-  4.24N), 蒼海のヴァルキュリア (4.24J) and 蒼海の皇女たち (4.13C) on this engine; its word alone, not checked. The first
-  three would be builds the engine already declares, and so cheap to try with `intake` (`adding-a-game.md`) once there
-  is an install. 4.13C would be older than any build declared (4.15D). That project also makes the asset catalog accept
+  4.24N), 蒼海のヴァルキュリア (4.24J) and 蒼海の皇女たち (4.13C) on this engine; its word alone. 蒼海の皇女たち is taken in
+  since 2026-12-28, and its install is 4.14A ("Onboard 蒼海の皇女たち"). The other three would be builds the engine already
+  declares, and so cheap to try with `intake` (`adding-a-game.md`) once there is an install. That project also makes the asset catalog accept
   two files of one name, which `Sys4AssetCatalog` refuses with an exception as it loads. Done when each has been through
   `intake`, or the user decides against it.
 - **Portability gates** listed in `remake-architecture-and-roadmap.md` ("The open portability gates remain separate
@@ -920,6 +920,19 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     pairs (the window procedure, the main tick, import call sites) would reach them.
 
   Done when each is fixed or dropped with a reason, and `adding-a-game.md` describes no workaround.
+- **Onboard 蒼海の皇女たち (soukai, AGE 4.14A, catalog `S4IC413`, scripts `SYS4413`).** The user, 2026-12-28, set its install
+  up as the next game: a SYS4 game of the Anastasia brand, the oldest SYS4 build taken in. The id is `soukai`, the
+  install `games/soukai/` (`PROJECT-STRUCTURE.md`). Work is on `feature/soukai`, from `develop`.
+  - **Steps 1 to 3 are done, and it stands at P1 (2026-12-28).** Every intake check passes: 174 scripts and no append,
+    1,064,530 instructions, 226 distinct opcodes; 8,215 catalog entries in five archives, 79 of them placeholders. Saved
+    prefix `[6316, 1, 211, 1, 1, 1]`, full banks `[34110, 2, 8545, 2, 2, 2]`; no settings key and no file type the other
+    games lack. The engine is dumped, pinned and named, its profile (saves off until a native save is read) and build
+    (`EngineBuilds.Age414A`, 4.15D with its own names) are in, and its archives are extracted (`../extracted-soukai/`).
+  - **Four opcodes have no handler**, all read (`engine-re.md`, 蒼海の皇女たち): `0x237` (123 sites), `0x1c5` (17), `0x245`
+    (16) and `0x2c2` (1). `feature/sys3` has a handler for `0x1c5`.
+  - **Next: step 4**, the triage of the 41 rows that differ from 4.15D (`build/revision-diff/bg0-soukai.md`).
+
+  Done when it stands at P3 and M3, as the other games do.
 - **Onboard 天結いラビリンスマイスター (labyrinth, AGE 4.85Q, catalog `S4IC485`, scripts `SYS4485`).** The user, 2026-12-01:
   "Let's get labyrinth up to P3/M3 and into the site next, as it's the last SYS4 game we need to hit baseline
   compatbility with". The id is `labyrinth`, the install `games/labyrinth/` (`PROJECT-STRUCTURE.md`). It is the newest

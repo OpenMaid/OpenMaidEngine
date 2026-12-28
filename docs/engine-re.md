@@ -179,7 +179,7 @@ a screen-mode present during a save restore ("Comparing engine builds" below).
 `tools/revision_diff.py` compares the native code behind every opcode two engine dumps share (usage and report
 format: `docs/tools-reference.md`, "Opcode revision diff"). Its purpose is a high-level list of what a new game's
 engine changed, read before any playthrough, so a new game needs no full native-vs-port sweep to find its
-revision changes; a sweep then checks the rows that matter. Fourteen builds have dumps and pinned facts in
+revision changes; a sweep then checks the rows that matter. Fifteen builds have dumps and pinned facts in
 `tools/operand_access.py` `ENGINES`:
 
 | Engine id | Game | AGE.EXE | ctx constructor | Opcode table | Handlers | C runtime starts |
@@ -190,6 +190,7 @@ revision changes; a sweep then checks the rows that matter. Fourteen builds have
 | `arterial` | 創刻のアテリアル (EU13) | 4.38D | `0x414e10` | `ctx+0xa4b9c` | 473 | `0x583dd8` |
 | `verita` | 戦女神VERITA, being added | 4.24N | `0x414180` | `ctx+0x9b2b8` | 420 | `0x550cce` |
 | `bg0` | 戦女神ZERO, being added | 4.15D | `0x412070` | `ctx+0x99758` | 402 | `0x52b0ee` |
+| `soukai` | 蒼海の皇女たち, being added | 4.14A | `0x4121b0` | `ctx+0xa7214` | 399 | `0x5471be` |
 | `koukaku` | 魔導巧殻 | 4.43B | `0x414f70` | `ctx+0xa4bd4` | 501 | `0x5f2338` |
 | `ladea` | 天秤のLa DEA。, being added | 4.45D | `0x415320` | `ctx+0xa4f1c` | 510 | `0x5f3058` |
 | `rhapsody` | 神のラプソディ, being added | 4.46E | `0x414b60` | `ctx+0xa4f24` | 512 | `0x5f2d18` |
@@ -356,6 +357,36 @@ the AGERC calls above, which only Verita's used before.
   scale reads 0. 4.33G multiplies the float by 100.0 and writes it as a float (`0x42b0e0`). The decomposition
   (`matrix4_decompose_affine@0x48d7c8`, D3DX's) takes each scale as its row's length and negates the largest when the
   basis is mirrored. The port has the handler since 2026-11-25 (`vm-map/opcodes.toml`).
+
+**蒼海の皇女たち (`soukai`).** `games/soukai/` was taken in on 2026-12-28 (`Ome.Cli intake`; the report is
+`build/games/soukai/intake.json`). Its packed `AGE.EXE` (891,904 bytes, dated 2008-02-28, SHA-256
+`5c83a93529c65b9ab7aa79c36bc1ea4dbfd9ae6f88675c9cc146aea6fb5236f1`) reads `FileVersion` `4.14A`, the oldest SYS4 build
+here. Its catalog is `S4IC413`; 173 of its scripts are `SYS4413` and one is `SYS4414`, so its script revision is not its
+engine's version. It was dumped from a scratch copy by `dump_engine.py --reference soukai --spawn`, and the install
+checked unchanged. The module is based at `0x400000` and spans 2,031,616 bytes (`build/games/soukai/engine-dump/`). The
+table-fill search (`lea edi,[esi+0xa7214]; mov ecx,0x400; mov eax,0x414a30; rep stosd`) found the constructor at
+`0x4121b0`, with 4.15D's prologue. `operand_access.py --align-accessors` aligned the 12 accessors unanimously against
+戦女神ZERO, Himegari and Verita, at the same addresses: 4.14A has no float accessor. The C runtime starts at the `operator
+new` thunk `0x5471be`, 4.15D's `0x52b0ee`. The Ghidra image is `/soukai/4.14A/range_00400000.bin`;
+`tools/ghidra_port_names.py bg0 soukai` paired 2,619 functions and ported 711 of 4.15D's 1,052 names, and with the 12
+accessors 722 functions got a name and plate. Its packer sites are not restored and its imports not typed.
+
+4.15D is the nearest build: of the 399 shared opcodes 346 are `same`, 12 `minor` and 41 `differs` (Himegari's 4.24J: 2,
+331 and 66). `0x248` to `0x24a` are only 4.15D's.
+
+Four opcodes its scripts use had no port handler. Each was read in 4.14A on 2026-12-28:
+
+- **Op `0x237`** (surface slot, flags; `0x4224c0`, worker `0x465340`; 123 sites, one in most scenes) mirrors a surface's
+  pixels in place: flag 1 left to right, flag 2 upside down. An empty slot only traces.
+- **Op `0x245`** (surface slot, milliseconds; `0x422f20`; 16 sites) sets a movie's position: `put_CurrentPosition` of the
+  movie's `IMediaPosition`, with the operand over 1000.0. A slot with no movie does nothing.
+- **Op `0x1c5`** (text, layout, record, limit; `0x425820`, worker `0x446810`; 17 sites) gives the text of the message that
+  starts at a history record: the records from it on, up to where the next has flag 1. A text of more than twice *limit*
+  bytes keeps `2 x limit - 6` of them and ends in `．．．`. The layout is not read. Op `0x83` gives the record.
+- **Op `0x2c2`** (text, layout, record, limit, flags, ending; `0x425cf0`, worker `0x446a50`; one site, `SAVE@0xb30`) is
+  `0x1c5` with its own ending, whose bytes count toward the limit; an empty ending leaves the text whole. A ruby record
+  (flag 4) is left out unless flags bit 0 is set; then bit 1 puts `（` and `）` around each run of ruby, or
+  else bit 2 `《` and `》`.
 
 **Method.** Same-opcode handlers pair exactly. Aligning their instruction streams, and then their callees', votes
 on which functions, context fields and globals correspond. Each function becomes a multiset of behavior facts, and

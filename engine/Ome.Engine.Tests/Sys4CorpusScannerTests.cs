@@ -35,6 +35,12 @@ public class Sys4CorpusScannerTests
         => AssertInstalledCorpus("bg0", "SYS4415");
 
     [Trait("Category", "Workspace")]
+    [Trait("Profile", "soukai")]
+    [Fact]
+    public void InstalledSoukaiCatalogCorpusDecodesThroughRuntimeStore()
+        => AssertInstalledCorpus("soukai", "SYS4413");
+
+    [Trait("Category", "Workspace")]
     [Trait("Profile", "koukaku")]
     [Fact]
     public void InstalledKoukakuCatalogCorpusDecodesThroughRuntimeStore()

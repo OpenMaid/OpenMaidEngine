@@ -213,6 +213,13 @@ public sealed class InstallIntakeTests : IDisposable
     [Trait("Profile", "labyrinth")]
     public void InstalledLabyrinthReadsAsItsObservationRecordsIt() => AssertInstalled("labyrinth");
 
+    /// <summary>At P1 since 2026-12-28: four opcodes its scripts use, 0x1c5, 0x237, 0x245 and 0x2c2, have no handler
+    /// yet (docs/backlog.md, "Onboard 蒼海の皇女たち").</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "soukai")]
+    public void InstalledSoukaiReadsAsItsObservationRecordsIt() => AssertInstalled("soukai", complete: false);
+
     /// <summary>A game's install: the intake names its profile, finds nothing new, and counts what the registry's
     /// observation counts (vm-map/opcodes.toml), though it decodes with the whole catalog. A game whose scripts still
     /// use opcodes the port has no handler for passes <paramref name="complete"/> false: the intake must then list

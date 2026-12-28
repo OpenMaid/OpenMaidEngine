@@ -267,6 +267,23 @@ _BG0_ACCESSORS = {
     0x414460: Accessor("cell", 1, "vm_operand_lvalue"),
 }
 
+# 蒼海の皇女たち AGE 4.14A, from --align-accessors against bg0, himegari and verita (every alignment unanimous, the same
+# twelve at the same addresses, 2026-12-28): 4.14A has no float accessor, like 4.15D.
+_SOUKAI_ACCESSORS = {
+    0x417B90: Accessor("read", 1, "vm_operand_fetch"),
+    0x417580: Accessor("read-string", 1, "vm_operand_read_string_buffer"),
+    0x424E50: Accessor("read-string", 2, "vm_operand_read_std_string"),
+    0x417880: Accessor("read-string", 1, "vm_operand_format_as_string"),
+    0x414640: Accessor("write", 1, "vm_operand_write"),
+    0x4251B0: Accessor("write-string", 1, "vm_operand_write_string"),
+    0x414900: Accessor("bind", 1, "vm_pointer_operand_bind_element"),
+    0x414820: Accessor("bind", 1, "vm_pointer_operand_write"),
+    0x414330: Accessor("address", 1, "vm_operand_resolve_address"),
+    0x4145A0: Accessor("string-cell", 1, "vm_operand_global_string_cell"),
+    0x414490: Accessor("ref-slot", 1, "vm_pointer_operand_slot"),
+    0x414500: Accessor("cell", 1, "vm_operand_lvalue"),
+}
+
 # 魔導巧殻 AGE 4.43B, from --align-accessors against arterial and kamidori (2026-11-26): the same fifteen against both,
 # 4.38D's float pair and its float-cell resolver included. Every alignment is unanimous but two, and both dissents are one
 # handler: op 0x191 (absolute-value) reads operand 2 through the float fetch and writes operand 1 through the float
@@ -455,6 +472,10 @@ ENGINES: dict[str, EngineFacts] = {
     # fills the opcode table at ctx+0x99758 (default handler 0x414990), with Himegari's 0x413860's prologue. The C
     # runtime starts at the operator new thunk 0x52b0ee, whose neighbours match Himegari's 0x54f3de.
     "bg0": EngineFacts(0x412070, 0x99758, _BG0_ACCESSORS, runtime_start=0x52B0EE, version="4.15D"),
+    # 蒼海の皇女たち, AGE 4.14A, dumped 2026-12-28 (a profile since the same day). The ctx constructor at 0x4121b0, with
+    # 戦女神ZERO's 0x412070's prologue, fills the opcode table at ctx+0xa7214 (default handler 0x414a30; 399 handlers).
+    # The C runtime starts at the operator new thunk 0x5471be, whose bytes match 戦女神ZERO's 0x52b0ee.
+    "soukai": EngineFacts(0x4121B0, 0xA7214, _SOUKAI_ACCESSORS, runtime_start=0x5471BE, version="4.14A"),
     # 魔導巧殻, AGE 4.43B, dumped 2026-11-26 (a profile since the same day). The ctx constructor at 0x414f70, with
     # Arterial's 0x414e10's prologue, fills the opcode table at ctx+0xa4bd4 (default handler 0x418430; 501
     # handlers). The C runtime starts at the operator new thunk 0x5f2338, whose bytes and neighbours match

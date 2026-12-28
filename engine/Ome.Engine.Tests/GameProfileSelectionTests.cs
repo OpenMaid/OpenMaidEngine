@@ -161,6 +161,32 @@ public sealed class GameProfileSelectionTests
         Assert.Equal(Ome.Engine.Vm.EngineBuilds.Age424J.Rules.Text, build.Rules.Text);
     }
 
+    /// <summary>蒼海の皇女たち is at P1 (docs/adding-a-game.md): the engine names its install and reads all of it, and
+    /// nothing of it runs or saves. Its build is declared from 4.15D. One of its scripts carries the next revision.</summary>
+    [Fact]
+    public void SoukaiIsBeingAddedFromZerosBuild()
+    {
+        GameProfileManifest soukai = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("soukai"));
+
+        Assert.Equal(("SYS4", "4.14A", "SYS4413", "SYSTEM4.BIN"),
+                     (soukai.SysFrontendId, soukai.EngineBuildId, soukai.EngineAbiId, soukai.NaturalBootScript));
+        Assert.Equal(["SYS4413", "SYS4414"], soukai.ScriptRevisions);
+        Assert.True(soukai.Matches(new GameCatalogIdentity("S4IC413", "蒼海の皇女たち")));
+        Assert.Equal(("P1", "none"), (soukai.Support.PlayId, soukai.Support.ModdingId));
+        Assert.False(soukai.Support.IsPlayable);
+        // No native save of 4.14A has been read: its saves stay off.
+        Assert.False(soukai.PersistenceWritesEnabled);
+        Assert.NotNull(soukai.Persistence.ReadOnlyReason);
+        Assert.Equal(300, soukai.Persistence.ExpectedPackedSaveVersion);
+        Assert.Equal([6316, 1, 211, 1, 1, 1], soukai.Persistence.BankDimensions.ToArray());
+        Assert.Null(soukai.DirectSceneDiagnostics);
+        Assert.Null(soukai.DebugSceneLaunch);
+        Assert.Null(soukai.Launcher);
+        Ome.Engine.Vm.EngineBuild build = Ome.Engine.Vm.EngineBuilds.ForProfile(soukai);
+        Assert.Equal(("4.14A", "SYS4413"), (build.Id, build.AbiId));
+        Assert.Same(Ome.Engine.Vm.EngineBuilds.Age414A, build);
+    }
+
     /// <summary>魔導巧殻 is at P3 and M1 (docs/adding-a-game.md): the engine names its install, reads all of it, has a
     /// handler for every opcode its scripts use, boots it by its own route to SC0000's first page, and saves as native
     /// does; its scripts rebuild from Open Maid Script, and its base mod carries their toolchain. Its build is declared
@@ -543,6 +569,7 @@ public sealed class GameProfileSelectionTests
     [InlineData("arterial")]
     [InlineData("verita")]
     [InlineData("bg0")]
+    [InlineData("soukai")]
     [InlineData("koukaku")]
     public void InstalledCatalogAutoSelectsExpectedProfile(string expectedProfile)
     {
@@ -565,6 +592,7 @@ public sealed class GameProfileSelectionTests
     [InlineData("arterial")]
     [InlineData("verita")]
     [InlineData("bg0")]
+    [InlineData("soukai")]
     [InlineData("koukaku")]
     public void InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions(string game)
     {
@@ -602,6 +630,16 @@ public sealed class GameProfileSelectionTests
     {
         InstalledCatalogAutoSelectsExpectedProfile("bg0");
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("bg0");
+    }
+
+    /// <summary>蒼海の皇女たち's workspace gate, likewise.</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "soukai")]
+    public void InstalledSoukaiSelectsItsProfileWithItsBankDimensions()
+    {
+        InstalledCatalogAutoSelectsExpectedProfile("soukai");
+        InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("soukai");
     }
 
     /// <summary>魔導巧殻's workspace gate, likewise.</summary>

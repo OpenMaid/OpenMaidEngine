@@ -74,6 +74,21 @@ public static class EngineBuilds
         },
     };
 
+    /// <summary>AGE 4.14A, 蒼海の皇女たち's (its version resource; docs/engine-re.md, "Comparing engine builds"). It is
+    /// declared as 4.15D with nothing changed but its names: the game is at P1 (docs/adding-a-game.md), and each
+    /// difference the revision diff lists joins this definition as it is read (the game's item in docs/backlog.md).</summary>
+    public static EngineBuild Age414A { get; } = Age415D with
+    {
+        Id = "4.14A",
+        AbiId = "SYS4413",
+        Rules = Age415D.Rules with
+        {
+            // The stamp follows the version, as every other build's does; no 4.14A save has been read, so the profile's
+            // writes stay off until one is.
+            Saves = new SaveRules(versionStamp: "414A", numberedGfxRecordSize: NativeGfxSaveLayout.BaseRecordSize),
+        },
+    };
+
     /// <summary>AGE 4.24N, 戦女神VERITA's (its version resource; docs/engine-re.md, "Comparing engine builds"). Its
     /// changes are the real rows of the revision diff's triage (docs/engine-re.md, "Himegari against Verita,
     /// triaged").</summary>
@@ -481,7 +496,7 @@ public static class EngineBuilds
 
     /// <summary>Every build, parents first.</summary>
     public static IReadOnlyList<EngineBuild> All { get; } =
-        [Age424J, Age415D, Age424N, Age433G, Age438D, Age443B, Age445D, Age446E, Age448I, Age460B, Age472, Age482J,
+        [Age424J, Age415D, Age414A, Age424N, Age433G, Age438D, Age443B, Age445D, Age446E, Age448I, Age460B, Age472, Age482J,
          Age485Q];
 
     public static EngineBuild? Find(string id)

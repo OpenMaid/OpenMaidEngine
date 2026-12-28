@@ -26,6 +26,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Tenbin no La DEA | `ladea` | `SYS4445` | P3 (complete) | M3 (base mod) | [the guide](ladea.md) |
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
+| Soukai no Oujo-tachi | `soukai` | `SYS4413` | P1 (recognized) | none | none yet |
 | Tenmei no Conquista | `tenmei` | `SYS4482` | P3 (complete) | M3 (base mod) | [the guide](tenmei.md) |
 | Ikusa Megami VERITA | `verita` | `SYS4424` | P3 (complete) | M3 (base mod) | [the guide](verita.md) |
 
@@ -248,6 +249,26 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Named patch points | `sankai.boot.data_layered`, `sankai.boot.data_ready`, `sankai.world.after_loaders_new`, `sankai.world.after_loaders_restore`, `sankai.world.after_loaders_prompt`, `sankai.world.after_loaders_debug_map`, `sankai.world.after_loaders_debug_field`, `sankai.field.after_loaders_battle`, `sankai.field.after_loaders_briefing`, `sankai.field.after_loaders_map`, `sankai.battle.aftermath`, `sankai.experience.before_add` ([reference](../../patch-point-reference-sankai.md)) |
 | Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Sankaiou no Yubiwa's guide](sankai.md) |
+
+## Soukai no Oujo-tachi
+
+| Fact | Value |
+|---|---|
+| Game id | `soukai` (`--game soukai`) |
+| Title | Soukai no Oujo-tachi (蒼海の皇女たち) |
+| Support | play P1 (recognized); modding none |
+| Engine build | AGE `4.14A` |
+| Engine ABI | `SYS4413` |
+| Catalog revision | `S4IC413` |
+| Boot script | `SYSTEM4.BIN` |
+| Install | anywhere: a profile made in the launcher names it; from source, `games/soukai/` beside the repository by default |
+| Port saves | disabled (read-only game) |
+| OMS modules | `soukai.scripts` (generated; no `soukai.globals`, the game has no registry yet) |
+| Speakers | no dialogue prelude yet |
+| Tables | none yet |
+| Named patch points | none yet (fragments use offsets) |
+| Publisher's page | none |
+| Guide | none yet |
 
 ## Tenmei no Conquista
 
