@@ -211,11 +211,12 @@ small script for each screen with its cells. A second script, `MPEVccff_…`, ho
 
 **A floor made at random** is laid out in this order:
 
-1. `SETFLOOR` grows it screen by screen to `floor_sizes`. `floor_branchings` says beside how many others a screen may
-   come: 3 exactly one, so that dead ends come about, 2 one or two, 1 any number.
+1. `SETFLOOR` grows it screen by screen. `floor_sizes` sets the size, and chance the number of screens: 3 to 9 at 1, 3 to 25
+   at 2, 3 to 49 at 3. `floor_branchings` says beside how many others a screen may come: 3 exactly one, so that dead ends
+   come about, 2 one or two, 1 any number.
 2. `SETSTAIRWAY` picks the screens and the cells of the stairs, or takes the fixed ones (`floor_stair_columns`,
-   `floor_stair_rows`, counted over the whole floor). For every hundred tries that fail the floor becomes a screen
-   larger.
+   `floor_stair_rows`, counted over the whole floor). For every hundred tries that fail the floor goes one
+   size up (`made_floor_extra`).
 3. `SETFLOOR` opens the ways between the screens at the cells `floor_way_columns` and `floor_way_rows` allow. A plain
    screen has pillars, and each of them and the wall that grows from it becomes what `floor_wall_weights` draws: 床, a
    high or a low wall, water, 床 with a 飛行結界, or 柱.
@@ -358,7 +359,7 @@ script:
 |---|---|
 | `SHOP01` | buy; `SHINIT` fills `shop_goods` by the shop and the story flags |
 | `SHOP02`, `SHOP06` | sell, from the bag and from the store |
-| `SHOP03`, `SHOP07` | 合成, 100 ブロール: a weapon or armor, a second item (`synthesis_results`) and, if one likes, a third (`synthesis_extra_results`) |
+| `SHOP03`, `SHOP07` | 合成, 100 ブロール: a material (items 81 to 111, `item_crafting_kinds` 2), the weapon, armor or other item it goes into (`synthesis_results`) and, if one likes, a third (`synthesis_extra_results`) |
 | `SHOP04`, `SHOP08` | repair |
 | `SHOP05`, `SHOP09` | 調合, 10 ブロール: two items, by `mixing_results` |
 | `SHOP10` | the fortune teller: the first hint of `ORINIT` whose flags are open |

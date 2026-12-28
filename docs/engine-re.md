@@ -5690,6 +5690,29 @@ area's left edge. Neither shows in an area at the screen's corner, which is the 
 
 The port has it for every build whose screen is a surface (`Graphics.SetPictureTransitionArea`).
 
+### The dungeon, battles and the shops against the original (2026-12-27)
+
+The parts behind the prologue were played on both side by side, with the random numbers made equal (`rand-seed 13`). Both ran a
+copy of the install whose `TITLE.BIN` was compiled with `oms-compile`: its last entry starts with all five members, some items
+and money on a floor of choice, or in the town. The special scenes of the floors made at random were left out.
+
+| What | How it compares |
+|---|---|
+| 初界の門 (floor 1): the talk at the start, walking over its screens, a chest, the pages the buttons open (the bag, the six books, the dungeon map, the battle log, the options, the load page, the question to fly home) | the same |
+| Two battles: walking, blows, a spell and a bow, damage taken, another member's turn, a level gained, an item dropped and picked up, the page at the end | the same, turn by turn |
+| A floor made at random (100): its screens, cells, things and enemies, and its stairs up | the same floor, and the same pictures |
+| The town's shops: buying, the store, 合成, 調合, the fortune teller, the curse and class pages, the merchant's room | the same |
+| The status page of each member | the same |
+| A save at a 保存の羽 | `SAVE00.DAT` differs in the time stamp and the play time alone, and each engine loads the other's |
+
+What differs between two pictures is what the clock moves: the wait mark, a feather's own animation, a number while it counts, and the
+title's sky under the load page. One pixel needed a closer look, (743, 286), one level apart while the stairs ask their question.
+`CHANGEFLOOR` draws the field once into surface 3, where the title's moving sky still lies on both, and one pixel of the map's picture has
+an alpha just under 255 there, so the sky of that moment shows in its last bit. The three blend workers that could round it
+(`0x42c590`, `0x42d300`, `0x42e470`) are 3.37C's, and the port's.
+
+No fault of the port came up.
+
 ### Where the port differs from AGE 3.32I on purpose
 
 "Read" means the original's side is from its code alone. The rows of 3.37C's table above hold here too, but for the two about

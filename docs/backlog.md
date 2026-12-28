@@ -955,7 +955,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     reckoning of a battle, the routines step by step, the town and the shops; `vm-map/globals-tayuuta.toml` names 601 globals
     and declares 19 tables; the script index and the notes on 115 scripts are there. Not declared: what the project site would
     publish (`vm-map/entities-tayuuta.toml`).
-  - **Next:** step 8, the comparison of the field, the fights and the shops, then step 10, M1 and M3.
+  - **Step 8 is done (2026-12-27):** a fixed floor and one made at random, two battles, the pages of the field, the shops, the
+    status page and a save in the dungeon run on both as the original has them (`engine-re.md`, "The dungeon, battles and the
+    shops against the original"). No fault of the port came up.
+  - **Next:** step 10, M1 and M3.
 - **Onboard 冥色の隷姫 (reiki, AGE 3.30D, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "Let's take on reiki
   next". The fifth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until the user says
   so. It stands at **P3** and **M3** since 2026-12-27.
