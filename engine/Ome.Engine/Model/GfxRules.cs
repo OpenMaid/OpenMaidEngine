@@ -59,9 +59,13 @@ namespace Ome.Engine.Model;
 /// motions the slot holds too; and op 0x34f sets the model colour. A file of the other format fails the load
 /// (docs/engine-re.md, "4.85Q's Live2D"; docs/superpowers/specs/2026-12-01-cubism3-design.md §3.1). Older builds run
 /// 4.60B's Cubism 2 wrapper.</param>
+/// <param name="DecimalGlyphsEraseCapacity">Whether op 0x23b erases the objects its digits may take, operand 6 of them,
+/// before it draws. AGE 4.14A's handler (<c>0x4225d0</c>) erases nothing, so a number that takes fewer digits than the
+/// one before leaves the last ones standing; every later build's erases them (docs/engine-re.md, "戦女神ZERO against
+/// 蒼海の皇女たち, triaged").</param>
 public sealed record GfxRules(bool UnboundObjectReadsAbsent, bool SpriteAlphaTest = true, bool GuardsFrameSurface = false,
                               bool CameraHandsEffectsTheView = false, bool PolygonTriangleLists = false,
                               bool DirectXToolKitEffects = false, bool PlainLeafStep = false,
                               bool Direct3D11PixelCentres = false, int D2DBrushSlots = 10, int D2DTextFormatSlots = 10,
                               int D2DTextLayoutSlots = 100, bool SceneResetReleasesLive2DSlots = false,
-                              bool Live2DCubism3 = false);
+                              bool Live2DCubism3 = false, bool DecimalGlyphsEraseCapacity = true);

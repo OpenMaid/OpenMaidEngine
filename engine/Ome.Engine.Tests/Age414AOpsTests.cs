@@ -1,9 +1,11 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
 using Ome.Engine.Hosting;
 using Ome.Engine.Model;
 using Ome.Engine.Natives;
+using Ome.Engine.Persistence;
 using Ome.Engine.Sys4;
 using Ome.Engine.Vm;
 using Xunit;
@@ -24,11 +26,75 @@ public class Age414AOpsTests
     private static Operand I(long value) => new(Imm, value);
     private static Operand S(int index) => new(Str, index);
 
+    /// <summary>The bytes around the pixels of a native SAVE01.STH and CG000000.BMP (2026-12-28).</summary>
+    [Fact]
+    public void ItsBmpsAreTheOnesD3dxWrites()
+    {
+        Assert.Equal(SaveBmpFormat.D3dx32, EngineBuilds.Age414A.Rules.Saves.BmpFormat);
+        var image = new RgbaImage(1, 2, [1, 2, 3, 255, 4, 5, 6, 128]);
+        byte[] expected =
+        [
+            (byte)'B', (byte)'M', 64, 0, 0, 0, 0, 0, 0, 0, 54, 0, 0, 0,
+            40, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0x12, 0x0b, 0, 0, 0x12, 0x0b, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            6, 5, 4, 128, 3, 2, 1, 255, 0, 0,
+        ];
+        byte[] file = NumberedThumbnailCodec.Encode(image, SaveBmpFormat.D3dx32);
+        Assert.Equal(expected, file);
+        Assert.Equal(image.Pixels, NumberedThumbnailCodec.Decode(file).Pixels);
+
+        string root = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        Directory.CreateDirectory(root);
+        try
+        {
+            string? path = new ScreenshotBmpStore(() => root, format: SaveBmpFormat.D3dx32).Save(image, "");
+            byte[] shot = File.ReadAllBytes(path!);
+            Assert.Equal([6, 5, 4, 0, 3, 2, 1, 0, 0, 0], shot[54..]);   // the back buffer has no alpha
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    /// <summary>A native 蒼海の皇女たち exit's file (2026-12-28, the driver's sandbox).</summary>
+    [Fact]
+    public void ItsSettingsFileHasTheKeysNativeWrites()
+    {
+        string root = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        Directory.CreateDirectory(root);
+        try
+        {
+            string path = Path.Combine(root, Sys4RegIniStore.FileName);
+            var startup = Sys4StartupSettings.FromPairs([
+                new("FONT", "ＭＳ 明朝"), new("ENABLEANTIFONT", "1"), new("FULLSCREENBIT", "32"), new("NOSETMUSIC", "3")]);
+            Sys4RegIniStore store = Sys4RegIniStore.ForPath(startup, path, EngineBuilds.Age414A.Rules.Settings);
+            store.SaveInt("display", "ScreenMode", 1);
+            store.SaveInt("sound", "Volume0", 0);
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+            string[] nativeLines =
+            [
+                "[display]", "UseDirectDrawEmuration=0", "UseWideSurface=0", "ScreenMode=1", "FullScreenBit=32",
+                "UseIVideoWindow=1", "DeviceType=0", "VertexProcessing=0", "PresentInterval=0",
+                "[sound]", "Sound=1", "Music=2", "SE=1", "Voice=1", "Movie=1", "UseDirectSound=1",
+                "UseDirectSoundEmuration=1", "DirectSoundCooperativeLevel=1",
+                "Volume0=0", "Volume1=-1", "Volume2=-1", "Volume3=-1", "Volume4=-1",
+                "MusicFadeOnVoicePlaying=1", "MusicFadeOnVoicePlayingVolume=50",
+                "[message]", "Font=ＭＳ 明朝", "RMouseEvent=0", "MessageSpeed=5", "MesWinAlpha=8", "UseAntiFont=1",
+                "AutoMessageTime0=500", "AutoMessageTime1=2000", "ReadTextSkip=0",
+                "[system]", "SaveBMPPath=", "UseMMX=1", "EffectSkipOnClick=0", "OutErrorLog=0",
+            ];
+            Assert.Equal(string.Join("\r\n", nativeLines) + "\r\n", File.ReadAllText(path, Encoding.GetEncoding(932)));
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
     private static VirtualMachine Run(string[] strings, params (int, Operand[])[] instructions)
+        => Run(strings, EngineBuilds.Age414A, instructions);
+
+    private static VirtualMachine Run(string[] strings, EngineBuild build, (int, Operand[])[] instructions)
     {
         var ops = new List<(int, Operand[])>(instructions) { (Exit, []) };
-        var vm = new VirtualMachine(ScriptAssembler.Assemble(Table, "AGE414A", ops, strings), Table, new RecordingWaits(),
-                                    build: EngineBuilds.Age414A);
+        OpcodeTable table = build.AbiId == "SYS4413" ? Table : OpcodeTableJson.Load(Paths.OpcodesJson, build.AbiId);
+        var vm = new VirtualMachine(ScriptAssembler.Assemble(table, "AGE414A", ops, strings), table, new RecordingWaits(),
+                                    build: build);
         vm.Run();
         return vm;
     }
@@ -86,6 +152,35 @@ public class Age414AOpsTests
 
         Assert.Equal(expected, graphics.SurfacePixels(1)!.Pixels.Where((_, at) => at % 4 == 2));
         Assert.False(graphics.MirrorSurface(2, true, true));   // no surface there
+    }
+
+    /// <summary>Its op 0x23b erases nothing: the ones of a three-digit number stay under a one-digit number. 4.15D's
+    /// erases the capacity first.</summary>
+    [Fact]
+    public void AShorterNumberLeavesTheLastDigitsOfTheOneBefore()
+    {
+        (int, Operand[])[] numbers =
+        [
+            (0x13a, [I(2), I(7), I(0), I(0), I(10), I(12)]),
+            (0x23b, [I(200), I(2), I(999), I(5), I(6), I(3), I(4)]),
+            (0x23b, [I(200), I(2), I(7), I(5), I(6), I(3), I(4)]),
+        ];
+        Assert.Equal([200L, 201, 202], Drawn(EngineBuilds.Age414A));
+        Assert.Equal([200L], Drawn(EngineBuilds.Age415D));
+
+        IEnumerable<long> Drawn(EngineBuild build)
+        {
+            VirtualMachine vm = Run([], build, numbers);
+            return Enumerable.Range(200, 3).Select(handle => (long)handle).Where(handle => vm.Gfx.QuerySlot(handle) == 7);
+        }
+    }
+
+    [Fact]
+    public void ItBindsNoTextureBitAndNoPixelShader()
+    {
+        Assert.Equal(["TextureBit", "PixelShader"],
+                     EngineBuilds.Age415D.Rules.Settings.BoundKeys.Except(EngineBuilds.Age414A.Rules.Settings.BoundKeys)
+                         .Select(key => key.Key));
     }
 
     [Fact]

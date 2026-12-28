@@ -451,17 +451,18 @@ public sealed partial class GfxState
         return true;
     }
 
-    /// <summary>Op 0x23b: erase a destination handle range, split a signed 32-bit value into decimal
+    /// <summary>Op 0x23b: erase a destination handle range (where <paramref name="eraseCapacity"/>, the build's
+    /// <see cref="GfxRules.DecimalGlyphsEraseCapacity"/>, says so), split a signed 32-bit value into decimal
     /// digits, and bind one retained object per displayed atlas cell. Returns false, erasing nothing, for an
     /// unregistered style or one outside the ten, as the native handler skips it after its trace.</summary>
     public bool DrawDecimalGlyphs(long baseHandle, int styleIndex, int value, int x, int y,
-                                  int digitCapacity, int flags)
+                                  int digitCapacity, int flags, bool eraseCapacity = true)
     {
         if ((uint)styleIndex >= (uint)_scene.NumericGlyphStyles.Length
             || !_scene.NumericGlyphStyles[styleIndex].Registered) return false;
 
         NumericGlyphStyle style = _scene.NumericGlyphStyles[styleIndex];
-        EraseRange(baseHandle, digitCapacity);
+        if (eraseCapacity) EraseRange(baseHandle, digitCapacity);
         int sourceCellAdvance = unchecked(style.DigitWidth + style.SourceCellSpacing);
         int destinationCellAdvance =
             unchecked(style.DigitWidth + style.DestinationCellSpacing);

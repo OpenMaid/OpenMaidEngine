@@ -23,7 +23,7 @@ public partial class Main
         _gameExecutableDirectory = gameRoot;
         _useAppDataFolder = useAppDataFolder;
         _screenshots = new ScreenshotBmpStore(DesktopDirectory,
-                                              bitsPerPixel: _engineBuild.Rules.Saves.ThumbnailBitsPerPixel);
+                                              format: _engineBuild.Rules.Saves.BmpFormat);
     }
 
     /// <summary>SHGetFolderPathA(CSIDL_DESKTOPDIRECTORY | CSIDL_FLAG_CREATE): the folder, created when missing.</summary>

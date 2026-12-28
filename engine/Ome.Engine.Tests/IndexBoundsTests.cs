@@ -36,6 +36,7 @@ public sealed class IndexBoundsTests
     private static readonly Lazy<OpcodeTable> Kamidori = new(() => OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4433"));
     private static readonly Lazy<OpcodeTable> Arterial = new(() => OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4438"));
     private static readonly Lazy<OpcodeTable> Amayui = new(() => OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4450"));
+    private static readonly Lazy<OpcodeTable> Soukai = new(() => OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4413"));
 
     private static Operand I(long value) => new(0, value);
     private static Operand G(int address) => new(3, address);
@@ -175,6 +176,9 @@ public sealed class IndexBoundsTests
         foreach ((int op, int argument) in new[] { (0x20f, 2), (0x236, 2), (0x241, 2), (0x23a, 2), (0x23f, 2),
                                                    (0x246, 1) })
             cases.Add(op, argument, 1000, Past.Halts, "surface slot 1000 is outside 0..999");
+        // AGE 4.14A's mirrored surface and its movie seek: no test either.
+        foreach (int op in new[] { 0x237, 0x245 })
+            cases.Add(op, 1, 1000, Past.Halts, "surface slot 1000 is outside 0..999");
         // Layout slots: no test (0x80 stores any value; the indicator workers read or write through the pointer).
         foreach (int op in new[] { 0x72, 0x80, 0x2bc })
             cases.Add(op, 1, 10, Past.Halts, "layout slot 10 is outside 0..9");
@@ -258,7 +262,7 @@ public sealed class IndexBoundsTests
 
     /// <summary>One instruction with <paramref name="value"/> at <paramref name="argument"/> and a cell elsewhere,
     /// then a marker and the exit. An op Himegari's table does not have runs on 4.33G's, one that has not either on
-    /// 4.38D's, and one 4.38D's has not on 4.60B's.</summary>
+    /// 4.38D's, one 4.38D's has not on 4.60B's, and one that only 4.14A's has on 4.14A's.</summary>
     // The operands an op needs besides the one a case sets, where a global's 0 would stop it first: op 0x2b's begin
     // refuses a tile or a step of 0 before it reads its surface.
     private static readonly Dictionary<int, long[]> OtherOperands = new() { [0x2b] = [0, 8, 16, 16, 4] };
@@ -269,8 +273,9 @@ public sealed class IndexBoundsTests
         bool himegari = Himegari.Value.Argc(op) >= 0;
         bool kamidori = !himegari && Kamidori.Value.Argc(op) >= 0;
         bool arterial = !himegari && !kamidori && Arterial.Value.Argc(op) >= 0;
+        bool amayui = !himegari && !kamidori && !arterial && Amayui.Value.Argc(op) >= 0;
         OpcodeTable table = himegari ? Himegari.Value : kamidori ? Kamidori.Value : arterial ? Arterial.Value
-                                                                                             : Amayui.Value;
+                            : amayui ? Amayui.Value : Soukai.Value;
         int argc = table.Argc(op);
         Assert.InRange(argument, 1, argc);
         long[]? other = OtherOperands.GetValueOrDefault(op);
@@ -290,7 +295,7 @@ public sealed class IndexBoundsTests
             ? new VirtualMachine(script, table, host)
             : new VirtualMachine(script, table, host,
                                  build: kamidori ? EngineBuilds.Age433G : arterial ? EngineBuilds.Age438D
-                                                                                   : EngineBuilds.Age460B);
+                                        : amayui ? EngineBuilds.Age460B : EngineBuilds.Age414A);
         vm.Run();
         return (vm, host);
     }

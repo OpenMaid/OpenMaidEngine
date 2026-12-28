@@ -102,6 +102,8 @@ public class NaturalBootIntegrationTests
         private int _gameStartPollSleeps;
         /// <summary>Stop the run at the next sleep of a frame or less, as TITLE's menu loop polls.</summary>
         public bool StopAtNextPollSleep;
+        /// <summary>The longest sleep that is a menu loop's poll, in ms: 3 for 蒼海の皇女たち's TITLE (0xda).</summary>
+        public long PollSleep { get; init; } = 1;
         public override long InputClockMilliseconds => _now;
 
         private readonly (int X, int Y)[] _gameStartPointers;
@@ -161,7 +163,7 @@ public class NaturalBootIntegrationTests
             if (StopAtNextPollSleep && duration <= 1) throw new ReachedTitleWaitException();
             base.Sleep(duration);
             _now += Math.Max(1, duration);
-            if (duration > 1) return;
+            if (duration > PollSleep) return;
 
             // TITLE's first menu entry is Game Start. Hold the pointer over its native 800x600
             // rectangle, then provide one complete primary-button edge to its raw input callback.
@@ -372,6 +374,24 @@ public class NaturalBootIntegrationTests
         Assert.Contains("BUNKI.BIN", entered);
         Assert.Equal("SC0000.BIN", reachedAdv.ScriptName);
         Assert.EndsWith("「よし、これでこっちの動きは封じた！」", reachedAdv.Text);
+        Assert.True(reachedAdv.VisibleObjectCount > 0);
+    }
+
+    /// <summary>蒼海の皇女たち's P2 gate (docs/adding-a-game.md, step 6): its own boot goes through the logo movie and the
+    /// title to SC0100's first page, with no opcode skipped (tools/drive/scenarios/soukai-opening.steps).</summary>
+    [Fact]
+    [Trait("Profile", "soukai")]
+    public void SoukaiSystem4Root_NewGameSelectionNaturallyReachesTheFirstAdvPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("soukai");
+        // The title's GameStart entry (tools/drive/soukai.toml, title.start).
+        var (reachedAdv, entered) = RunNewGameToFirstAdvPage("soukai", gameRoot, [gameRoot], 410, 314,
+                                                          firstScene: "SC0100.BIN", movePointerOnto: true,
+                                                          pollSleep: 3);
+        Assert.Contains("TITLE.BIN", entered);
+        Assert.Contains("GAMESTART.BIN", entered);
+        Assert.Equal("SC0100.BIN", reachedAdv.ScriptName);
+        Assert.EndsWith("「艦長に、注目！」", reachedAdv.Text);
         Assert.True(reachedAdv.VisibleObjectCount > 0);
     }
 
@@ -1068,7 +1088,8 @@ public class NaturalBootIntegrationTests
     private static (ReachedKamidoriAdvPageException Reached, List<string> Entered) RunNewGameToFirstAdvPage(
         string profileId, string gameRoot, string[] looseRoots, int titlePointerX, int titlePointerY,
         (int X, int Y)? gameStartPointer = null, long maxSteps = 5_000_000, string firstScene = "SC0000.BIN",
-        int firstSceneEntry = 1, bool movePointerOnto = false, (int X, int Y)[]? gameStartPointers = null)
+        int firstSceneEntry = 1, bool movePointerOnto = false, (int X, int Y)[]? gameStartPointers = null,
+        long pollSleep = 1)
     {
         string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
         Assert.True(File.Exists(sys4Ini), $"{profileId} install not found at {gameRoot}");
@@ -1082,7 +1103,7 @@ public class NaturalBootIntegrationTests
         var rig = new AudioRig(rules: build.Rules.Audio);
         var host = new NewGameInputHost(titlePointerX, titlePointerY, gameStartPointer, movePointerOnto, gameStartPointers)
         {
-            AudioDevice = rig.Device, Clock = rig.Clock,
+            AudioDevice = rig.Device, Clock = rig.Clock, PollSleep = pollSleep,
         };
         var sink = new KamidoriNaturalBootSink();
         var vm = new VirtualMachine(

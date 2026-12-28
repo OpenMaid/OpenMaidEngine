@@ -843,7 +843,11 @@ correct physical header and pixel offset. Compatibility writers reproduce this h
 AGE 4.82J (天冥のコンキスタ) writes its thumbnails, and its screenshots, from a Direct3D 11 staging texture at 32 bits a
 pixel (`gfx_texture_write_bmp_by_format@0x4c2a00`), with the same `bfSize`: a 320x180 thumbnail is 230,454 bytes with
 `bfSize=230,440`, and its alpha bytes are 255. The port's `NumberedThumbnailCodec` reads either depth and writes the
-build's (`SaveRules.ThumbnailBitsPerPixel`; `engine-re.md`, "封緘のグラセスタ against 天冥のコンキスタ, triaged", step 7).
+build's (`SaveRules.BmpFormat`; `engine-re.md`, "封緘のグラセスタ against 天冥のコンキスタ, triaged", step 7).
+
+AGE 4.14A (蒼海の皇女たち) saves both through `D3DXSaveSurfaceToFileA`, also at 32 bits: the resolution fields are 0x0b12
+(2,834 pixels a metre), two zero bytes follow the pixels, and `bfSize` is the whole file. A 112x84 thumbnail is 37,688
+bytes. The alpha bytes are 255 in a thumbnail and 0 in a screenshot (native files of 2026-12-28).
 
 Copy, move, and delete operations treat `.DAT` and `.STH` as a pair, but neither file contains the other.
 

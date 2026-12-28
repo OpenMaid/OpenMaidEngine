@@ -1,0 +1,24 @@
+# 蒼海の皇女たち's 設定, 戦女神ZERO's but for the start-up page (docs/engine-re.md, "戦女神ZERO against 蒼海の皇女たち,
+# triaged"): on SC0100's first page `options` lists the options, and three `option` steps set a control on the
+# ﾒｯｾｰｼﾞ page, one on its Auto group and one on the ｻｳﾝﾄﾞ page. Natively AGERC's dialog, on the port the options panel.
+#
+# Compare SYS4REG.INI after `stop`: on a fresh sandbox the two targets write the same file byte for byte (2026-12-28),
+# with MessageSpeed=30, AutoMessageTime0=900 and SE=0, and neither TextureBit nor PixelShader:
+#   py -3.11 -X utf8 tools/drive.py --game soukai native|port start
+#   py -3.11 -X utf8 tools/drive.py --game soukai native|port run tools/drive/scenarios/soukai-options.steps
+#   py -3.11 -X utf8 tools/drive.py --game soukai native|port stop
+
+rand-seed 13
+wait-state script=TITLE timeout=40
+settle timeout=10
+click title.start
+wait-state top=SC0100@0xde4 timeout=30   # page 1
+settle timeout=10
+
+options                                  # the sandbox's values
+option message-speed 30
+option auto-wait-voice 900
+option se off
+wait 1
+options                                  # the values set above
+expect top=SC0100@0xde4

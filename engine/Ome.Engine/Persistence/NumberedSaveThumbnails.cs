@@ -21,7 +21,7 @@ public static class NumberedSaveThumbnails
             var image = graphics?.CaptureSurfacePixels(surface);
             if (image == null) return 2;
             store.SaveNumberedThumbnail(slot,
-                                        NumberedThumbnailCodec.Encode(image, store.Identity.ThumbnailBitsPerPixel));
+                                        NumberedThumbnailCodec.Encode(image, store.Identity.BmpFormat));
             return 0;
         }
         catch (Exception error) when (ResultOf(error) is int result) { return result; }

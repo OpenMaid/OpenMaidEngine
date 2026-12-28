@@ -930,7 +930,12 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     (`EngineBuilds.Age414A`, 4.15D with its own names) are in, and its archives are extracted (`../extracted-soukai/`).
   - **Every opcode its scripts use has a handler** since 2026-12-28: `0x237`, `0x1c5`, `0x245` and `0x2c2` were the four
     without (`engine-re.md`, 蒼海の皇女たち). `feature/sys3` has a handler for `0x1c5` too, so the two meet at its merge.
-  - **Next: step 4**, the triage of the 41 rows that differ from 4.15D (`build/revision-diff/bg0-soukai.md`).
+  - **Steps 4 to 7 are done, and it stands at P3 (2026-12-28).** The triage and what was compared are in `engine-re.md`,
+    "戦女神ZERO against 蒼海の皇女たち, triaged"; the scenarios are `soukai-opening`, `soukai-save-load` and
+    `soukai-options`.
+  - **Next: steps 9 and 10**, the data tables (M2), the script toolchain (M1) and the base mod (M3).
+  - **Open: P4**, the play to the endings on both targets. Compared so far: some fifty pages of `SC0100`, its screens
+    and a save. Not yet: a battle (`BTL`), the map (`MAP`), `PATROL`, the opening movie, op `0x245`'s seek on native.
 
   Done when it stands at P3 and M3, as the other games do.
 - **Onboard 天結いラビリンスマイスター (labyrinth, AGE 4.85Q, catalog `S4IC485`, scripts `SYS4485`).** The user, 2026-12-01:

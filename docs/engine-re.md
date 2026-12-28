@@ -190,7 +190,7 @@ revision changes; a sweep then checks the rows that matter. Fifteen builds have 
 | `arterial` | 創刻のアテリアル (EU13) | 4.38D | `0x414e10` | `ctx+0xa4b9c` | 473 | `0x583dd8` |
 | `verita` | 戦女神VERITA, being added | 4.24N | `0x414180` | `ctx+0x9b2b8` | 420 | `0x550cce` |
 | `bg0` | 戦女神ZERO, being added | 4.15D | `0x412070` | `ctx+0x99758` | 402 | `0x52b0ee` |
-| `soukai` | 蒼海の皇女たち, being added | 4.14A | `0x4121b0` | `ctx+0xa7214` | 399 | `0x5471be` |
+| `soukai` | 蒼海の皇女たち | 4.14A | `0x4121b0` | `ctx+0xa7214` | 399 | `0x5471be` |
 | `koukaku` | 魔導巧殻 | 4.43B | `0x414f70` | `ctx+0xa4bd4` | 501 | `0x5f2338` |
 | `ladea` | 天秤のLa DEA。, being added | 4.45D | `0x415320` | `ctx+0xa4f1c` | 510 | `0x5f3058` |
 | `rhapsody` | 神のラプソディ, being added | 4.46E | `0x414b60` | `ctx+0xa4f24` | 512 | `0x5f2d18` |
@@ -1118,6 +1118,47 @@ does not bind has no effect, whatever the file holds (`SettingsRules.Binds`):
 `bg0-options.steps` lists the options and sets three on both targets. The lists agree, with no wheel-advance, and the
 `SYS4REG.INI` each target wrote at its exit is the same file byte for byte (2026-11-25). The bar and the in-game 設定
 are 4.24J's less the one check, so the build needs no `ShellRules` entry.
+
+### 戦女神ZERO against 蒼海の皇女たち, triaged (2026-12-28)
+
+Every one of the report's 41 differing opcodes and 10 differing helpers (`build/revision-diff/bg0-soukai.md`) has a
+disposition (`adding-a-game.md`, step 4), and so has every function named in both images: the 761 pairs were decompiled
+from `/bg0/4.15D` and `/soukai/4.14A` and compared. Addresses are 4.15D's first, then 4.14A's. Where a row's worker is
+not named here, its names are in the 4.14A image, with plates.
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| The decimal glyphs, op `0x23b` (130 sites) | `op_0x23b` (`0x422460`=`0x4225d0`): 4.15D erases the objects of the whole capacity before it draws, 4.14A erases nothing, so a number with fewer digits leaves the last ones of the number before it | **real**: `GfxRules.DecimalGlyphsEraseCapacity`, false in `Age414A` |
+| Two settings keys | `engine_settings_register_defaults` (4.14A `0x45c4f0`): 4.14A registers no `display:TextureBit` and no `display:PixelShader`, and neither name is in the image | **real**: `Age414A`'s `SettingsRules`. A native exit's `SYS4REG.INI` has the port's keys in the port's order |
+| The BMPs of a thumbnail and a screenshot | op `0x1ae` (18 sites) and F1: 4.14A calls `D3DXSaveSurfaceToFileA` (`0x467790`, `0x477a2a`), 4.15D has its own writer | **real**: `SaveBmpFormat.D3dx32` (`sys4-format-notes.md`, "Numbered thumbnails"). A screenshot's fourth byte is 0, since the back buffer has no alpha |
+| The width of a History record | op `0x1d1` through `text_history_render_records` (`0x447420`=`0x445220`): 4.15D measures the record with `GetTextExtentPoint32A`; 4.14A takes `tmMaxCharWidth * bytes / 2` | left different on purpose, below |
+| A surface slot | ops `0x1f8`, `0x1f9`, `0x1fa`, `0x207`, `0x20c`, `0x222`, `0x223`, `0x25` and the create, release, copy, scale, blit and fill workers under them: a texture and a `0x20`-byte descriptor in 4.14A, an object with its own methods in 4.15D | the same in practice: the same pixels for the same operands |
+| Finishing the animations | op `0x243` (one site, `CALLBACK_LOAD@0xcc`) and the click that ends them: 4.14A only asks for the forced completion (`ctx+0x5ed70`), and the service clock (`ctx+0x5ed78`, `+0x5ed7c`) is cleared by the next object drawn, at the end of `gfx_object_apply_transform_channels@0x462fe0` | the same in practice: the two are at most one render apart |
+| Presenting | `d3d_end_scene_nested@0x461360`: 4.14A presents in the outermost `EndScene`, whatever the render target, and resets a lost device up to ten times; 4.15D presents apart from it, only for the back buffer | not modelled: the port's renderer replaces it |
+| The crossfade's composite | op `0x25`: a D3DX effect or two blits | the same in practice: the opening's fades end in the same frames |
+| Picture decoding and the text blit | `0x468b60`=`0x467bf0`; the text blit has only the 32-bit branch in 4.14A, and the cached raster makes its second mask only for effect 2 | the same in practice: the surfaces are 32-bit, and the pages compared have the same text to the pixel |
+| A movie's surface | ops `0x20f`, `0x236`, `0x241`: the rectangle and the texture are passed in place of the surface object, and an empty slot raises nothing | the same in practice |
+| The save reader and writer | ops `0x1a1`, `0x1af`, `0x19e` | the same code. A native save reads and re-encodes byte for byte, below |
+| Ops no script of 蒼海の皇女たち uses | `0x206`, `0x221`, `0x190`, `0x19f`, `0xab`, `0x207`, `0x240`, `0x32`, `0x7d`, `0x209`, `0x211`, `0xaa`, `0x1c0`, `0x1c6`, `0x13b`, `0x23d`, `0x82` | not modelled for 4.14A: the port's handlers are 4.15D's |
+| The same code, or moved fields | the other rows | noise |
+
+**`AGERC.DLL`** is not packed. Against 戦女神ZERO's, 22 of its 25 resources have the same bytes, both menus among them.
+The start-up page (dialog 103) has no テクスチャ combo (`0x422`), as the build has no `TextureBit`; an icon and the
+version resource differ too. So the menu bar and the in-game 設定 are 戦女神ZERO's, and the build needs no
+`ShellRules` entry. `soukai-options.steps` lists the options and sets three on both targets: the lists agree, and each
+target writes the same `SYS4REG.INI` byte for byte.
+
+**Checked against native AGE (2026-12-28).** `soukai-opening.steps` and some fifty pages of `SC0100` after it stop at
+the same positions with the same pictures, but for the turning wait icon. History (but for the row above), Config, and
+the save and load pages are the same picture. In `soukai-save-load.steps` each target's save of `SC0100`'s second page
+differs from the other's in the time and in `+0x21c` of three looping animations, a start on each target's own clock.
+Each target loads the other's save onto the same page, and the saves made there agree the same way.
+
+#### Where the port differs from 4.14A on purpose
+
+| What | 4.14A | The port | Why |
+|---|---|---|---|
+| The width of a record in 履歴 | Text after a ruby word, and the ruby itself, start where the record before ends, and that end is `tmMaxCharWidth * bytes / 2`. With the ＭＳ 明朝 of the Windows 10 it was read on, `tmMaxCharWidth` is twice the font's size (39 at 20 pixels), so a line with ruby has gaps of a record's own width before and after the word (`HISTORY`, the line of `SC0100@0x4394`) | Each record ends where its text ends, as in 4.15D | The gap is no property of the game: it is the widest glyph of the font file that Windows has. A font whose widest character is as wide as its size gives native the port's even line |
 
 ### Arterial against 魔導巧殻, triaged (2026-11-26)
 
@@ -2855,7 +2896,7 @@ material's texture name alone, upper-cased, against the catalog's names without 
   (B8G8R8X8) as 24; the header keeps the older writer's `bfSize` (`sys4-format-notes.md`). F1's screenshot
   (`engine_save_screenshot_bmp@0x42c670`, through `gfx_backbuffer_write_bmp_to_path@0x4c2680`) uses the same writer: a
   native run wrote a 1600x900 32-bit `CG000000.BMP`. Op `0x1af` (`0x44c490`) decodes the file with the picture
-  decoder. The port (built 2026-11-30): `SaveRules.ThumbnailBitsPerPixel`, 32 in `Age482J`, which op `0x1ae` and the
+  decoder. The port (built 2026-11-30): `SaveRules.BmpFormat`, `Bgra32` in `Age482J`, which op `0x1ae` and the
   screenshot write; `NumberedThumbnailCodec` reads 24 and 32 bits. Before, the port wrote 24 bits and refused a
   native thumbnail (op `0x1af` gave 2). Test: `Age482JSavesInputAndAudioTests`, both depths' bytes and a round trip.
 - **The saves.** Native's numbered save carries the stamp `482J` (save version 3.30, graphics record `0x300`, 62

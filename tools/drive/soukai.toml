@@ -1,0 +1,94 @@
+# Driving facts for 蒼海の皇女たち, read by tools/drive.py for both targets (native AGE and the port).
+# Points are native client pixels of the 800x600 canvas (SYS4INI SCREENX, SCREENY). Its engine is AGE 4.14A (SYS4413).
+# Evidence: docs/engine-re.md, "Driving native AGE" and "戦女神ZERO against 蒼海の皇女たち, triaged".
+
+[advance]
+point = "adv.next"        # where `advance` clicks: the middle of the canvas
+
+[points]
+"adv.next" = [400, 300]
+# The title's entries, read from native on 2026-12-28. The middle of the canvas is on Game Start's row, so a stray
+# `advance` on the title starts a game.
+"title.start" = [410, 314]       # GameStart (-> SC0100)
+"title.load" = [400, 359]        # Load
+"title.option" = [400, 404]      # Option
+"title.room" = [400, 449]        # Extra (ROOM.BIN)
+"title.quit" = [400, 494]        # Quit
+# The strip of buttons under the message window, read from native on 2026-12-28: it slides in when the pointer comes to
+# the canvas's bottom 30 rows, so move there and wait a moment before the click. A right click on a page hides the
+# window, and the next click shows it again; in a screen a button opened, a right click goes back to the page.
+"strip.save" = [35, 585]         # Save (SAVE.BIN)
+"strip.load" = [115, 585]        # Load (SAVE.BIN too)
+"strip.skip" = [215, 585]
+"strip.auto" = [295, 585]
+"strip.history" = [400, 585]     # 履歴 (HISTORY.BIN)
+"strip.config" = [520, 585]      # 環境設定 (CONFIG.BIN)
+"strip.hide" = [640, 585]        # 消去
+"strip.pin" = [758, 585]         # 固定
+# The slot page: ten slots a page, two columns of five; a slot asks セーブしますか？ or ロードしますか？ in SBUNKI.
+"slot.1" = [270, 90]             # No.01 (SAVE01.DAT)
+"slot.2" = [270, 185]            # No.02
+"confirm.yes" = [380, 299]       # はい
+
+# Settings written into a sandbox profile's SYS4REG.INI before every sandboxed launch (as for the other games).
+[sandbox]
+settings_file = "SYS4REG.INI"
+
+[sandbox.settings]
+"display.ScreenMode" = 1
+
+[sandbox.quiet]
+"sound.Volume0" = 0
+
+# Native AGE only. The [native.*] tables are for the install's AGE.EXE, AGE 4.14A; its unpacked image is
+# build/games/soukai/engine-dump (Ghidra /soukai/4.14A). Each value was found on 2026-12-28 from 4.15D's by its code:
+# - g_pEngineCtx is 0x5be0a8: the one call of engine_ctx_construct@0x4121b0 stores its result there at 0x47162d.
+# - The frame record is 4.15D's 0x70 bytes, its fields at the same places from cur_ctx_index:
+#   current_script_source_line@0x408970 subtracts ctx+0x5fe40 (the codebase) from ctx+0x5fe44 (the pc), and
+#   hotspot_check_owner_script@0x406f40 compares ctx+0x5fe7c (the resource id).
+[native.engine]
+ctx_global = 0x5be0a8
+frame_stride = 0x70
+frame_count = 20
+cur_ctx_index = 0x5fe2c
+frame_codebase = 0x5fe40
+frame_pc = 0x5fe44
+frame_script_resource_id = 0x5fe7c
+
+# input_set_polling_enabled is 0x452a30. Of its five calls the one before 0x470a38 has the code of 4.15D's WM_ACTIVATE
+# case in age_main_window_proc: (windowed && wParam == WA_INACTIVE), windowed being ctx+0xa6260.
+[native.keep_polling]
+setter = 0x452a30
+activate_return = 0x470a38
+gate = 0x1c28
+
+# The drive step rand-seed replaces op 0x60's rand() draw at the instruction its call returns to (op_0x60_handler at
+# 0x41a280, before it fetches an operand).
+[native.rand]
+op60_rand_return = 0x41a2bb
+
+[native.build."4.14A"]
+sha256 = "5c83a93529c65b9ab7aa79c36bc1ea4dbfd9ae6f88675c9cc146aea6fb5236f1"   # packed, as installed
+
+# LAV Filters, a codec pack, stalls 4.15D's MPEG-1 movies where it is installed (tools/drive/bg0.toml, which has the
+# evidence). 4.14A opens a movie through the same graph (movie_to_texture_open_asset_graph@0x456040), and
+# its two movies are MPEG-1 program streams under the names NAS01.AGF (the logo) and MVOP.AGF (the opening), so the same filters are refused inside AGE only.
+[[native.refuse_class]]
+clsid = "171252A0-8820-4AFE-9DF8-5C92B2D66B04"
+name = "LAV Splitter"
+reason = "takes 4.14A's MPEG-1 movies and never delivers a frame"
+
+[[native.refuse_class]]
+clsid = "B98D13E7-55DB-4385-A33D-09FD1BA26338"
+name = "LAV Splitter Source"
+reason = "the source form of LAV Splitter"
+
+[[native.refuse_class]]
+clsid = "EE30215D-164F-4A92-A4EB-9D4C13390F9F"
+name = "LAV Video Decoder"
+reason = "keeps the decoders Windows' own, as the splitter is"
+
+[[native.refuse_class]]
+clsid = "E8E73B6B-4CB3-44A4-BE99-4F7BCB96E491"
+name = "LAV Audio Decoder"
+reason = "keeps the decoders Windows' own, as the splitter is"

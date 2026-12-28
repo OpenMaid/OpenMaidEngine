@@ -161,8 +161,9 @@ public sealed class GameProfileSelectionTests
         Assert.Equal(Ome.Engine.Vm.EngineBuilds.Age424J.Rules.Text, build.Rules.Text);
     }
 
-    /// <summary>蒼海の皇女たち is at P1 (docs/adding-a-game.md): the engine names its install and reads all of it, and
-    /// nothing of it runs or saves. Its build is declared from 4.15D. One of its scripts carries the next revision.</summary>
+    /// <summary>蒼海の皇女たち is at P3 (docs/adding-a-game.md): the engine names its install, reads all of it, has a
+    /// handler for every opcode its scripts use, boots it by its own route to SC0100's first page, and saves as native
+    /// does. Its build is declared from 4.15D. One of its scripts carries the next revision.</summary>
     [Fact]
     public void SoukaiIsBeingAddedFromZerosBuild()
     {
@@ -172,11 +173,11 @@ public sealed class GameProfileSelectionTests
                      (soukai.SysFrontendId, soukai.EngineBuildId, soukai.EngineAbiId, soukai.NaturalBootScript));
         Assert.Equal(["SYS4413", "SYS4414"], soukai.ScriptRevisions);
         Assert.True(soukai.Matches(new GameCatalogIdentity("S4IC413", "蒼海の皇女たち")));
-        Assert.Equal(("P1", "none"), (soukai.Support.PlayId, soukai.Support.ModdingId));
-        Assert.False(soukai.Support.IsPlayable);
-        // No native save of 4.14A has been read: its saves stay off.
-        Assert.False(soukai.PersistenceWritesEnabled);
-        Assert.NotNull(soukai.Persistence.ReadOnlyReason);
+        Assert.Equal(("P3", "none"), (soukai.Support.PlayId, soukai.Support.ModdingId));
+        Assert.True(soukai.Support.IsPlayable);
+        // Each target loads the other's saves (tools/drive/scenarios/soukai-save-load.steps).
+        Assert.True(soukai.PersistenceWritesEnabled);
+        Assert.Null(soukai.Persistence.ReadOnlyReason);
         Assert.Equal(300, soukai.Persistence.ExpectedPackedSaveVersion);
         Assert.Equal([6316, 1, 211, 1, 1, 1], soukai.Persistence.BankDimensions.ToArray());
         Assert.Null(soukai.DirectSceneDiagnostics);

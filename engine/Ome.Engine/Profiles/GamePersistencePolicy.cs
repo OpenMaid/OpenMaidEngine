@@ -86,7 +86,7 @@ public sealed record GamePersistencePolicy
             LegacyGameIds: LegacyGameIds,
             NumberedSaveKeepsFloats: engineSaves.KeepsFloatSections(packed % 100),
             NumberedSoundEffects: engineSaves.NumberedSoundEffects,
-            ThumbnailBitsPerPixel: engineSaves.ThumbnailBitsPerPixel);
+            BmpFormat: engineSaves.BmpFormat);
 }
 
 /// <summary>All Godot-owned writable locations and native persistence policy for one selection.</summary>
