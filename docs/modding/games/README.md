@@ -368,9 +368,9 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Boot script | `SYSTEM3.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/tayuuta/` beside the repository by default |
 | Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/tayuuta/` of the engine's data folder) |
-| OMS modules | `tayuuta.scripts` (generated; no `tayuuta.globals`, the game has no registry yet) |
+| OMS modules | `tayuuta.globals`, `tayuuta.scripts` (generated) |
 | Speakers | no dialogue prelude yet |
-| Tables | none yet |
+| Tables | `item[1000]` (40 fields), `skill[100]` (8 fields), `ailment[30]` (9 fields), `unit[1000]` (38 fields), `routine[1000]` (7 fields), `floor[500]` (24 fields), `terrain_type[200]` (7 fields), `object_type[200]` (13 fields), `animation[1000]` (4 fields), `treasure[50]` (2 fields), `term[100]` (2 fields), `character_book[50]` (4 fields), `option[100]` (1 fields), `gallery[1000]` (4 fields), `member[6]` (27 fields), `combatant[500]` (32 fields), `encounter_group[12]` (4 fields), `loot[12]` (3 fields), `clip[5]` (13 fields) ([reference](../../global-reference-tayuuta.md)) |
 | Named patch points | none yet (fragments use offsets) |
 | Publisher's page | none |
 | Guide | [Minefukaki Se ni Tayutau Uta's guide](tayuuta.md) |

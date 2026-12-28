@@ -98,6 +98,9 @@ def test_scopes_lint():
         "globals-maidinbunny.toml": [],
         # Its one map and its legions are there from the start.
         "globals-reiki.toml": [],
+        "globals-tayuuta.toml": [("encounter_table", 1, 60, {"group": "encounter_group"}),
+                                 ("loot_list", 1, 67, {"entry": "loot"}),
+                                 ("animation_shown", 1, 5999, {"clip": "clip"})],
         "globals-bg2.toml": [("field", 0, 199, {"chip": "chip", "object": "map_object"}),
                              ("shop", 1, 239, {"page": "shop_page", "row": "shop_row"}),
                              ("crystal", 210, 239, {"fusion": "fusion"})],

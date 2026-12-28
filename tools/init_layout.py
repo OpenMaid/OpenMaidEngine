@@ -823,11 +823,29 @@ REIKI: dict[str, Leader] = {
     "IFINIT": Leader("GS", 0x29b8, 100),   # characters of the dictionary; the terms' ids are their own
 }
 
+TAYUUTA: dict[str, Leader] = {
+    "MPINIT": Leader("G", 0x7b6da, 500),   # floors: map script, kind, stairs; the floors' names are MPINIT2's
+    "MPINIT2": Leader("GS", 0x7dd, 500),   # the same floors
+    "LAINIT": Leader("GS", 0x1075, 200),   # terrain types, from 0
+    "OBINIT": Leader("GS", 0x1205, 200),   # object types, from 0
+    "ITINIT": Leader("GS", 0x12dc, 6000, group=6),   # items, the ranks 0 to 5 of each
+    "SPINIT": Leader("GS", 0x7429, 600, group=6),   # skills, the ranks 0 to 5 of each; the ailments come before them
+    "EBINIT": Leader("GS", 0x78d9, 1000),   # units
+    "RTINIT": Leader("G", 0x14c328, 20000, group=20),   # routines, twenty steps each; no strings
+    "CHINIT2": Leader("G", 0x1942a7, 50),   # the book of characters
+    "CHINIT": Leader("G", 0x5f4d3, 6),   # the members, from 1
+    "IMINIT": Leader("GS", 0x8d98, 50),   # important things, from 1
+    "TMINIT": Leader("GS", 0x8e60, 100),   # terms, from 1
+    "OPINIT": Leader("GS", 0x8ff0, 400, group=4),   # the help of the options, four lines each
+    "CGINIT": Leader("G", 0x192ea8, 1000, stride=2),   # pictures of the gallery
+    "BTANINIT2": Leader("G", 0x17e5ed, 6000, stride=5),   # battle animations, five layers each; no strings
+}
+
 LEADERS: dict[str, Leader] = {"arterial": ARTERIAL, "verita": VERITA, "bg0": BG0, "koukaku": KOUKAKU,
                                "ladea": LADEA, "rhapsody": RHAPSODY, "sankai": SANKAI,
                                "amayui": AMAYUI, "fuukan": FUUKAN, "tenmei": TENMEI,
                                "labyrinth": LABYRINTH, "bg2": BG2, "pg2": PG2, "kuutei": KUUTEI,
-                               "reiki": REIKI}.get(paths.CONTEXT.profile_id, {})
+                               "reiki": REIKI, "tayuuta": TAYUUTA}.get(paths.CONTEXT.profile_id, {})
 AREA: AreaRule | None = AREAS.get(paths.CONTEXT.profile_id)
 
 

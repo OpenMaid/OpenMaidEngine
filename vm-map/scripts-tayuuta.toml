@@ -1,0 +1,751 @@
+# What 峰深き瀬にたゆたう唄's scripts do, in words (game data export spec §8.2): hand-written notes that
+# tools/reference_bundle.py merges with the committed script index, docs/script-index-tayuuta.json, into the
+# reference bundle's games/tayuuta/scripts.json. The format is vm-map/scripts-kamidori.toml's. Every note here
+# comes from docs/tayuuta-data-tables.md. The scenes (SC…, SP…), the floors' map and event scripts (MP…, MPEV…) and the
+# steps of the routines (RTN_M…, RTN_B…) have none: that document says what each kind is.
+
+# ------------------------------------------------------------------------------------------------- the start
+
+[[script]]
+name = "SYSTEM3"
+summary = "The first script the engine runs. It sets up the text boxes, the options and the keys, runs INIT2 with the tables of the boot, shows LOGO and OP once, then INIT and TITLE. After that it runs what system_mode says: a scene, the town, a floor, its field or a battle."
+source = "docs/tayuuta-data-tables.md (The start)"
+
+[[script]]
+name = "INIT2"
+summary = "Runs the 16 table scripts of the boot, sets the names of the chapters, elements and kinds, and works out what each level takes."
+source = "docs/tayuuta-data-tables.md (The start)"
+
+[[script]]
+name = "INIT"
+summary = "The start of a new game before the title: the members (CHINIT) and the first day's time."
+source = "docs/tayuuta-data-tables.md (The start)"
+
+[[script]]
+name = "TITLE"
+summary = "The title page."
+source = "docs/tayuuta-data-tables.md (The start)"
+
+[[script]]
+name = "GAMESTART"
+summary = "The page of a new game: the difficulty, whether enemies are met, and what a cleared play hands on."
+source = "docs/tayuuta-data-tables.md (The start)"
+
+[[script]]
+name = "GAMECLEAR"
+summary = "Stores what a new play can take over from this one in the shared profile."
+source = "docs/tayuuta-data-tables.md (The start)"
+
+[[script]]
+name = "CONFIG"
+summary = "The page of the options."
+source = "docs/tayuuta-data-tables.md (The options)"
+
+# ------------------------------------------------------------------------------------------------ the tables
+
+[[script]]
+name = "AFFADINIT"
+summary = "Fills how the elements meet, the experience of ranks and levels, the music of battles and how figures are cut."
+source = "docs/tayuuta-data-tables.md (Where the data is)"
+
+[[script]]
+name = "EBINIT"
+summary = "Fills the units: the members and the enemies."
+source = "docs/tayuuta-data-tables.md (Where the data is)"
+
+[[script]]
+name = "ITINIT"
+summary = "Fills the items, those of skills and traps among them."
+source = "docs/tayuuta-data-tables.md (Items)"
+
+[[script]]
+name = "SPINIT"
+summary = "Fills the skills and the ailments."
+source = "docs/tayuuta-data-tables.md (The skills; The ailments)"
+
+[[script]]
+name = "MPINIT"
+summary = "Fills the floors' kind, map script, stairs and places in the menu."
+source = "docs/tayuuta-data-tables.md (The floors)"
+
+[[script]]
+name = "MPINIT2"
+summary = "Fills the floors' names, pictures, music, levels and what is on them."
+source = "docs/tayuuta-data-tables.md (The floors)"
+
+[[script]]
+name = "LAINIT"
+summary = "Fills the terrain types."
+source = "docs/tayuuta-data-tables.md (The floors)"
+
+[[script]]
+name = "OBINIT"
+summary = "Fills the object types."
+source = "docs/tayuuta-data-tables.md (The floors)"
+
+[[script]]
+name = "RTINIT"
+summary = "Fills the enemies' routines."
+source = "docs/tayuuta-data-tables.md (The routines)"
+
+[[script]]
+name = "BTANINIT2"
+summary = "Fills the battle animations: which clip each layer has and when it begins."
+source = "docs/tayuuta-data-tables.md (Battle animations)"
+
+[[script]]
+name = "BTANINIT"
+summary = "Fills the clips of the animation shown."
+source = "docs/tayuuta-data-tables.md (Battle animations)"
+
+[script.arguments]
+motion_animation = "The animation."
+
+[[script]]
+name = "CHINIT2"
+summary = "Fills the book of characters."
+source = "docs/tayuuta-data-tables.md (The books)"
+
+[[script]]
+name = "IMINIT"
+summary = "Fills the important things' names and lines."
+source = "docs/tayuuta-data-tables.md (The books)"
+
+[[script]]
+name = "TMINIT"
+summary = "Fills the terms' names and lines."
+source = "docs/tayuuta-data-tables.md (The books)"
+
+[[script]]
+name = "CGINIT"
+summary = "Fills the pictures of the gallery."
+source = "docs/tayuuta-data-tables.md (Where the data is)"
+
+[[script]]
+name = "OPINIT"
+summary = "Fills the help CONFIG and GAMESTART show for each line."
+source = "docs/tayuuta-data-tables.md (Where the data is)"
+
+[[script]]
+name = "CHINIT"
+summary = "Sets what the members begin a play with."
+source = "docs/tayuuta-data-tables.md (The members)"
+
+[[script]]
+name = "ENINIT"
+summary = "Fills the twelve groups of enemies of the floor."
+source = "docs/tayuuta-data-tables.md (Encounters and treasure)"
+
+[script.arguments]
+current_floor = "The floor, whose floor_encounter_tables picks the list."
+
+[[script]]
+name = "TRINIT"
+summary = "Fills the twelve lines of found things."
+source = "docs/tayuuta-data-tables.md (Encounters and treasure)"
+
+[script.arguments]
+loot_table = "The list."
+
+[[script]]
+name = "SHINIT"
+summary = "Fills the goods of a shop, as the story flags allow."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+[script.arguments]
+shop_entered = "The shop, 1 to 4."
+
+[[script]]
+name = "CIINIT1"
+summary = "Fills what 合成 makes when a third item goes in as well."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+[script.arguments]
+crafting_first_item = "What the first two items make."
+
+[[script]]
+name = "CIINIT2"
+summary = "Fills what 合成 makes of an item with each other item."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+[script.arguments]
+crafting_first_item = "The first item."
+
+[[script]]
+name = "CIINIT3"
+summary = "Fills what 調合 makes of an item with each other item."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+[script.arguments]
+crafting_first_item = "The first item."
+
+[[script]]
+name = "CCINIT"
+summary = "Fills what a class of a member brings."
+source = "docs/tayuuta-data-tables.md (The members)"
+
+[script.arguments]
+class_changing_member = "The member."
+class_changing_to = "The class."
+
+[[script]]
+name = "ORINIT"
+summary = "Picks the fortune teller's lines: the first hint whose flags are open."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+# ------------------------------------------------------------------------------------------------- the party
+
+[[script]]
+name = "SETCHP"
+summary = "Writes the active member into combatant 1, with the party's HP and what its weapon, armor and accessory add."
+source = "docs/tayuuta-data-tables.md (The members)"
+
+[[script]]
+name = "CALCPTPARA"
+summary = "Works out the most HP and the weight the party can carry, the sum of its members'."
+source = "docs/tayuuta-data-tables.md (The members)"
+
+[[script]]
+name = "ADDHP"
+summary = "Heals the whole party, as a night does."
+source = "docs/tayuuta-data-tables.md (The members)"
+
+[[script]]
+name = "RECOVER"
+summary = "Gives the party HP and a member MP and SP back, each in percent of the most there can be."
+source = "docs/tayuuta-data-tables.md (The members)"
+
+[script.arguments]
+argument_1 = "The member."
+argument_2 = "The percent of the party's HP."
+argument_3 = "The percent of the MP."
+argument_4 = "The percent of the SP."
+
+[[script]]
+name = "LVUP"
+summary = "Raises or lowers a member's level and adds its growths for each."
+source = "docs/tayuuta-data-tables.md (The members)"
+
+[script.arguments]
+argument_1 = "The member."
+argument_2 = "How many levels; below 0 takes them away."
+
+[[script]]
+name = "CLASSCHANGE"
+summary = "Gives a member the growths, animations and skills of its new class."
+source = "docs/tayuuta-data-tables.md (The members)"
+
+[script.arguments]
+class_changing_member = "The member."
+class_changing_to = "The class."
+
+[[script]]
+name = "UNITECH"
+summary = "A member joins the party, healed. The first time it is built up: its classes' skills, what the play took over, and its things."
+source = "docs/tayuuta-data-tables.md (The members)"
+
+[script.arguments]
+argument_1 = "The member."
+
+[[script]]
+name = "LEAVECH"
+summary = "A member leaves the party."
+source = "docs/tayuuta-data-tables.md (The members)"
+
+[script.arguments]
+argument_1 = "The member."
+
+[[script]]
+name = "OPENSKILL"
+summary = "A member learns a skill."
+source = "docs/tayuuta-data-tables.md (The skills)"
+
+[script.arguments]
+argument_1 = "The skill."
+
+[[script]]
+name = "ADDSKILLEXP"
+summary = "Gives a skill experience, and a higher rank when it has enough."
+source = "docs/tayuuta-data-tables.md (The skills)"
+
+[script.arguments]
+argument_1 = "The skill."
+argument_2 = "The experience."
+
+[[script]]
+name = "ADDITEXP"
+summary = "Gives a thing in the bag experience, and a higher rank when it has enough."
+source = "docs/tayuuta-data-tables.md (Items)"
+
+[script.arguments]
+argument_1 = "Its place in the bag."
+argument_2 = "The experience."
+
+[[script]]
+name = "ADDITEM"
+summary = "Puts items into the bag or takes them out. The result is their place, or 0."
+source = "docs/tayuuta-data-tables.md (Items)"
+
+[script.arguments]
+handled_item = "The item."
+handled_item_rank = "Its rank."
+handled_item_count = "How many; below 0 takes them away."
+handled_item_state = "What is left of its uses and its experience."
+
+[[script]]
+name = "ADDITEM2"
+summary = "The same for the store."
+source = "docs/tayuuta-data-tables.md (Items)"
+
+[script.arguments]
+handled_item = "The item."
+handled_item_rank = "Its rank."
+handled_item_count = "How many; below 0 takes them away."
+handled_item_state = "What is left of its uses and its experience."
+
+[[script]]
+name = "COUNTITEM"
+summary = "Counts every item into item_counts."
+source = "docs/tayuuta-data-tables.md (Items)"
+
+[script.arguments]
+argument_1 = "1 to count the bag."
+argument_2 = "1 to count the store."
+
+[[script]]
+name = "REPAIR"
+summary = "Repairs every thing in the bag."
+source = "docs/tayuuta-data-tables.md (Items)"
+
+[[script]]
+name = "REPAIRSUB"
+summary = "Repairs a thing in the bag."
+source = "docs/tayuuta-data-tables.md (Items)"
+
+[script.arguments]
+argument_1 = "Its place."
+
+[[script]]
+name = "REPAIRSUB2"
+summary = "Repairs a thing in the store."
+source = "docs/tayuuta-data-tables.md (Items)"
+
+[script.arguments]
+argument_1 = "Its place."
+
+[[script]]
+name = "FORWARDTIME"
+summary = "Lets the minutes of minutes_to_pass go by, or goes to minute_to_set: hunger, vigor, 毒 and the time of day."
+source = "docs/tayuuta-data-tables.md (Time)"
+
+[[script]]
+name = "FORWARDDAY"
+summary = "The change of the day: the party is healed and pays the rent."
+source = "docs/tayuuta-data-tables.md (Time)"
+
+[[script]]
+name = "SETADVFLAG"
+summary = "Sets the story flags that say what the members wear, how the bonds stand and that the money is gone."
+source = "docs/tayuuta-data-tables.md (The scenes)"
+
+[[script]]
+name = "STATUS"
+summary = "The page of a member."
+source = "docs/tayuuta-data-tables.md (The members)"
+
+[[script]]
+name = "ITEM"
+summary = "The bag: use, wear, drop."
+source = "docs/tayuuta-data-tables.md (Items)"
+
+# ---------------------------------------------------------------------------------------------------- floors
+
+[[script]]
+name = "DUNGEON"
+summary = "The list and the map of the floors, and the way into the dungeon."
+source = "docs/tayuuta-data-tables.md (The town)"
+
+[script.arguments]
+dungeon_mode = "0 to look, 1 to choose a floor, below 0 to show dungeon_marked_floor."
+
+[[script]]
+name = "FLOOR"
+summary = "Enters a floor: copies the terrain and object types, runs the map script or lays the floor out, and makes the list of found things."
+source = "docs/tayuuta-data-tables.md (The floors)"
+
+[script.arguments]
+current_floor = "The floor."
+
+[[script]]
+name = "SETFLOOR"
+summary = "Lays out a floor made at random."
+source = "docs/tayuuta-data-tables.md (The floors)"
+
+[[script]]
+name = "SETSTAIRWAY"
+summary = "Puts the stairs on a made floor."
+source = "docs/tayuuta-data-tables.md (The floors)"
+
+[[script]]
+name = "SETTREASURE"
+summary = "Draws one found thing from the floor's list, for a made floor or a chest without a thing of its own."
+source = "docs/tayuuta-data-tables.md (Encounters and treasure)"
+
+[[script]]
+name = "SETEXTRA"
+summary = "Puts the special scenes on a made floor."
+source = "docs/tayuuta-data-tables.md (The floors)"
+
+[[script]]
+name = "SELEXTRA"
+summary = "Picks a special scene for a screen of a made floor."
+source = "docs/tayuuta-data-tables.md (The floors)"
+
+[[script]]
+name = "FIELD"
+summary = "The field: the party walks over the floor."
+source = "docs/tayuuta-data-tables.md (The field)"
+
+[[script]]
+name = "APFIELD"
+summary = "Lays the screen out: what was taken, opened or moved."
+source = "docs/tayuuta-data-tables.md (The field)"
+
+[[script]]
+name = "CHANGEFLOOR"
+summary = "Asks, and goes to the next floor."
+source = "docs/tayuuta-data-tables.md (The field)"
+
+[script.arguments]
+argument_1 = "The floor."
+
+[[script]]
+name = "DRAWMAP"
+summary = "Draws the screen with everything on it."
+source = "docs/tayuuta-data-tables.md (The field)"
+
+[[script]]
+name = "MVSEEK"
+summary = "Marks the cells a combatant can walk to and those it can hit."
+source = "docs/tayuuta-data-tables.md (A battle)"
+
+[script.arguments]
+seek_x = "The column it stands on."
+seek_y = "The row it stands on."
+acting_combatant = "The combatant."
+used_skill_slot = "The place of the skill, or 0 for the weapon."
+
+[[script]]
+name = "CALCMVRANGE"
+summary = "Works out how near each cell is to one."
+source = "docs/tayuuta-data-tables.md (A battle)"
+
+[script.arguments]
+seek_x = "The column of that cell."
+seek_y = "Its row."
+acting_combatant = "Who would walk."
+
+[[script]]
+name = "GETTREASURE"
+summary = "Opens a chest and takes what is in it."
+source = "docs/tayuuta-data-tables.md (The field)"
+
+[script.arguments]
+handled_item = "The item; below 0 draws one."
+handled_item_rank = "Its rank."
+
+[[script]]
+name = "GETMONEY"
+summary = "Opens a chest with money."
+source = "docs/tayuuta-data-tables.md (The field)"
+
+[script.arguments]
+argument_1 = "The amount."
+
+[[script]]
+name = "GETITEM"
+summary = "Takes what lies on the party's cell."
+source = "docs/tayuuta-data-tables.md (The field)"
+
+[[script]]
+name = "DROPITEM"
+summary = "Lays an item or money on a cell."
+source = "docs/tayuuta-data-tables.md (The field)"
+
+[script.arguments]
+handled_item = "The item."
+handled_item_rank = "Its rank."
+drop_x = "The column."
+drop_y = "The row."
+
+[[script]]
+name = "OPENDOOR"
+summary = "Opens a door or a wall."
+source = "docs/tayuuta-data-tables.md (The field)"
+
+[script.arguments]
+argument_1 = "1 when the party has the key."
+
+[[script]]
+name = "ENCOUNT"
+summary = "Decides whether enemies are on the screen the party comes to, and makes them."
+source = "docs/tayuuta-data-tables.md (Encounters and treasure)"
+
+[[script]]
+name = "SETENP"
+summary = "Makes a combatant of a unit: its level, values, and what it carries."
+source = "docs/tayuuta-data-tables.md (Encounters and treasure)"
+
+[script.arguments]
+made_unit = "The unit."
+made_combatant = "The combatant."
+
+[[script]]
+name = "DELEN"
+summary = "Takes every enemy off the screen."
+source = "docs/tayuuta-data-tables.md (The combatants)"
+
+# --------------------------------------------------------------------------------------------------- battles
+
+[[script]]
+name = "BTL"
+summary = "A battle on the screen."
+source = "docs/tayuuta-data-tables.md (A battle)"
+
+[[script]]
+name = "CALCDMG"
+summary = "Works out what an attack does to one target."
+source = "docs/tayuuta-data-tables.md (A battle)"
+
+[script.arguments]
+acting_combatant = "Who attacks."
+target_combatant = "Who is attacked."
+used_skill_slot = "The place of the skill, or 0 for the weapon."
+
+[[script]]
+name = "CALCILL"
+summary = "Works out the ailments an attack brings."
+source = "docs/tayuuta-data-tables.md (A battle)"
+
+[script.arguments]
+acting_combatant = "Who attacks."
+target_combatant = "Who is attacked."
+used_skill_slot = "The place of the skill, or 0 for the weapon."
+
+[[script]]
+name = "BTANIME"
+summary = "Plays the animation of an attack."
+source = "docs/tayuuta-data-tables.md (Battle animations)"
+
+[[script]]
+name = "SETTLE"
+summary = "Ends a battle: adds the experience, or takes the party that fled to the next screen."
+source = "docs/tayuuta-data-tables.md (A battle)"
+
+[[script]]
+name = "MVRTN"
+summary = "Goes through the steps of an enemy's routine that move it, once it did not attack in its turn."
+source = "docs/tayuuta-data-tables.md (The routines)"
+
+[script.arguments]
+acting_combatant = "The enemy."
+
+[[script]]
+name = "BTRTN"
+summary = "Goes through the steps of an enemy's routine that attack or use a skill or an item."
+source = "docs/tayuuta-data-tables.md (The routines)"
+
+[script.arguments]
+acting_combatant = "The enemy."
+
+[[script]]
+name = "USEITEM"
+summary = "Uses an item."
+source = "docs/tayuuta-data-tables.md (Items)"
+
+[script.arguments]
+handled_item = "The item."
+handled_item_rank = "Its rank."
+acting_combatant = "Who uses it."
+
+[[script]]
+name = "GAMEOVER"
+summary = "The end of a lost play."
+source = "docs/tayuuta-data-tables.md (A battle)"
+
+# -------------------------------------------------------------------------------------------------- the town
+
+[[script]]
+name = "ALLMAP"
+summary = "The map of the town."
+source = "docs/tayuuta-data-tables.md (The town)"
+
+[[script]]
+name = "SHOPMAIN"
+summary = "The list of a shop's works."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+[script.arguments]
+shop_menu = "Which list."
+
+[[script]]
+name = "SHOP01"
+summary = "Buy."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+[[script]]
+name = "SHOP02"
+summary = "Sell from the bag."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+[[script]]
+name = "SHOP03"
+summary = "合成 with the things in the bag."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+[[script]]
+name = "SHOP04"
+summary = "Repair the things in the bag."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+[[script]]
+name = "SHOP05"
+summary = "調合 with the things in the bag."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+[[script]]
+name = "SHOP06"
+summary = "Sell from the store."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+[[script]]
+name = "SHOP07"
+summary = "合成 with the things in the store."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+[[script]]
+name = "SHOP08"
+summary = "Repair the things in the store."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+[[script]]
+name = "SHOP09"
+summary = "調合 with the things in the store."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+[[script]]
+name = "SHOP10"
+summary = "The fortune teller."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+[[script]]
+name = "SHOP11"
+summary = "Lifts a curse."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+[[script]]
+name = "SHOP12"
+summary = "Changes a member's class."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+[[script]]
+name = "SHOP13"
+summary = "The store."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+[[script]]
+name = "SHOP14"
+summary = "Draws the furniture that was bought into a room."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+[script.arguments]
+shop_entered = "2 for the one room, else the other."
+
+[[script]]
+name = "SHOP15"
+summary = "改造 of the things in the bag."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+[[script]]
+name = "SHOP16"
+summary = "改造 of the things in the store."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+[[script]]
+name = "SHOP17"
+summary = "The whole bag: what is worn, and the quick slots."
+source = "docs/tayuuta-data-tables.md (The shops)"
+
+# ------------------------------------------------------------------------------------------ scenes and pages
+
+[[script]]
+name = "SCJUMP"
+summary = "Decides which scene comes next, and which wait in the town."
+source = "docs/tayuuta-data-tables.md (The scenes)"
+
+[[script]]
+name = "SCSELECT"
+summary = "Turns a section of the story into the script that holds it."
+source = "docs/tayuuta-data-tables.md (The scenes)"
+
+[script.arguments]
+scene_section = "The section."
+
+[[script]]
+name = "HOSOKU"
+summary = "Small talks."
+source = "docs/tayuuta-data-tables.md (The scenes)"
+
+[[script]]
+name = "BUNKI"
+summary = "Asks for a choice. The answer is in choice."
+source = "docs/tayuuta-data-tables.md (The scenes)"
+
+[script.arguments]
+messages = "The lines."
+message_count = "How many."
+choice_flags = "How it behaves, as bits."
+
+[[script]]
+name = "MES"
+summary = "Shows a notice."
+source = "docs/tayuuta-data-tables.md (The scenes)"
+
+[script.arguments]
+messages = "The lines."
+message_count = "How many."
+
+[[script]]
+name = "INFO"
+summary = "The books."
+source = "docs/tayuuta-data-tables.md (The books)"
+
+[[script]]
+name = "INFOCH"
+summary = "The book of characters."
+source = "docs/tayuuta-data-tables.md (The books)"
+
+[[script]]
+name = "INFOEN"
+summary = "The book of enemies."
+source = "docs/tayuuta-data-tables.md (The books)"
+
+[[script]]
+name = "INFOIT"
+summary = "The book of items."
+source = "docs/tayuuta-data-tables.md (The books)"
+
+[[script]]
+name = "INFOIM"
+summary = "The book of important things."
+source = "docs/tayuuta-data-tables.md (The books)"
+
+[[script]]
+name = "INFOTM"
+summary = "The book of terms."
+source = "docs/tayuuta-data-tables.md (The books)"
+
+[[script]]
+name = "SAVE"
+summary = "The page to save and load on."
+source = "docs/tayuuta-data-tables.md (Where the data is)"
