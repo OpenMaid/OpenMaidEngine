@@ -5014,7 +5014,9 @@ window has two arrows that run op `0x84` with -1 and 1 (290 sites).
   once the voice channel is silent. The replay marks no voice for Auto. The port ignored the flag before 2026-12-26.
 - **The service** (`adv_text_view_service_tick@0x408a50`, run-state `0x100000`) takes over from the wait, whose indicator stands
   still. A click on a control runs its callback; any other goes to the newest message and ends the view. Actions 3 and 1 step.
-  The controls' hover callbacks run. Every other trigger is dropped, so the right button opens no menu there.
+  The controls' hover callbacks run. Every other trigger is dropped, so the right button opens no menu there. The indicator goes
+  off for a control's callback whatever the catalog's `CONTROLDISIBLECURSOR` says, and the run-state the callback returns to has it
+  on again. The port asked the catalog there too until 2026-12-27.
 - **The wheel does nothing in 3.37C.** Its window procedure has no case for `WM_MOUSEWHEEL`, and the image has none of the
   wheel's settings. The port takes no wheel for this build (`InputRules.ReadsWheel`).
 - **A joystick's directions** raise actions 0 to 3 once each time the stick goes that way (`input_poll_joystick_triggers@0x442fa0`,
@@ -5775,6 +5777,16 @@ the screen (`0x406680`) and the append catalogs (`0x436880`). The movies' second
 **Opcodes in use.** The scripts have op `0x1cf` 377 times, with 0 and 1: whether the music goes down under the next voice. No script
 of 峰深き瀬にたゆたう唄 has it, but the SYS4 games' do, and the handler does the same. There is no op `0x31`, `0x10f`, `0x143` or
 `0x144` in this game.
+
+### Text in 3.32A
+
+It is 3.32I's in every rule. The catalog says `ANTIFONTVERSION` 3 and `CONTROLDISIBLECURSOR` 1, as 峰深き瀬にたゆたう唄's does. The
+text window has six buttons on its upper edge: Skip, 既読 Skip, Auto, the two arrows of the text view (op `0x84`) and the one that
+hides the window.
+
+**Checked** on screen (2026-12-27). With `tools/drive/scenarios/mahosuku-opening.steps` and `mahosuku-text-view.steps` the pages of
+`SC000` and the screens of the text view are native's to the pixel in the port, but for the wait indicator, which turns by the
+clock.
 
 ### The menu bar and the dialogs of 3.32A
 

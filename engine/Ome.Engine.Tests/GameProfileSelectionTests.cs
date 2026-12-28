@@ -608,7 +608,7 @@ public sealed class GameProfileSelectionTests
     }
 
     /// <summary>魔法が世界を救います！, the seventh SYS3 game and the first of the Anastasia brand, is being added
-    /// (docs/adding-a-game.md): it is recognized (P1) and its saves are not written yet. Two games have its catalog's
+    /// (docs/adding-a-game.md): it plays to its first scene (P2) and its saves are not written yet. Two games have its catalog's
     /// revision, so the title tells the three apart.</summary>
     [Fact]
     public void MahouGaSekaiOSukuimasuIsAddedBesideTheGamesOfItsRevision()
@@ -621,7 +621,7 @@ public sealed class GameProfileSelectionTests
         var identity = new GameCatalogIdentity("S3IC324", "魔法が世界を救います！");
         Assert.Equal(["mahosuku"], GameProfileRegistry.BuiltIn.Profiles.Where(profile => profile.Matches(identity)).Select(profile => profile.Id));
         Assert.False(mahosuku.Matches(new GameCatalogIdentity("S3IC324", "峰深き瀬にたゆたう唄")));
-        Assert.Equal(("P1", "none"), (mahosuku.Support.PlayId, mahosuku.Support.ModdingId));
+        Assert.Equal(("P2", "none"), (mahosuku.Support.PlayId, mahosuku.Support.ModdingId));
         Assert.False(mahosuku.Support.IsPlayable);
         Assert.False(mahosuku.PersistenceWritesEnabled);
         Assert.True(mahosuku.Persistence.CatalogStatesSaveVersion);

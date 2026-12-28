@@ -1056,6 +1056,33 @@ public class NaturalBootIntegrationTests
                      rig.Device.Commands.Where(command => command.StartsWith("play 11 ", StringComparison.Ordinal)));
     }
 
+    /// <summary>Boots 魔法が世界を救います！, starts a new game and runs to that text wait (<see cref="RunSystem3NewGame"/>).
+    /// </summary>
+    private static (System3NewGame Player, Graphics Graphics, AudioRig Rig) RunMahouGaSekaiOSukuimasuNewGame(
+        int lastPage = 1, string? layer = null)
+        => RunSystem3NewGame("mahosuku", new System3NewGame(("TITLE.BIN", 430, 103)) { LastPage = lastPage }, layer);
+
+    /// <summary>魔法が世界を救います！'s own boot and new game, to the first page of its first chapter.</summary>
+    [Fact]
+    [Trait("Profile", "mahosuku")]
+    public void MahouGaSekaiOSukuimasuSystem3Root_NewGameSelectionNaturallyReachesTheFirstPage()
+    {
+        var (player, graphics, rig) = RunMahouGaSekaiOSukuimasuNewGame();
+        Assert.Equal(["SYSTEM3.BIN", "INIT2.BIN", "RTINIT.BIN", "ITINIT.BIN", "CGINIT.BIN", "EBINIT.BIN", "ROINIT.BIN",
+                      "BAINIT.BIN", "BTANINIT2.BIN", "LOGO.BIN", "OP.BIN", "INIT.BIN", "ADDITEM.BIN", "TITLE.BIN",
+                      "GAMESTART.BIN", "SCSELECT.BIN", "SC000.BIN"],
+                     player.Entered.Distinct());
+        Assert.Equal(["　昔々、あるところに悪い竜がいました。"], player.Lines.Select(line => line.Text));
+        // The window and its buttons over the dark screen, as native AGE has them there.
+        Assert.Equal((800, 600), (graphics.SurfacePixels(0)!.Width, graphics.SurfacePixels(0)!.Height));
+        Assert.Equal([0, 0, 0, 255], graphics.PixelAt(0, 400, 200));
+        Assert.Equal([112, 99, 92, 255], graphics.PixelAt(0, 170, 430));
+        Assert.Equal([125, 1, 226, 255], graphics.PixelAt(0, 641, 411));
+        Assert.Equal([71, 70, 68, 255], graphics.PixelAt(0, 185, 577));
+        Assert.Equal(["play 11 BGM021.OGG once 0.0dB"],
+                     rig.Device.Commands.Where(command => command.StartsWith("play 11 ", StringComparison.Ordinal)));
+    }
+
     /// <summary>M1's sample package for 峰深き瀬にたゆたう唄, as 戦女神2's.</summary>
     [Fact]
     [Trait("Profile", "tayuuta")]

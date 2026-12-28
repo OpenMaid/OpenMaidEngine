@@ -3,7 +3,8 @@
 魔法が世界を救います！-specific facts for the generic guides. The identity block (game id, engine ABI) is generated on
 [the games page](README.md#mahou-ga-sekai-o-sukuimasu).
 
-The engine recognizes the game and reads all its files. It does not run it yet, and nothing here can be modded.
+The engine runs the game from its logo through the title into the first chapter, but not yet all of it, and it does not save.
+Nothing here can be modded yet.
 
 ## Install and options
 

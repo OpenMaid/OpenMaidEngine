@@ -1,0 +1,54 @@
+# 魔法が世界を救います！'s text view on the opening's thirteenth page: the Left and Right keys, then two of the buttons on the
+# window's upper edge, page back and forward through the messages shown before (docs/engine-re.md, "Text in 3.32A").
+# It goes on from tools/drive/scenarios/mahosuku-opening.steps, in the same session.
+#   py -3.11 -X utf8 tools/drive.py --game mahosuku native|port run tools/drive/scenarios/mahosuku-text-view.steps
+
+expect top=SC000@0x3ab5                    # page 13
+key left                                   # page 12
+wait 0.7
+shot mahosuku-view-key-back1
+key left
+wait 0.7
+shot mahosuku-view-key-back2
+key right
+wait 0.7
+shot mahosuku-view-key-forward1
+key right                                  # the newest message: the view is over
+wait 0.7
+shot mahosuku-view-key-forward2
+expect top=SC000@0x3ab5
+key right                                  # nothing newer
+wait 0.7
+shot mahosuku-view-key-forward3
+key left
+wait 0.7
+click adv.next                             # a click ends the view and does not advance
+wait 0.7
+shot mahosuku-view-click
+expect top=SC000@0x3ab5
+move text.older                            # the button's label shows
+wait 0.7
+shot mahosuku-view-button-hover
+click text.older
+wait 0.9
+shot mahosuku-view-button-back1
+click text.older
+wait 0.9
+shot mahosuku-view-button-back2
+click text.newer
+wait 0.9
+shot mahosuku-view-button-forward1
+click adv.next
+wait 0.9
+shot mahosuku-view-button-click
+expect top=SC000@0x3ab5
+click text.hide                            # the window goes away until a click
+wait 0.9
+shot mahosuku-view-hidden
+click adv.next
+wait 0.9
+shot mahosuku-view-shown
+expect top=SC000@0x3ab5
+advance 1
+expect top=SC000@0x3aec                    # page 14
+shot mahosuku-view-page14

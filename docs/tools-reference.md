@@ -1705,6 +1705,10 @@ shots are the same pixels but for the wait mark and the backgrounds of the title
 (2026-12-27). `tayuuta-save-load.steps` is its save round trip, through the menu a right click opens, with a comment typed into
 the save page's editor, and `tayuuta-options.steps` its menu bar, 設定 and options page. Both pass on both targets, and the last
 leaves identical `SYS3REG.INI` files (2026-12-27).
+`mahosuku-opening.steps` plays 魔法が世界を救います！'s opening from its logo and movie through the title to the fourteenth page of
+SC000, the first chapter, the game's P2 gate. `mahosuku-text-view.steps` goes on from there and pages back through its messages with
+the keys and two of the buttons on the text window. Both targets pass both, and their shots are the same pixels but for the wait
+mark (2026-12-27).
 `maidinbunny-options.steps` changes a value in each row of its Option page, leaves it and opens it again, and
 `maidinbunny-menu.steps` chooses the settings its menu bar holds, each twice to see the check it made. Start both with
 `--sound`. Both targets pass both, and the settings files they leave hold the same values (2026-12-25).
@@ -2044,9 +2048,9 @@ font among them; the files' headers give the commands. `text_geometry_compare.py
   - `agerc = false`: the menu bar and the dialogs are not `AGERC.DLL`'s. There is no 設定, so the target has no `options`; AGE
     0.87D's settings are menu items, which `menu` chooses.
   - `local_saves = ".DAT"`: it writes beside its executable, and the files with this suffix are its saves.
-    `local_saves_folder = "SAVE"` instead (`tools/drive/bg2.toml`, `pg2.toml`, `kuutei.toml`, `reiki.toml` and `tayuuta.toml`, AGE
-    3.37C, 3.09H, 3.21F, 3.30D and 3.32I): it keeps them in that folder beside its executable, and every path below it goes to the sandbox. Either way a
-    file it writes by a bare name goes there too.
+    `local_saves_folder = "SAVE"` instead (`tools/drive/bg2.toml`, `pg2.toml`, `kuutei.toml`, `reiki.toml`, `tayuuta.toml` and
+    `mahosuku.toml`, AGE 3.37C, 3.09H, 3.21F, 3.30D, 3.32I and 3.32A): it keeps them in that folder beside its executable, and every
+    path below it goes to the sandbox. Either way a file it writes by a bare name goes there too.
 - `[native.keep_active]` needs `window_proc`, the window procedure of an engine that stops while another program is active.
 - `[native.direct_input]` needs the engine's four reads of its DirectInput devices (`keyboard_state`, `keyboard_presses`,
   `joystick_state`, `joystick_presses`) and where its input object has its key table (`key_count`, `key_table`).
