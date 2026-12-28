@@ -31,7 +31,7 @@ have the form of the other games': one array per field, ids as the index.
 
 **A play after a won one.** `GAMECLEAR` sets `game_cleared`, adds `enemies_beaten` to the shared profile, and asks whether to
 store the levels, the items and the accessory. `GAMESTART` then asks whether to begin with them (`carry_over_used`). With
-them, a battle that was not lost before has more buttons, 勝利 and 敗北, and 時間切れ where there is a time limit. Each ends
+them, a battle that was not lost before has more buttons, WIN and LOSE, and DRAW where there is a time limit. Each ends
 it that way.
 
 **The game has no page of options of its own.** Volumes, message speed, skip and auto are the engine's; the four settings in

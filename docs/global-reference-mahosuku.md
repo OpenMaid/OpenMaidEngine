@@ -155,7 +155,7 @@ The animation shown, by battle_animation. BTANINIT fills one clip for each layer
 | `0xcba` | choice_result | high | investigation | The value of the line chosen in BUNKI, HOSOKUSELECT or STAFFSELECT. Set by BUNKI@0x175, HOSOKUSELECT@0x0, STAFFSELECT@0x0; read by BUNKI@0xd67, GAMECLEAR@0x241, GAMESTART@0x1f9, HOSOKU@0x3118 and 40 more scripts. |
 | `0xcbb` | choice_values | high | investigation | What choice_result becomes for each line. Set by GAMECLEAR@0x1e7, GAMESTART@0x19f, HOSOKU@0x30d4, STAFF@0x30d4 and 37 more scripts; read by BUNKI@0x897. |
 | `0xcc9` | slot_question_result | high | investigation | The line chosen, from 0. Set by SBUNKI@0x95; read by SAVE@0x496, SBUNKI@0x8d0. |
-| `0x989e` | battle_result | high | investigation | How the battle ended. The next section asks for it. Set by BTL@0x5bc; read by BTL@0x1536, SC020@0x1dfb7, SC060@0x1a3dd. Values: 0 Won, 1 Lost, 2 The time ran out. |
+| `0x989e` | battle_result | high | investigation | How the battle ended. The next section asks for it. Set by BTL@0x5bc; read by BTL@0x1536, SC020@0x1dfb7, SC060@0x1a3dd. Values: 0 Won, 1 Lost, 2 The time ran out (DRAW). |
 
 ## counter
 
@@ -467,7 +467,7 @@ The animation shown, by battle_animation. BTANINIT fills one clip for each layer
 | `0xc86` | window_buttons_enabled | high | investigation | Which of the eight buttons under the window can be used, SAVE to EXIT. The window's drawing fills it: STATUS and ITEM are off in chapter 0, Q-LOAD without a quick save. Set by BUNKI@0x1280, CALLBACK_LOAD@0x604, CALLBACK_SETTING@0x4a8, CALLBACK_TEXT@0x6a8 and 44 more scripts; read by BUNKI@0x12bb, CALLBACK_LOAD@0x63f, CALLBACK_SETTING@0x4e3, CALLBACK_TEXT@0x6e3 and 44 more scripts. |
 | `0xc8e` | game_cleared | high | investigation | 1 once the game was won (GAMECLEAR). A new game reads it, and SC160 asks for it. Kept in the shared profile. Set by GAMECLEAR@0xab, GAMESTART@0x5; read by GAMECLEAR@0xb0, SC160@0x1c2fe. |
 | `0xc8f` | carry_over_stored | high | investigation | 1 once GAMECLEAR stored the levels, items and accessory for a new game. Kept in the shared profile. Set by GAMECLEAR@0x18c, GAMESTART@0x8; read by GAMECLEAR@0x18f, GAMESTART@0x3a. |
-| `0xc90` | carry_over_used | high | investigation | 1 when this play began with what was stored. In a battle that was not lost before, that opens the buttons 勝利 and 敗北, and 時間切れ where there is a time limit. Set by GAMESTART@0x35; read by BTL@0x1a72. |
+| `0xc90` | carry_over_used | high | investigation | 1 when this play began with what was stored. In a battle that was not lost before, that opens the buttons WIN and LOSE, and DRAW where there is a time limit. Set by GAMESTART@0x35; read by BTL@0x1a72. |
 | `0xcb8` | event_picture_scrolls | high | investigation | 1 when the event picture is taller than the screen, so that hiding the message window lets the player scroll it (HIDEWIN). Set by GAMECLEAR@0xa, GAMESTART@0x54, HOSOKU@0x34f2, STAFF@0x34f2 and 37 more scripts; read by HOSOKU@0x3463, STAFF@0x3463, SC000@0x3463, SC020@0x3463 and 34 more scripts. |
 | `0xcd5` | recollection_running | med | investigation | 1 while HMODE shows a scene again: the menu key then asks whether to end it, and -1 ends it. Set by HOSOKU@0x33f0, STAFF@0x33f0, SC000@0x33f0, SC020@0x33f0 and 35 more scripts; read by HOSOKU@0x1eb, STAFF@0x1eb, SC000@0x1eb, SC020@0x1eb and 35 more scripts. |
 | `0xcd6` | window_button_running | med | investigation | 1 while a button of the message window does its work. Nothing reads it. Set by HOSOKU@0x59b, STAFF@0x59b, SC000@0x59b, SC020@0x59b and 34 more scripts. |

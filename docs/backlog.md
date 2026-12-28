@@ -998,7 +998,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     next, the items, the training, the combatants, the reckoning of a battle, the enemies' routines, the battle animations, the
     gallery and saved state; `vm-map/globals-mahosuku.toml` names 179 globals and declares 8 tables; the script index and the notes on
     66 scripts are there. Not declared: what the project site would publish (`vm-map/entities-mahosuku.toml`).
-  - **Next:** step 8, the comparison of the battles, the training and the other pages, then step 10, M1 and M3.
+  - **Step 8 is done (2026-12-28):** five battles, the training, the item and status pages, the extras room, what a won game hands on
+    and 75 pages of the story run on both as the original has them (`engine-re.md`, "Battles, the training and the pages against the
+    original"). No fault of the port came up.
+  - **Next:** step 10, M1 and M3.
 - **Onboard 峰深き瀬にたゆたう唄 (tayuuta, AGE 3.32I, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "let's get
   started on tayuuta". The sixth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until
   the user says so. It stands at **P3** and **M3** since 2026-12-27.

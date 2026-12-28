@@ -5830,6 +5830,24 @@ its setting over, as 3.30D's does: a page that waits stays, and no script runs. 
 
 **Dialog 10** is the resource of 3.32I's, a comment in two strings, and no script opens it ("AGERC's dialog 10 in each game").
 
+### Battles, the training and the pages against the original (2026-12-28)
+
+The parts a new game reaches late were played on both side by side, with the random numbers made equal (`rand-seed 13`). Both ran a
+copy of the install with scripts compiled by `omp export`: the title's last entry goes straight to a battle, the training or a
+section of the story. A battle does not wait for the player, so its script got a player of its own as well, which acts by the count
+of the script's 50 ms ticks and stops at chosen ticks, in the middle of each animation and cut-in, and at the result. Both engines then
+play the same battle however fast they run, and each stop is a picture to compare.
+
+| What | How it compares |
+|---|---|
+| Five battles (combatants 2, 16, 17 and 18, and 2 again with the buttons a carried-over play has), 113 stops: the roulettes, attacks, misses, great blows and cut-ins, damage, the enemy's items and special attack, each of フローラ's battle items, the two amulets 22 and 24, the time left, a victory and a defeat | the same to the pixel |
+| The training, 11 stops: each colour's scene, the roulette, items 9 and 14, the days running out | the same to the pixel |
+| The item page in a chapter, with accessories put on and off, and the status page | the same to the pixel |
+| The extras room, its music page and a comment of the staff; the pages after a won game, and a new play that takes over its levels and items | the same to the pixel |
+| 75 pages of `SC020` and `SC040` | the same but for the wait mark, which moves by the clock |
+
+The gallery's pictures and scenes were left out. No fault of the port came up.
+
 ### Where the port differs from AGE 3.32A on purpose
 
 "Read" means the original's side is from its code alone. The rows of 3.32I's table above hold here too, but for the one about a

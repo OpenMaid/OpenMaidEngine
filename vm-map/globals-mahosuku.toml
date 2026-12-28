@@ -890,7 +890,7 @@ address = "0xc90"
 name = "carry_over_used"
 category = "ui-toggle"
 type = "int"
-usage = "1 when this play began with what was stored. In a battle that was not lost before, that opens the buttons 勝利 and 敗北, and 時間切れ where there is a time limit. Set by GAMESTART@0x35; read by BTL@0x1a72."
+usage = "1 when this play began with what was stored. In a battle that was not lost before, that opens the buttons WIN and LOSE, and DRAW where there is a time limit. Set by GAMESTART@0x35; read by BTL@0x1a72."
 source = "investigation"
 confidence = "high"
 
@@ -929,7 +929,7 @@ name = "battle_result"
 category = "choice-output"
 type = "int"
 usage = "How the battle ended. The next section asks for it. Set by BTL@0x5bc; read by BTL@0x1536, SC020@0x1dfb7, SC060@0x1a3dd."
-values = { "0" = "Won", "1" = "Lost", "2" = "The time ran out" }
+values = { "0" = "Won", "1" = "Lost", "2" = "The time ran out (DRAW)" }
 source = "investigation"
 confidence = "high"
 
