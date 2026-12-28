@@ -1460,6 +1460,9 @@
       "globals": {
         "character_voice_groups": [0, 13, 0],
         "layer_objects": [0, 8, 0]
+      },
+      "patch_points": {
+        "soukai.boot.data_layered": "0x75"
       }
     },
     "INITCONFIG.BIN": {
@@ -17640,7 +17643,6 @@
         "window_y": [2, 1, 0]
       },
       "patch_points": {
-        "soukai.boot.data_layered": "0x1cc",
         "soukai.scene.entered": "0x2b5",
         "soukai.battle.effects_applied": "0x7c2"
       },

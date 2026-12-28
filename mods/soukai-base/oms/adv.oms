@@ -33,7 +33,7 @@ enum speaker {
     speaker_0x3b = 0x3b  // ？？？？
     speaker_0x3c = 0x3c  // ？？？？
     speaker_0x47 = 0x47  // ？？？？？？
-    speaker_0x5c = 0x5c  // 
+    speaker_0x5c = 0x5c  // a scene uses it, and CNINIT gives it no name
     女水兵 = 0x64
     男 = 0x68
     人々の声 = 0x69
