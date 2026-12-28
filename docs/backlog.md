@@ -970,7 +970,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   Done when the sample game ships and runs in CI, and bg1 and pg1 are each playable from the player's own copy or dropped with a
   reason. The first step is a design spec for games without an AGE install.
 - **Onboard みんな大好き子づくりばんちょう (kozukuri, AGE 3.35E, catalog `S3IC335`, scripts `SYS3335`).** The eighth SYS3 game and the
-  second of the Anastasia brand. The work is on `feature/kozukuri`, from `feature/sys3`, and stays off `develop` with it. It
+  second of the Anastasia brand. The work is on `feature/sys3` (merged there
+  2026-12-28) and stays off `develop` until the user says so. It
   stands at **P3** and **M3** since 2026-12-28.
   - **Steps 1 and 2 are done (2026-12-28), P0.** Every intake check passes: 474 scripts (361 base, 113 append across three
     append catalogs, `APPEND01.AAI` 437 entries, `APPEND02.AAI` 440, `APPEND03.AAI` 409); 1,649,635 instructions, 203
