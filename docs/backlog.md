@@ -924,7 +924,8 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 - **Onboard 蒼海のヴァルキュリア (soukaiv, AGE 4.24J, catalog `S4IC424`, scripts `SYS4424`).** The user, 2026-12-28, set its
   install up as the next game, the last of the Anastasia brand. The id is `soukaiv`, the install `games/soukaiv/`
   (`PROJECT-STRUCTURE.md`). It runs Himegari's engine byte for byte, the first game to share a build (`engine-re.md`,
-  蒼海のヴァルキュリア). Work is on `feature/soukaiv`, from `develop`.
+  蒼海のヴァルキュリア). It was merged into `develop` on
+  2026-12-28.
   - **Steps 1 to 4 are done (2026-12-28).** Every intake check passes: 86 scripts and no append, 442,424 instructions, 236
     distinct opcodes; 8,171 catalog entries in five archives, 10 of them placeholders. Saved prefix
     `[7318, 1, 221, 1, 1, 1]`, full banks `[37147, 2, 11655, 2, 2, 2]`. Its archives are extracted
