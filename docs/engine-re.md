@@ -4001,6 +4001,7 @@ Op `0x144` opens AGERC command 10: a modal dialog with one edit box (id `0x3ee`)
 | 珊海王の円環 | コメント編集: "コメントを入力してください。（最大全角18文字）" | 神のラプソディ's procedure (`0x6fe921d0`) with 18 for a double-byte character, 9 for any other byte, at most 324 | `SAVE@0x887`, a save's comment |
 | 天結いキャッスルマイスター | コメント編集, its prompt written at init: "コメントを入力してください。(最大全角%d文字)" with what `_SetNameLenMax@20` stored | 珊海王の円環's widths, 18 and 9, at most 18 times the stored number, 18 at the DLL's load (`+0x2200`, `0x70672200` in the running game) | `SAVE@0x896`, a save's comment; `SAVE@0x0` stores 18 first |
 | 戦女神ZERO | コメントの入力 | not read | no script |
+| 魔法が世界を救います！ | 峰深き瀬にたゆたう唄's, the same resource | The same, but for where it splits a text with half-width characters ("Where the port differs from AGE 3.32A on purpose") | no script |
 | 峰深き瀬にたゆたう唄 | コメントの入力: "コメントを入力してください。(最大全角30文字)" | The box opens with the op's two strings one after the other. OK splits the text into two strings of at most 30 bytes on whole characters, the first as long as it can be; where the second would be longer, 字数オーバーです and the dialog stays open. Both of the op's strings are written (`agerc_comment_dialog_proc@0x100016d0`) | `SAVE@0x615`, a save's comment in two lines |
 
 **How it was read.** 魔導巧殻's and 創刻のアテリアル's `AGERC.DLL` are packed (unnamed sections, `.adata`, a raw
@@ -5747,6 +5748,52 @@ pg2 and kuutei agree on those they have.
 **The image** is `/mahosuku/3.32A/range_00400000.bin`. `ghidra_port_names.py` carried 474 names and plates over from
 `/tayuuta/3.32I`. The import table at `0x473000` is labelled (194 slots), and the junk byte after the calls into the packer's stub
 page is blanked as in that image.
+
+### 3.32I against 3.32A, triaged (2026-12-27)
+
+Every one of the report's 12 opcodes that differ and 6 with a minor difference has a disposition (`adding-a-game.md`, step 4), and
+so has the one helper. All code that pairs was compared statement by statement from both images, and once more against 3.30D's
+(1,181 pairs, 1,099 equal), which stands beside it where it is not 3.32I's. **3.32A is between the two**: it has 3.32I's opcodes,
+settings and movies, and still 3.30D's fill, cancelling click and saves. Addresses are 3.32A's, or `3.32I=3.32A`.
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| A fill reads no clip rectangle | helper `0x4247e0`=`0x4245f0` | real, built: 3.30D's (`PictureSurfaceRules.FillKeepsToClip` false) |
+| A click that cancels Skip | none (`adv_skip_tick@0x405df0`) | real, built: 3.30D's, as the button goes down (`AutoRules.CancelClick` is `Press`) |
+| Auto and Skip at once | none (the toggles `0x405b90` and `0x405c30`) | the same in practice: there is no set:CoexistMesSkip yet and the catalog has no such key, so each turns the other off |
+| The menu's commands | none (`AGERC.DLL`) | real, built: a mixture of its own ("The menu bar and the dialogs of 3.32A") |
+| Loading a numbered save | ops `0xab`, `0x190`, `0x19f`, `0x1a1` (`0x40c270`=`0x40bfe0`) | the same in practice: 3.30D's, which knows set:EnableMemFlip; no catalog has it |
+| How a cell lies in memory | ops `0x64`, `0x12d` to `0x12f`, `0x147`, `0x14a` | the same in practice: 3.30D's form, without the turn by seven bits more. The native driver decodes it |
+| Saving | ops `0xaa`, `0x19e`, `0x1ae` (`0x404880`=`0x405750`, `0x4167d0`, `0x416e70`) | the same in practice: 3.30D's, which leaves off after making a missing `SAVE\`. The port always has the folder |
+| A flag fewer | ops `0x101`, `0x19b`, `0x19c`, `0x10f` (`ctx+0x46e6c`) | the same: the flag belongs to 3.32I's cancelling click |
+| Leaving a script | op `0x9` (`0x419e30`=`0x419c90`) | the same code, a moved field |
+
+**3.32I's in every statement** are the text (the wrap `0x43b060`), the poll of a text wait (`0x4095f0`, which marks a page that Auto
+turns as read), the window procedure with op `0x10f`'s mask (`0x44d9b0`), the settings file's writer (`0x444e20`), a picture of
+the screen (`0x406680`) and the append catalogs (`0x436880`). The movies' second way (`0x441340`) lacks one `IVideoWindow` call.
+
+**Opcodes in use.** The scripts have op `0x1cf` 377 times, with 0 and 1: whether the music goes down under the next voice. No script
+of 峰深き瀬にたゆたう唄 has it, but the SYS4 games' do, and the handler does the same. There is no op `0x31`, `0x10f`, `0x143` or
+`0x144` in this game.
+
+### The menu bar and the dialogs of 3.32A
+
+`/mahosuku/3.32A/AGERC.DLL` (dated 2006-04-25, 81,920 bytes) is version 15.0.1.0, where 3.32I's, three months younger, is 14.0.6.0.
+Menu 110 is 3.21F's byte for byte, so 表示画面を保存 names its key, F1. The refresh (`0x100023e0`) is 4.15D's in what it does. Of the
+commands (`0x10002880`), ﾒｯｾｰｼﾞｽｷｯﾌﾟ and ｵｰﾄﾒｯｾｰｼﾞ launch `CALLBACK_SETTING.BIN`, as 3.32I's do, and 既読ﾒｯｾｰｼﾞ ｽｷｯﾌﾟ only turns
+its setting over, as 3.30D's does: a page that waits stays, and no script runs. So the build has 3.32I's `ShellRules` with
+`ReadSkipCommandOnlySets` and `ScreenshotKeyShown`.
+
+**Dialog 10** is the resource of 3.32I's, a comment in two strings, and no script opens it ("AGERC's dialog 10 in each game").
+
+### Where the port differs from AGE 3.32A on purpose
+
+"Read" means the original's side is from its code alone. The rows of 3.32I's table above hold here too, but for the one about a
+save's comment, which this game does not have; and so do the rows of the older tables that it names.
+
+| What | The original | The port | Why |
+|---|---|---|---|
+| Where a comment is split into its two strings (op `0x144`, for a mod; no script of the game has it) | Takes the first 28 bytes as they are and looks at characters from there, so an odd number of half-width characters among them cuts a full-width one in two (`agerc_comment_dialog_proc@0x100016d0`, read) | Splits on a whole character always, as 3.32I does | The cut character shows as two wrong ones. 3.32I walks the text from its start |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 

@@ -94,12 +94,14 @@ public class TextEntryRuleTests
         Assert.Same(Entry("himegari"), Entry("himegari").WithMaxCharacters(4));
     }
 
-    [Fact]
-    public void TayuutasCommentIsTwoStringsOfThirtyBytes()
+    [Theory]
+    [InlineData("tayuuta")]
+    [InlineData("mahosuku")]    // the same dialog in 3.32A's AGERC, which no script opens
+    public void ACommentOfTwoStringsHasThirtyBytesInEach(string game)
     {
         // 3.32I's AGERC, 0x100016d0: "%s%s" of the op's two strings, then as many whole characters as fit in 30 bytes in the
         // first and the rest in the second; 字数オーバーです when the rest has more than 30 too.
-        GameTextEntry comment = Entry("tayuuta");
+        GameTextEntry comment = Entry(game);
         Assert.Equal("一二三四", comment.InitialText("一二", "三四"));
         Assert.Equal("三四", Entry("himegari").InitialText("一二", "三四"));
         string row = new('あ', 15);

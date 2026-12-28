@@ -739,12 +739,20 @@ public static class EngineBuilds
     };
 
     /// <summary>AGE 3.32A, 魔法が世界を救います！'s (its version resource; docs/engine-re.md, "AGE 3.32A"), three months older than
-    /// 3.32I with the same opcode handlers.</summary>
+    /// 3.32I. It has the opcodes of its child, and its changes are where it still runs 3.30D's code.</summary>
     public static EngineBuild Age332A { get; } = Age332I with
     {
         Id = "3.32A",
         Rules = Age332I.Rules with
         {
+            // A fill (0x4245f0) reads no clip rectangle.
+            Gfx = Age330D.Rules.Gfx,
+            // The click that cancels Skip works as the button goes down (0x405df0). A page that Auto turns is marked as read
+            // (0x4095f0), as in 3.32I.
+            Auto = Age332I.Rules.Auto with { CancelClick = SkipCancelClick.Press },
+            // Its AGERC.DLL's commands (0x10002880) launch CALLBACK_SETTING for Skip and Auto, and only store the read skip.
+            // The menu names the picture's key.
+            Shell = Age332I.Rules.Shell with { ReadSkipCommandOnlySets = true, ScreenshotKeyShown = true },
             // The stamp follows the version.
             Saves = SaveRules.PictureScene("332A"),
         },

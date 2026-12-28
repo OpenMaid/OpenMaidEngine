@@ -46,9 +46,11 @@ public class Age332IRulesTests
     [InlineData("3.32I", 1, "111000")]      // held before Skip began
     [InlineData("3.37C", 1, "111111")]
     [InlineData("3.30D", 1, "000000")]
+    [InlineData("3.32A", 1, "000000")]      // 3.30D's (0x405df0)
     [InlineData("3.32I", 5, "111000")]      // pressed while it runs
     [InlineData("3.37C", 5, "111000")]
     [InlineData("3.30D", 5, "110000")]
+    [InlineData("3.32A", 5, "110000")]
     public void ReleasingTheButtonCancelsSkipHoweverLongItWasHeld(string build, int pressAt, string fastForward)
     {
         var ops = new List<(int, Operand[])> { Op(SetReadSkip, 1), Op(SetMessageSkip, 1), Op(AdvEntry) };
@@ -72,6 +74,7 @@ public class Age332IRulesTests
     [Theory]
     [InlineData("3.32I", 1)]
     [InlineData("3.30D", 0)]        // which has no such launch
+    [InlineData("3.32A", 0)]
     public void TheCancelLaunchesTheSettingCallback(string build, long launched)
     {
         const int Launched = 0x210;
@@ -126,9 +129,12 @@ public class Age332IRulesTests
         bool IInputAndWaits.AutoEndedWait => true;
     }
 
-    /// <summary>adv_input_service_poll (0x4097c0) marks the page on both ways out of the wait, as 3.37C's does.</summary>
-    [Fact]
-    public void APageThatAutoTurnsIsMarkedAsRead()
+    /// <summary>adv_input_service_poll (0x4097c0; 3.32A's 0x4095f0) marks the page on both ways out of the wait, as 3.37C's
+    /// does.</summary>
+    [Theory]
+    [InlineData("3.32I")]
+    [InlineData("3.32A")]
+    public void APageThatAutoTurnsIsMarkedAsRead(string build)
     {
         const int Layout = 1;
         Script script = ScriptAssembler.Assemble(Table, "AUTO",
@@ -136,10 +142,28 @@ public class Age332IRulesTests
              (Exit, [])], ["あ"]);
         var profile = new SharedProfile();
         var vm = new VirtualMachine(script, Table, new AutoTurns(), saves: new SavesAndSettings(profile: profile),
-                                    build: EngineBuilds.Age332I);
+                                    build: EngineBuilds.Find(build));
         vm.Run();
         Assert.Equal("exit", vm.HaltReason);
         Assert.True(profile.ReadText.IsMessageRead(script.PackedId, 0));
+    }
+
+    /// <summary>AGE 3.32A, three months older, which has the same opcodes (docs/engine-re.md, "AGE 3.32A"): what it does not
+    /// have from this build yet is 3.30D's, and its menu takes from both.</summary>
+    [Fact]
+    public void TheBuildBeforeItIsBetweenTheTwo()
+    {
+        EngineRules older = EngineBuilds.Age330D.Rules, rules = EngineBuilds.Age332A.Rules, newer = EngineBuilds.Age332I.Rules;
+        Assert.Empty(EngineBuilds.Age332A.AbsentOpcodes);
+        Assert.Equal(older.Gfx, rules.Gfx);                 // a fill reads no clip rectangle
+        Assert.False(rules.Gfx.Pictures!.FillKeepsToClip);
+        Assert.Equal(older.Text, rules.Text);
+        Assert.Equal(older.Input, rules.Input);
+        Assert.Equal(older.Auto with { TurnMarksRead = true }, rules.Auto);
+        Assert.Equal(newer.Shell with { ReadSkipCommandOnlySets = true, ScreenshotKeyShown = true }, rules.Shell);
+        Assert.Equal(older.Shell with { TogglesLaunchCallback = true, HiddenWindowKeepsCommand = true }, rules.Shell);
+        Assert.Equal(newer.Settings.BoundKeys, rules.Settings.BoundKeys);
+        Assert.Equal(("332A", true), (rules.Saves.VersionStamp, rules.Saves.KeepsReadText));
     }
 
     [Fact]
