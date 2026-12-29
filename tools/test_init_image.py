@@ -128,6 +128,18 @@ class InitImageTests(unittest.TestCase):
             self.assertEqual(["$1$EBINIT.BIN", "$1$AMINIT.BIN?0x90c1a", "$1$SIINIT.BIN?0x90c1a", "$1$MPINIT.BIN"],
                              init_image._called_tables(Path("$1$AUTORUN.BIN"), names))
 
+    def test_a_call_behind_bits_of_a_global_runs_only_while_one_is_set(self) -> None:
+        # An append that needs another one: `and (local 0) (global-int G) 0x800`, then `jcc (local 0)`.
+        script = self._script(
+            (0, init_image.AND, [(init_image.LOCAL_INT, 0), (init_image.GLOBAL_INT, 0x7aeb66), (0, 0x800)]),
+            (7, init_image.JCC, [(init_image.LOCAL_INT, 0), (0, init_image.FALL_THROUGH), (0, 17)]),
+            (14, init_image.CALL_SCRIPT, [(0, 1)]),
+            (17, init_image.CALL_SCRIPT, [(0, 2)]),
+        )
+        with mock.patch.object(init_image.sys4load, "load", return_value=script):
+            self.assertEqual(["$12$EBINIT.BIN?0x7aeb66&0x800", "$12$AMINIT.BIN"],
+                             init_image._called_tables(Path("$12$AUTORUN.BIN"), {1: "$12$EBINIT.BIN", 2: "$12$AMINIT.BIN"}))
+
     def test_a_call_behind_another_condition_is_refused(self) -> None:
         local_int = 9
         script = self._script(

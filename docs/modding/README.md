@@ -91,9 +91,10 @@ shows. Every one of them links, and the gates that proved the loader run them in
   the game's own folder.
 - **A fragment is tied to exact bytes.** Each patch names the SHA-256 of the script it edits. An install whose
   scripts a translation or update replaces is a different base, and needs its own fragment.
-- **Text in scripts must be encodable in CP932** (Shift-JIS), since that is the games' only text encoding. English,
-  Japanese and full-width characters work. Characters outside CP932 are compile errors. A language package's
-  translations are Unicode, because the port draws them itself.
+- **Text in scripts must be encodable in the game's text encoding.** For most games that is CP932 (Shift-JIS):
+  English, Japanese and full-width characters work, and a character outside CP932 is a compile error. A game whose
+  scripts are UTF-16 takes any character; its [game notes](games/README.md) say so. A language package's
+  translations are Unicode in every game, because the port draws them itself.
 
 ## Where the deeper material lives
 

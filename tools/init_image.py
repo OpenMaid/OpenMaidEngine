@@ -11,15 +11,17 @@ call them, a table that another script of SYSTEM3's start calls (幻燐の姫将
 
 A call that its script jumps past while an integer global is 0 (`jcc (global-int G) 0xffffffff label`, as bg0's
 $1$AUTORUN runs its special mode's fragments) is run only when that global is not 0 at that point of the boot, as
-native AGE runs it; a call behind any other condition stops the tool rather than being run unconditionally.
+native AGE runs it. So is one behind some bits of a global (`and local (global-int G) mask`, then the `jcc` on that
+local): 百千の定にかわたれし剋's twelfth append runs its tables only where the eleventh is mounted. The AUTORUN itself is not
+run, so a bit that only an AUTORUN sets reads as clear. A call behind any other condition stops the tool rather than being run unconditionally.
 
   py -3.11 -X utf8 tools/init_image.py --game kamidori            # build the image
   py -3.11 -X utf8 tools/init_image.py --game kamidori --summary  # per-script cell counts
 
 Writes build/games/<game>/init-image.json:
   {profile, game_root, scripts: [{script, packed_id, halt, steps, ints:{addr: v}, strings:{addr: s}}]}
-Deltas omit writes that store a cell's existing value. A guarded call carries `guard` (the global, `0x...`); when
-that global was 0 it did not run, and its `halt` is `skipped` with no cells.
+Deltas omit writes that store a cell's existing value. A guarded call carries `guard` (the global, `0x...`, with
+`&0x...` for a mask); when that was 0 it did not run, and its `halt` is `skipped` with no cells.
 """
 from __future__ import annotations
 
@@ -35,8 +37,10 @@ import paths
 import sys4load
 
 CALL_SCRIPT = 0x03
+AND = 0x56
 JCC = 0xa0
 GLOBAL_INT = 3
+LOCAL_INT = 9
 FALL_THROUGH = 0xFFFFFFFF
 OUTPUT = paths.BUILD / "init-image.json"
 
@@ -52,24 +56,31 @@ def _called_tables(script_path: Path, names: dict[int, str]) -> list[str]:
     """Return the `*INIT*.BIN` targets of a script's immediate call-script instructions, in order.
 
     A call inside the span a `jcc (global-int G) 0xffffffff label` jumps over runs only while G[G] is not 0; it is
-    returned as `NAME.BIN?0xG` (one `?0x...` for each such span it is in), which `Ome.Cli init-image` honours. A call
-    inside the span of a jcc on anything else is refused: the boot order would not be the game's."""
+    returned as `NAME.BIN?0xG` (one `?0x...` for each such span it is in), which `Ome.Cli init-image` honours. A
+    jcc on a local that the instruction before it set to `G[G] & mask` gives `NAME.BIN?0xG&0xMASK`. A call inside the span of a jcc on anything else is refused: the boot order would not be the game's."""
     script = sys4load.load(script_path)
     out = []
-    spans: list[tuple[int, int | None]] = []   # (end, guarding global or None) of each open jcc span
+    spans: list[tuple[int, str | None]] = []   # (end, its guard or None) of each open jcc span
+    masked: tuple[int, str] | None = None      # (local, guard) the instruction before set from a global's bits
     for ins in script.instructions:
         spans = [span for span in spans if ins.offset < span[0]]
         if ins.opcode == JCC and len(ins.args) == 3:
             (kind, value), (_, taken), (_, skipped) = ins.args
             if taken == FALL_THROUGH and skipped > ins.offset:
-                spans.append((skipped, value if kind == GLOBAL_INT else None))
+                guard = f"0x{value:x}" if kind == GLOBAL_INT else None
+                if kind == LOCAL_INT and masked and masked[0] == value:
+                    guard = masked[1]
+                spans.append((skipped, guard))
         elif ins.opcode == CALL_SCRIPT and ins.args and ins.args[0][0] == 0:
             name = names.get(ins.args[0][1], "")
             if "INIT" in name.upper():
                 if any(guard is None for _, guard in spans):
                     raise SystemExit(f"{script_path.name}@0x{ins.offset:x}: {name} is called behind a condition "
                                      "that is not an integer global; the boot order cannot follow it")
-                out.append(name + "".join(f"?0x{guard:x}" for _, guard in spans))
+                out.append(name + "".join(f"?{guard}" for _, guard in spans))
+        masked = None
+        if ins.opcode == AND and [kind for kind, _ in ins.args] == [LOCAL_INT, GLOBAL_INT, 0]:
+            masked = (ins.args[0][1], f"0x{ins.args[1][1]:x}&0x{ins.args[2][1]:x}")
     return out
 
 

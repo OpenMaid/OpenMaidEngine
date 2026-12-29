@@ -73,7 +73,7 @@ The offset points into the middle of an instruction. Take offsets from `OME-Tool
 dialogue lines and speakers need `use <game>.adv`. A game with no registry yet has no `<game>.globals`; its guide
 says so ([the games page](games/README.md)).
 
-**A character outside CP932** cannot be shown by the game. Replace it with an equivalent character: curly quotes,
+**A character outside CP932** cannot be shown by a game whose text is CP932, which most are. Replace it with an equivalent character: curly quotes,
 most emoji and many accented letters are not in CP932, while straight quotes and full-width punctuation are.
 
 ## Conflicts
