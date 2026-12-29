@@ -428,10 +428,19 @@ def fake_package(root: Path, mode: str) -> Path:
         "    subprocess.Popen([str(launcher), *(['--launch', 'smoke'] if MODE == 'arguments' else [])])\n"
         "    print(f'[startup] no game was given or found here: started {launcher}', flush=True)\n"
         "if user:\n"
-        "    print(f'ERROR: [startup] --game-root {user[-1]} does not contain SYS4INI.BIN', flush=True)\n"
+        "    print(f'ERROR: [startup] --game-root {user[-1]} does not contain '\n"
+        "          'SYS5INI.BIN or SYS4INI.BIN or SYS3INI.BIN', flush=True)\n"
         "    sys.exit(2)\n",
         encoding="utf-8", newline="\n")
     return package
+
+
+class NoGameErrorTests(unittest.TestCase):
+    def test_the_hand_over_expects_the_engines_words(self) -> None:
+        source = Path(__file__).resolve().parents[1] / "engine/Ome.Engine/Sys4/SysGeneration.cs"
+        catalogs = re.findall(r'"(SYS\dINI\.BIN)"', source.read_text(encoding="utf-8"))
+        self.assertTrue(catalogs)
+        self.assertEqual(sorted(set(catalogs)), sorted(re.findall(r"SYS\dINI\.BIN", package_linux_x64.NO_GAME_ERROR)))
 
 
 @unittest.skipIf(os.name == "nt", "the hand-over runs a POSIX package and a shell script for its launcher")

@@ -408,7 +408,7 @@ SMOKE_GAME = "himegari"
 # One line of `OME-Launcher --check`: the status padded to eight, then `Kind: message`.
 CHECK_LINE = re.compile(r"^(passed|warning|FAILED|not run)\s+([A-Za-z]+): ")
 # What the engine reports when an argument keeps it and names a folder with no game (GameRootSelection).
-NO_GAME_ERROR = "does not contain SYS4INI.BIN"
+NO_GAME_ERROR = "does not contain SYS5INI.BIN or SYS4INI.BIN or SYS3INI.BIN"   # SysGeneration.CatalogFiles
 
 
 @dataclass(frozen=True)
