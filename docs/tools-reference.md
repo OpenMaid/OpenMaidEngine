@@ -2133,6 +2133,10 @@ target's sandbox can seed the other's.
   the game directory, and replacing it would delete the pristine install's own files.
 
 **What the native hooks do inside AGE.**
+- A SYS5 engine calls the `W` functions, so for a profile whose `settings_file` is `SYS5REG.INI` the agent hooks
+  `MessageBoxW`, `DefWindowProcW`, `joyGetDevCapsW` and `SHGetFolderPathW` in place of the `A` ones below, and the driver
+  reads and writes that file, and matches a box's text, as UTF-16. The hooks for files beside the program, registry
+  settings and unsmoothed text have no wide form; a profile that asks for one is refused.
 - `GetAsyncKeyState` reports only the keys and buttons the driver holds.
 - `GetCursorPos` reports the driver's client point.
 - `SetCursorPos` moves only that point. For a new point inside the client area it also posts the `WM_MOUSEMOVE`

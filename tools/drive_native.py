@@ -80,6 +80,9 @@ def agent_config(profile: core.Profile, folders: dict[int, Path] | None, engine_
     executable, and `settings` the text of the settings file its registry key is answered from."""
     if (profile.saves_beside_program or profile.registry) and profile_root is None:
         raise DriveError("this game's saves and settings need a sandbox folder")
+    wide = profile.text.character_size > 1
+    if wide and (profile.saves_beside_program or profile.registry or profile.unsmoothed_text):
+        raise DriveError("the agent hooks no wide functions for files beside the program, registry settings or fonts")
     if folders is not None:
         for path in (*folders.values(), *([profile_root] if profile.saves_beside_program else [])):
             text = str(path)
@@ -99,7 +102,8 @@ def agent_config(profile: core.Profile, folders: dict[int, Path] | None, engine_
                     else engine_ctx_offsets(engine_ctx_text, (POLLING_GATE_FIELD,))[POLLING_GATE_FIELD])
             keep_polling = {**profile.keep_polling, "gate": gate}
     return {
-        "dialogs": [{"match": list(policy.match.encode("cp932")), "answer": policy.code} for policy in profile.dialogs],
+        "wide": wide,
+        "dialogs": [{"match": list(policy.match.encode(profile.text.encoding)), "answer": policy.code} for policy in profile.dialogs],
         "folders": None if folders is None else {str(csidl): str(path) for csidl, path in folders.items()},
         "engine": engine,
         "keep_polling": keep_polling,
@@ -143,6 +147,7 @@ def catalog_record_names(game_root: Path) -> dict[str, str]:
     scripts read ``$2$SCENE`` as on the port, not ``#0x2000001``: every ``*.AAI`` append catalog (the install's own too),
     whose ids are packed, and the game's one list, which an export makes longer where the engine mounts no appends."""
     import parse_sys4ini
+    import sys_generation
     names: dict[str, str] = {}
     for catalog in sorted(path for path in game_root.iterdir() if re.fullmatch(r"SYS\dINI\.BIN", path.name, re.IGNORECASE)):
         try:
@@ -151,7 +156,12 @@ def catalog_record_names(game_root: Path) -> dict[str, str]:
             continue
     for catalog in sorted(game_root.glob("*.AAI")) + sorted(game_root.glob("*.aai")):
         try:
-            selector = int.from_bytes(catalog.read_bytes()[0x108:0x10C], "little")
+            data = catalog.read_bytes()
+            generation = sys_generation.of_append(data)
+            if generation is None:
+                continue
+            at = sys_generation.append_header(generation.text).selector_at
+            selector = int.from_bytes(data[at:at + 4], "little")
             for entry in parse_sys4ini.parse(catalog)["files"]:
                 names[str((selector << 24) | entry["raw_index"])] = entry["name"]
         except (OSError, ValueError, KeyError, SystemExit):
@@ -687,7 +697,7 @@ class Daemon:
         kind = payload.pop("kind", "agent")
         for key in ("text", "caption"):
             if key in payload:
-                payload[key] = bytes.fromhex(payload[key]).decode("cp932", errors="replace")
+                payload[key] = bytes.fromhex(payload[key]).decode(self.profile.text.encoding, errors="replace")
         if kind == "registry-set":
             self.keep_setting(payload)
             return
@@ -699,11 +709,11 @@ class Daemon:
     def keep_setting(self, payload: dict[str, Any]) -> None:
         """Write a registry value the game set into the sandbox's settings file."""
         path = self.profile_root / self.profile.settings_file
-        text = path.read_bytes().decode("cp932") if path.is_file() else ""
+        text = self.profile.read_settings(path)
         name = bytes.fromhex(payload["name"]).decode("cp932", errors="replace")
         setting, value = core.registry_setting(self.profile.registry, text, name, payload["type"],
                                                bytes.fromhex(payload["data"]))
-        path.write_bytes(core.update_ini(text, {setting: value}).encode("cp932"))
+        self.profile.write_settings(path, core.update_ini(text, {setting: value}))
         self.event("setting", setting=setting, value=value)
 
     # saves -----------------------------------------------------------------------------------------
@@ -787,7 +797,7 @@ class Daemon:
         self.require_disc()
         build = self.select_build(exe)
         ini = self.profile_root / self.profile.settings_file if self.profile_root and self.profile.settings_file else None
-        settings = ini.read_bytes().decode("cp932") if ini is not None and ini.is_file() else ""
+        settings = self.profile.read_settings(ini)
         config = agent_config(self.profile, folders, engine_ctx, background, self.profile_root, settings)
         self.names = {**self.names, **catalog_record_names(exe.parent)}
         self.age_pid = device.spawn([str(exe)], cwd=str(exe.parent))
@@ -1677,8 +1687,9 @@ def backup() -> int:
 
 def restore(folder: str) -> int:
     source = core.backup_contents(Path(folder))
-    if not (source / "SAVE").is_dir() and not (source / "SYS4REG.INI").is_file():
-        raise DriveError(f"{source} does not look like a save folder copy (no SAVE\\ or SYS4REG.INI)")
+    settings_file = core.load_profile().settings_file or "SYS4REG.INI"
+    if not (source / "SAVE").is_dir() and not (source / settings_file).is_file():
+        raise DriveError(f"{source} does not look like a save folder copy (no SAVE\\ or {settings_file})")
     live = core.live_folder()
     core.check_restore_target(live, paths.CONTEXT.game_root)   # USEAPPDATAFOLDER=0 puts it in the install
     if core.read_session("native") is not None:

@@ -29,6 +29,7 @@ from typing import Any, Callable, Iterable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import paths  # noqa: E402
+import sys_generation  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "drive"
@@ -216,7 +217,7 @@ def prepare_sandbox(target: str, name: str, seed: str | None, sound: bool, profi
                     settings: dict[str, str] | None = None) -> tuple[Path, Path]:
     """Create (or reuse) sandbox NAME and return (sandbox, profile root). 'fresh' is emptied on every start; other
     names persist. A new sandbox is filled from the seed; the profile's settings (and, unless sound, its quiet
-    settings), then the given `--set` settings, are written into its SYS4REG.INI on every start."""
+    settings), then the given `--set` settings, are written into its settings file (SYS4REG.INI) on every start."""
     sandbox = sandbox_dir(target, name, context)
     if name == "fresh" and sandbox.exists():
         shutil.rmtree(sandbox)
@@ -242,8 +243,7 @@ def prepare_sandbox(target: str, name: str, seed: str | None, sound: bool, profi
     overrides = {**profile.settings, **({} if sound else profile.quiet), **(settings or {})}
     if overrides:
         ini = profile_root / profile.settings_file
-        text = ini.read_bytes().decode("cp932") if ini.is_file() else ""
-        ini.write_bytes(update_ini(text, overrides).encode("cp932"))
+        profile.write_settings(ini, update_ini(profile.read_settings(ini), overrides))
         log(f"wrote {', '.join(f'{k}={v}' for k, v in overrides.items())} into {ini}")
     return sandbox, profile_root
 
@@ -436,6 +436,19 @@ class Profile:
     local_saves_folder: str | None = None       # or the folder there that it keeps them in
     registry: RegistrySettings | None = None    # its settings are registry values
     button_labels: dict[str, str] = field(default_factory=dict)   # the original's dialog buttons -> the install's
+
+    @property
+    def text(self) -> sys_generation.FileText:
+        """How the engine's generation holds text, which its settings file names: cp932, or SYS5's UTF-16."""
+        name = self.settings_file.upper()
+        return next((known.text for known in sys_generation.ALL if known.settings_file == name), sys_generation.CP932)
+
+    def read_settings(self, path: Path | None) -> str:
+        """A settings file's text, empty when there is none."""
+        return path.read_bytes().decode(self.text.encoding).removeprefix("\ufeff") if path and path.is_file() else ""
+
+    def write_settings(self, path: Path, text: str) -> None:
+        path.write_bytes(text.encode(self.text.encoding))
 
     def button_names(self, button: str) -> set[str]:
         """The labels an `answer` step's button may have in this install, folded for comparing: the one the step gives

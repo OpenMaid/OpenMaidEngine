@@ -33,6 +33,9 @@
 //                             profile's [native.models] advance) it sets the slot's controller's track 0 to the time
 //                             and the delta to 0; null removes the hook, and each clock runs on from there.
 //
+// SYS5's engine calls the W functions, with text in UTF-16: config.wide hooks those in place of MessageBoxA,
+// DefWindowProcA, joyGetDevCapsA and SHGetFolderPathA, and gives and takes a box's text as UTF-16LE bytes.
+//
 // Facts behind each hook: docs/engine-re.md, "Where native input comes from" and "Driving native AGE".
 
 const held = new Set();
@@ -43,6 +46,11 @@ const hooked = new Set();       // modules whose hooks are in place (hooked() re
 const attempted = new Set();    // modules tried once: a hook that failed is reported as hook-error, not retried
 let warps = { count: 0, last: null };   // SetCursorPos calls since the driver last asked
 const OFFSCREEN = -32000;
+
+// The name of a function the engine calls in its A or its W form.
+function textual(name) {
+    return name + (config.wide ? 'W' : 'A');
+}
 
 function report(kind, fields) {
     send(Object.assign({ kind }, fields || {}));
@@ -55,6 +63,19 @@ function cstring(pointer, limit) {
         const value = pointer.add(i).readU8();
         if (value === 0) break;
         bytes.push(value);
+    }
+    return bytes;
+}
+
+// The bytes of a text the engine passes, of at most `limit` characters.
+function engineText(pointer, limit) {
+    if (!config.wide) return cstring(pointer, limit);
+    const bytes = [];
+    if (pointer.isNull()) return bytes;
+    for (let i = 0; i < limit; i++) {
+        const value = pointer.add(i * 2).readU16();
+        if (value === 0) break;
+        bytes.push(value & 0xff, value >> 8);
     }
     return bytes;
 }
@@ -142,7 +163,7 @@ function hookUser32(module) {
     }, 'int', ['int', 'int'], 'stdcall'));
 
     mapVirtualKey = new NativeFunction(module.getExportByName('MapVirtualKeyA'), 'uint', ['uint', 'uint'], 'stdcall');
-    hookMessageBoxA(module.getExportByName('MessageBoxA'));
+    hookMessageBox(module.getExportByName(textual('MessageBox')));
     countButtonClicks(module);
     if (config.background) keepInBackground(module);
 }
@@ -206,7 +227,7 @@ function buttonClicks() {
 //                       thread and spends the permission; LSFW_UNLOCK follows. If the permission survives, the lock is
 //                       kept and retried every second until it is gone.
 //   ShowWindow          the same, for an engine that creates its window hidden and then shows it (ARCGameEngine 0.87D).
-//   DefWindowProcA      SC_MINIMIZE leaves the minimized window inactive in its thread, as a user's minimize of the
+//   DefWindowProcA/W    SC_MINIMIZE leaves the minimized window inactive in its thread, as a user's minimize of the
 //                       foreground window does: a hidden helper window on AGE's thread takes the activation. Windows
 //                       makes a restored window that is still active in its thread the foreground one even without the
 //                       permission. SC_RESTORE then restores with SW_SHOWNOACTIVATE.
@@ -336,20 +357,20 @@ long __attribute__((stdcall)) replacement(void *window, unsigned int message, un
     pointers.get_active.writePointer(module.getExportByName('GetActiveWindow'));
     pointers.set_active.writePointer(module.getExportByName('SetActiveWindow'));
     pointers.helper.writePointer(NULL);
-    pointers.original.writePointer(Interceptor.replaceFast(module.getExportByName('DefWindowProcA'),
+    pointers.original.writePointer(Interceptor.replaceFast(module.getExportByName(textual('DefWindowProc')),
         cFunction(commands, 'replacement')));
     systemCommandHook = { commands, pointers };
 }
 
-// MessageBoxA's replacement is C, not a JS NativeCallback: a shown box runs its modal loop inside the call, and
+// MessageBox's replacement is C, not a JS NativeCallback: a shown box runs its modal loop inside the call, and
 // with a JS frame around that loop AGE died (0xC000041D) as soon as the box painted. JS runs only for the policy
 // lookup before the call and the report after it.
 let messageBoxHook = null;    // keeps the CModule and its callbacks alive
 
-function hookMessageBoxA(messageBoxA) {
+function hookMessageBox(messageBox) {
     const lookup = new NativeCallback((text, caption, style) => {
-        const body = cstring(text, 4096);
-        const title = hex(cstring(caption, 512));
+        const body = engineText(text, 4096);
+        const title = hex(engineText(caption, 512));
         const policy = config.dialogs.find(dialog => startsWith(body, dialog.match));
         if (policy !== undefined) {
             report('dialog', { text: hex(body), caption: title, style, answered: policy.answer });
@@ -359,7 +380,7 @@ function hookMessageBoxA(messageBoxA) {
         return 0;
     }, 'int', ['pointer', 'pointer', 'uint']);
     const closed = new NativeCallback((text, result) => {
-        report('dialog-closed', { text: hex(cstring(text, 4096)), result });
+        report('dialog-closed', { text: hex(engineText(text, 4096)), result });
     }, 'void', ['pointer', 'int']);
     const pointers = cPointers('original');
     const module = new CModule(`
@@ -378,7 +399,7 @@ int __attribute__((stdcall)) replacement(void *owner, const char *text, const ch
     return result;
 }
 `, Object.assign({ dialog_lookup: lookup, dialog_closed: closed }, pointers));
-    pointers.original.writePointer(Interceptor.replaceFast(messageBoxA, cFunction(module, 'replacement')));
+    pointers.original.writePointer(Interceptor.replaceFast(messageBox, cFunction(module, 'replacement')));
     messageBoxHook = { module, lookup, closed, pointers };
 }
 
@@ -397,15 +418,16 @@ function hookWinmm(module) {
     };
     replace('joyGetPosEx', 167, ['uint', 'pointer']);              // JOYERR_UNPLUGGED
     replace('joyGetPos', 167, ['uint', 'pointer']);
-    replace('joyGetDevCapsA', 167, ['uint', 'pointer', 'uint']);
+    replace(textual('joyGetDevCaps'), 167, ['uint', 'pointer', 'uint']);
     if (failed.length) throw new Error(failed.join('; '));
 }
 
 function hookShell32(module) {
-    const target = module.findExportByName('SHGetFolderPathA');
+    const name = textual('SHGetFolderPath');
+    const target = module.findExportByName(name);
     if (target === null) {
         // Unhooked, AGE would keep its saves in the real folders: say so now, not as a leak found at shutdown.
-        if (config.folders !== null) throw new Error('SHGetFolderPathA is not exported; the save sandbox cannot redirect AGE');
+        if (config.folders !== null) throw new Error(`${name} is not exported; the save sandbox cannot redirect AGE`);
         return;
     }
     Interceptor.attach(target, {
@@ -419,7 +441,8 @@ function hookShell32(module) {
                 report('folder', { csidl: this.csidl, redirected: false });
                 return;
             }
-            this.out.writeUtf8String(folder);            // the driver only passes ASCII paths
+            if (config.wide) this.out.writeUtf16String(folder);
+            else this.out.writeUtf8String(folder);       // the driver only passes ASCII paths
             result.replace(ptr(0));                     // S_OK
             report('folder', { csidl: this.csidl, redirected: true, path: folder });
         },
