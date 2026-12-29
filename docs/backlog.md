@@ -968,7 +968,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 - **Onboard 百千の定にかわたれし剋 (hyakusen, AGE 5.02, catalog `S5IC502`, scripts `SYS5502`).** The user, 2026-12-28, set its
   install up as the next game. It is the first of SYS5, so its generation comes first, by the design
   (`superpowers/specs/2026-12-28-sys5-design.md`), whose §9 has the milestones. What every SYS5 game needs is on
-  `feature/sys5` and the game's own part on `feature/hyakusen`; they reach `develop` only after SYS3 does.
+  `feature/sys5` with the game's own part, merged into it 2026-12-29; it reaches `develop` only after SYS3 does.
   - **Milestone 0 is done (2026-12-28): SYS5's files are read and written** (`sys4-format-notes.md`, "SYS5 catalogs and
     scripts"). Every intake check passes: 1,279 scripts, 258 of them in three appends, 4,803,198 instructions, 356 distinct
     opcodes, of which only `0x264` has no handler (9 sites in `ALLMAP`, `SHOWALLMAP` and `DRAWBF`). Saved prefix
