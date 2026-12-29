@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using Ome.Engine.Model;
+using Ome.Engine.Sys4;
 
 namespace Ome.Engine.Persistence;
 
@@ -17,9 +18,10 @@ public static class NativeGfxPersistenceCodec
         int RangeCount,
         byte[] RangeRecord) Capture(GfxState gfx,
             int gfxRecordSize = NativeGfxSaveLayout.BaseRecordSize,
-            IReadOnlyList<AdvTextSourceObjects>? sourceText = null)
+            IReadOnlyList<AdvTextSourceObjects>? sourceText = null,
+            FileText? text = null)
     {
-        NativeGfxSaveLayout layout = NativeGfxSaveLayout.FromRecordSize(gfxRecordSize);
+        NativeGfxSaveLayout layout = NativeGfxSaveLayout.FromRecordSize(gfxRecordSize, text);
         // Presented text's glyphs are saved as the source text's (localization spec §8).
         GfxPersistenceSnapshot snapshot = gfx.CapturePersistenceSnapshot(sourceText);
         // context_state_serialize copies the op-0x71 page snapshot of the native record table verbatim.
@@ -52,11 +54,11 @@ public static class NativeGfxPersistenceCodec
                     reload));
         }
         var objects = state.GfxObjects
-            .Select(item => (item.Handle, DecodeObject(item.Record, state.LegacyTightGfxLayout)))
+            .Select(item => (item.Handle, DecodeObject(item.Record, state)))
             .ToArray();
         return new GfxPersistenceSnapshot(
             surfaces, objects, state.RangeTransformFirst, state.RangeTransformCount,
-            DecodeObject(state.RangeTransformRecord, state.LegacyTightGfxLayout));
+            DecodeObject(state.RangeTransformRecord, state));
     }
 
     // The 100 picture records of a save of layout 2: resource id, reload flag, and whether something was drawn over the
@@ -81,7 +83,7 @@ public static class NativeGfxPersistenceCodec
         int At(int offset) => layout.FieldOffset(offset);
         byte[] raw = value.NativePersistenceRecord?.Length == layout.RecordSize
             ? value.NativePersistenceRecord.ToArray()
-            : CreateDefaultObjectRecord(layout.RecordSize);
+            : CreateDefaultObjectRecord(layout);
         int flags = ReadInt(raw, 0);
         flags = value.Visible ? flags | 1 : flags & ~1;
         flags = value.OneShotColorEnabled || value.ScaleEnabled
@@ -148,6 +150,8 @@ public static class NativeGfxPersistenceCodec
         WriteVector(raw, At(0x244), value.RotationAxis);
         WriteScaleMatrix(raw, At(0x250), value.ScaleCycleTarget);
         WriteTranslationMatrix(raw, At(0x290), value.TranslationCycleTarget);
+        if (layout.HasOneWayCycle)
+            WriteInt(raw, NativeGfxSaveLayout.OneWayCycleAt, value.TranslationCycleOneWay ? 1 : 0);
         WriteInt(raw, At(0x2d0), unchecked((int)value.OneShotAnimationControlFlags));
         if (layout.HasRotationCache)
         {
@@ -162,9 +166,10 @@ public static class NativeGfxPersistenceCodec
         return raw;
     }
 
-    private static GfxState.GfxObject DecodeObject(ReadOnlySpan<byte> raw, bool legacyTightLayout)
+    private static GfxState.GfxObject DecodeObject(ReadOnlySpan<byte> raw, NativeNumberedSaveState state)
     {
-        NativeGfxSaveLayout layout = NativeGfxSaveLayout.FromRecordSize(raw.Length);
+        bool legacyTightLayout = state.LegacyTightGfxLayout;
+        NativeGfxSaveLayout layout = NativeGfxSaveLayout.FromRecordSize(raw.Length, state.Text);
         int At(int offset) => layout.FieldOffset(offset);
         int left = ReadInt(raw, 8), top = ReadInt(raw, 0x0c);
         int right = ReadInt(raw, 0x10), bottom = ReadInt(raw, 0x14);
@@ -180,7 +185,7 @@ public static class NativeGfxPersistenceCodec
         {
             PostBindStaticColorBlend = latchesAlpha,
             NativePersistenceRecord = legacyTightLayout
-                ? CreateDefaultObjectRecord(raw.Length)
+                ? CreateDefaultObjectRecord(layout)
                 : raw.ToArray(),
             Visible = (flags & 1) != 0,
             SourceSlot = ReadInt(raw, 4),
@@ -234,6 +239,7 @@ public static class NativeGfxPersistenceCodec
             RotationAxis = ReadVector(raw, At(0x244)),
             ScaleCycleTarget = ReadScale(raw, At(0x250)),
             TranslationCycleTarget = ReadMatrixTranslation(raw, At(0x290)),
+            TranslationCycleOneWay = layout.HasOneWayCycle && ReadInt(raw, NativeGfxSaveLayout.OneWayCycleAt) == 1,
             OneShotAnimationControlFlags = unchecked((uint)ReadInt(raw, At(0x2d0))),
             ScaleCycleEnabled = (flags & 4) != 0 && ReadInt(raw, At(0x224)) > 0,
             RotationEnabled = (flags & 4) != 0 && ReadInt(raw, At(0x228)) > 0,
@@ -355,10 +361,9 @@ public static class NativeGfxPersistenceCodec
 
     // A new object's record, as gfx_object_init_default fills one (4.82J's @0x4caed0 leaves the padding of its aligned
     // record unwritten): the colours and the cyclic colour's target -1, the eight matrices the identity, the rest 0.
-    private static byte[] CreateDefaultObjectRecord(int recordSize)
+    private static byte[] CreateDefaultObjectRecord(NativeGfxSaveLayout layout)
     {
-        NativeGfxSaveLayout layout = NativeGfxSaveLayout.FromRecordSize(recordSize);
-        byte[] raw = new byte[recordSize];
+        byte[] raw = new byte[layout.RecordSize];
         WriteInt(raw, 0x60, -1);
         WriteInt(raw, 0x64, -1);
         foreach (int matrixOffset in new[] { 0x6c, 0xac, 0xec, 0x12c, 0x16c, 0x1ac, 0x250, 0x290 })

@@ -48,6 +48,10 @@ public sealed record NativeNumberedSaveState(
     /// not, and its record size is 0 (<see cref="NativeNumberedSaveCodec.PictureLayout"/>).</summary>
     public bool HoldsRetainedGraphics => GraphicsRecordSize != 0;
 
+    /// <summary>How the save holds its strings, which its magic says (<see cref="NativeSaveMetadata.Text"/>). It also tells AGE
+    /// 5.02's graphics records from 4.82J's (<see cref="NativeGfxSaveLayout.HasOneWayCycle"/>).</summary>
+    public FileText Text { get; init; } = FileText.Cp932;
+
     public const int ResourceRecordsSize = 300 * 4;
     public const int SurfaceRecordsSize = 20_000;
     public const int GfxRecordSize = NativeGfxSaveLayout.BaseRecordSize;
@@ -79,8 +83,7 @@ public static class NativeNumberedSaveCodec
     private const int FrameSize = 0x414;
     private const int FixedSuffixSize = 0x414;
     private const int FrameReturnCapacity = 256;
-    /// <param name="text">How the save holds its strings, cp932 by default (<see cref="NativeSaveMetadata.Text"/>).</param>
-    public static byte[] Encode(NativeNumberedSaveState state, FileText? text = null)
+    public static byte[] Encode(NativeNumberedSaveState state)
     {
         ArgumentNullException.ThrowIfNull(state);
         ValidateState(state);
@@ -89,7 +92,7 @@ public static class NativeNumberedSaveCodec
             : null;
 
         int cutoff = state.Frames.Count - 1;
-        byte[] strings = EncodeStrings(state.StringGlobals, text ?? FileText.Cp932);
+        byte[] strings = EncodeStrings(state.StringGlobals, state.Text);
         int stringDwords = strings.Length / 4;
         int bankDwords = checked(
             state.IntegerGlobals.Count + state.FloatGlobals.Count + state.StringGlobals.Count
@@ -162,6 +165,7 @@ public static class NativeNumberedSaveCodec
     {
         if (saveLayout is not (RetainedGraphicsLayout or PictureLayout))
             throw new InvalidDataException($"A numbered save of layout {saveLayout} cannot be read.");
+        text ??= FileText.Cp932;
         bool retained = saveLayout == RetainedGraphicsLayout;
         int recordsShift = Shift(soundEffects), shift = Shift(soundEffects, retained);
         if (payload.Length < CountsAt + shift)
@@ -192,7 +196,7 @@ public static class NativeNumberedSaveCodec
         at += 4;
         int stringBytes = checked(stringDwords * 4);
         Require(payload, at, stringBytes, "numbered-save string blob");
-        string[] strings = DecodeStrings(payload.Slice(at, stringBytes), counts[2], text ?? FileText.Cp932);
+        string[] strings = DecodeStrings(payload.Slice(at, stringBytes), counts[2], text);
         at += stringBytes;
         int[] pointers = ReadInts(payload, at, counts[3]);
         at = checked(at + counts[3] * 4);
@@ -206,7 +210,7 @@ public static class NativeNumberedSaveCodec
                 throw new InvalidDataException("A numbered save of layout 2 holds no retained graphics.");
             return new NativeNumberedSaveState(
                 ReadInt(payload, 4), ReadInt(payload, 8), soundEffectIds, resources, surfaces, frames,
-                integers, floats, strings, pointers, floatPointers, stringPointers, [], 0, 0, [], GraphicsRecordSize: 0);
+                integers, floats, strings, pointers, floatPointers, stringPointers, [], 0, 0, [], GraphicsRecordSize: 0) { Text = text };
         }
 
         int gfxRecordSize = ReadNonNegative(payload, at, "gfx record size");
@@ -240,7 +244,7 @@ public static class NativeNumberedSaveCodec
         return new NativeNumberedSaveState(
             ReadInt(payload, 4), ReadInt(payload, 8), soundEffectIds, resources, surfaces, frames,
             integers, floats, strings, pointers, floatPointers, stringPointers, objects,
-            rangeFirst, rangeCount, rangeRecord, legacyTightGfxLayout, gfxRecordSize);
+            rangeFirst, rangeCount, rangeRecord, legacyTightGfxLayout, gfxRecordSize) { Text = text };
     }
 
     private static (NativeSavedGfxObject[] Objects, int After) ReadGfxObjects(

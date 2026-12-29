@@ -69,7 +69,7 @@ public sealed record NativeSaveInfo(
             numbered = NativeNumberedSaveCodec.Decode(document.Payload, soundEffects: soundEffects,
                                                       saveLayout: document.Metadata.SaveVersion1,
                                                       text: document.Metadata.Text);
-            byte[] reencoded = NativeNumberedSaveCodec.Encode(numbered, document.Metadata.Text);
+            byte[] reencoded = NativeNumberedSaveCodec.Encode(numbered);
             bytesAgree = reencoded.AsSpan().SequenceEqual(document.Payload);
             sectionsAgree = NativeSaveDiff.Compare(document, document with { Payload = reencoded }).Differences.Count == 0;
         }

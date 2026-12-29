@@ -105,6 +105,8 @@ public sealed partial class GfxState
         public (double X, double Y, double Z) TranslationCycleTarget;
         public bool TranslationCycleEnabled;
         public long TranslationCycleStartMs = -1;
+        // Op 0x264's flag (AGE 5.02, obj+0x2e0): the cycle runs one way and starts again, in place of there and back.
+        public bool TranslationCycleOneWay;
     }
 
     public long CurrentObject { get => _scene.CurrentObject; private set => _scene.CurrentObject = value; }
@@ -425,7 +427,7 @@ public sealed partial class GfxState
             TranslationCyclePeriodMs = s.TranslationCyclePeriodMs,
             TranslationCycleTarget = s.TranslationCycleTarget,
             TranslationCycleEnabled = s.TranslationCycleEnabled,
-            TranslationCycleStartMs = s.TranslationCycleStartMs,
+            TranslationCycleStartMs = s.TranslationCycleStartMs, TranslationCycleOneWay = s.TranslationCycleOneWay,
         };
 
     /// <summary>draw-texture bind (gfx_object_bind_draw): object <paramref name="handle"/> draws surface
