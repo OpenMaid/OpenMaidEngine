@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import sys
 import tempfile
 from pathlib import Path
@@ -53,6 +54,17 @@ def test_hash_and_catalog_identity() -> None:
             },
             "catalog identity is read from the fixed header without loading game content",
         )
+
+        text = "百千の定にかわたれし剋"
+        catalog.write_bytes("S5IC502 ".encode("utf-16-le") + text.encode("utf-16-le").ljust(464, b"\0"))
+        check(read_catalog_identity(catalog) == {"catalog_revision": "S5IC502", "title": text},
+              "a SYS5 catalog's names are read in UTF-16")
+        try:
+            catalog.write_bytes(b"S4AC433 ".ljust(300, b"\0"))
+            read_catalog_identity(catalog)
+            check(False, "a file that is no game's catalog is refused")
+        except ValueError:
+            check(True, "a file that is no game's catalog is refused")
 
 
 def test_manifest_keeps_profile_runtime_and_range_provenance_separate() -> None:
@@ -193,7 +205,26 @@ def test_an_unpacked_executable_is_laid_out_from_its_file() -> None:
               and (outdir / "range_00400000.bin").read_bytes() == image, "unless asked to")
 
 
+def test_an_executable_linked_elsewhere_is_laid_out_at_0x400000() -> None:
+    pe = bytearray(synthetic_pe(0x10C0000, [0x1004]))
+    struct.pack_into("<II", pe, 0x98 + 56, 0x3000, 0x400)
+    struct.pack_into("<II", pe, 0x404, 0x10C1234, 0x10C5678)         # the first is a relocation site
+    with tempfile.TemporaryDirectory() as directory:
+        executable, outdir = Path(directory) / "AGE.exe", Path(directory) / "engine-dump"
+        executable.write_bytes(bytes(pe))
+        check(capture_from_file(executable, {}, outdir) == 0
+              and [path.name for path in outdir.glob("range_*")] == ["range_00400000.bin"], "it is named by that base")
+        image = (outdir / "range_00400000.bin").read_bytes()
+        check(struct.unpack_from("<II", image, 0x1004) == (0x401234, 0x10C5678), "its relocation sites alone are moved")
+        manifest = json.loads((outdir / "manifest.json").read_text(encoding="utf-8"))
+        entry = manifest["dumped_ranges"][0]
+        check(manifest["runtime_module"]["image_base"] == "0x10c0000" and entry["rebased_from"] == "0x10c0000"
+              and entry["base"] == "0x400000" and entry["sha256"] == hashlib.sha256(image).hexdigest(),
+              "the manifest keeps both bases, and the hash is the file's")
+
+
 def main() -> int:
+    test_an_executable_linked_elsewhere_is_laid_out_at_0x400000()
     test_an_unpacked_executable_is_laid_out_from_its_file()
     test_hash_and_catalog_identity()
     test_a_relocated_module_is_taken_back_to_its_preferred_base()

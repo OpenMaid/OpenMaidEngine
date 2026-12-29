@@ -21,6 +21,9 @@ After ``--wait`` seconds (AGE has unpacked itself by then) it dumps and ends the
 
 ``--from-file`` starts nothing: it lays the install's executable out as Windows would load it. That is the engine's code
 only when the executable is not packed, as めいどいんばに～'s MAIN.EXE is not; its data is the file's, not a running game's.
+
+Every module is written at 0x400000, wherever it ran or is linked for (百千の定にかわたれし剋's 5.02 is linked at 0x10c0000),
+when its file has the relocations for that.
 """
 from __future__ import annotations
 
@@ -35,9 +38,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import paths
+import sys_generation
 
 OUTDIR = paths.BUILD / "engine-dump"   # main() points it at build/engines/<id>/engine-dump for --reference
 CHUNK = 2 * 1024 * 1024
+IMAGE_BASE = 0x400000   # where every tool reads an image (operand_access.py's IMAGE_BASE, the Ghidra images)
 
 # A landmark is only a convenience check after its RVA has been proven for that exact executable.
 # Absence is the correct default for a new profile; capture itself never depends on a landmark.
@@ -113,16 +118,18 @@ def sha256_file(path: Path) -> str:
 
 
 def read_catalog_identity(path: Path) -> dict[str, str]:
-    header = path.read_bytes()[:264]
-    if len(header) < 264:
+    data = path.read_bytes()
+    generation = sys_generation.of_catalog(data)
+    if generation is None:
+        raise ValueError(f"{path}: not a game's catalog")
+    text = generation.text
+    header = sys_generation.list_header(text)
+    title = data[header.title_at:header.title_at + header.title_size]
+    if len(title) < header.title_size:
         raise ValueError(f"{path}: catalog header is truncated")
-
-    def cstring(data: bytes) -> str:
-        return data.split(b"\0", 1)[0].decode("cp932", errors="replace").rstrip(" ")
-
     return {
-        "catalog_revision": cstring(header[:8]),
-        "title": cstring(header[8:264]),
+        "catalog_revision": text.magic(data).rstrip(" "),
+        "title": text.field(title).rstrip(" "),
     }
 
 
@@ -299,27 +306,27 @@ def undo_relocations(image: bytearray, sites: list[int], delta: int) -> int:
 
 
 def rebase_module(outdir: Path, entry: dict[str, object], executable: Path) -> None:
-    """Write a module Windows relocated at its preferred base, as range_<preferred>.bin, so every tool reads the
-    image as it reads the packed builds' (operand_access.py's IMAGE_BASE, the Ghidra images at 0x400000). The
-    manifest's runtime_module keeps the base it ran at; the entry keeps it as rebased_from. A module at its preferred
-    base needs nothing, so its relocation table is not read: 4.72's lies past the file."""
+    """Write a module that is not at IMAGE_BASE as if it were, as range_00400000.bin, so every tool reads the image as it
+    reads the packed builds'. Windows may have moved it, or it may be linked for another base. The manifest's
+    runtime_module keeps the base it ran at; the entry keeps it as rebased_from. A module at IMAGE_BASE needs nothing, so
+    its relocation table is not read: 4.72's lies past the file."""
     loaded = int(str(entry["base"]), 16)
-    pe = executable.read_bytes()
-    if loaded == pe_image_base(pe):
+    if loaded == IMAGE_BASE:
         return
-    preferred, sites = pe_base_relocations(pe)
+    _, sites = pe_base_relocations(executable.read_bytes())
     if not sites:
         return
     old = outdir / str(entry["file"])
     image = bytearray(old.read_bytes())
-    undone = undo_relocations(image, sites, loaded - preferred)
-    entry["file"] = f"range_{preferred:08x}.bin"
+    undone = undo_relocations(image, sites, loaded - IMAGE_BASE)
+    entry["file"] = f"range_{IMAGE_BASE:08x}.bin"
     (outdir / str(entry["file"])).write_bytes(image)
     old.unlink()
     entry["rebased_from"] = str(entry["base"])
-    entry["base"] = f"0x{preferred:x}"
+    entry["base"] = f"0x{IMAGE_BASE:x}"
+    entry["sha256"] = hashlib.sha256(image).hexdigest()
     entry["relocations_undone"] = undone
-    print(f"[frida] rebased age-module 0x{loaded:x} -> 0x{preferred:x} ({undone} relocations undone)")
+    print(f"[frida] rebased age-module 0x{loaded:x} -> 0x{IMAGE_BASE:x} ({undone} relocations changed)")
 
 
 def build_manifest(
@@ -364,6 +371,7 @@ def capture_from_file(executable: Path, provenance: dict[str, object], outdir: P
     (outdir / name).write_bytes(image)
     entry = {"base": f"0x{base:x}", "tag": "age-module", "file": name, "declared_size": len(image),
              "captured_bytes": len(image), "gaps": [], "file_size": len(image), "sha256": hashlib.sha256(image).hexdigest()}
+    rebase_module(outdir, entry, executable)
     runtime = {"age_path": str(executable), "age_base": f"0x{base:x}", "age_size": len(image)}
     captured_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     manifest = build_manifest(provenance, runtime, [entry], "file", captured_at)
