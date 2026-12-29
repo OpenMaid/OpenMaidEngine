@@ -967,8 +967,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   reason. The first step is a design spec for games without an AGE install.
 - **Onboard 百千の定にかわたれし剋 (hyakusen, AGE 5.02, catalog `S5IC502`, scripts `SYS5502`).** The user, 2026-12-28, set its
   install up as the next game. It is the first of SYS5, so its generation comes first, by the design
-  (`superpowers/specs/2026-12-28-sys5-design.md`), whose §9 has the milestones. What every SYS5 game needs is on
-  `feature/sys5` with the game's own part, merged into it 2026-12-29; it reaches `develop` only after SYS3 does.
+  (`superpowers/specs/2026-12-28-sys5-design.md`), whose §9 has the milestones. All of it is on `develop` since 2026-12-29.
   - **Milestone 0 is done (2026-12-28): SYS5's files are read and written** (`sys4-format-notes.md`, "SYS5 catalogs and
     scripts"). Every intake check passes: 1,279 scripts, 258 of them in three appends, 4,803,198 instructions, 356 distinct
     opcodes, of which only `0x264` has no handler (9 sites in `ALLMAP`, `SHOWALLMAP` and `DRAWBF`). Saved prefix
@@ -1049,8 +1048,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 
   Done when it stands at P3 and M3, as the other games do.
 - **Onboard みんな大好き子づくりばんちょう (kozukuri, AGE 3.35E, catalog `S3IC335`, scripts `SYS3335`).** The eighth SYS3 game and the
-  second of the Anastasia brand. The work is on `feature/sys3` (merged there
-  2026-12-28) and stays off `develop` until the user says so. It
+  second of the Anastasia brand. The work is on `develop` since 2026-12-29. It
   stands at **P3** and **M3** since 2026-12-28.
   - **Steps 1 and 2 are done (2026-12-28), P0.** Every intake check passes: 474 scripts (361 base, 113 append across three
     append catalogs, `APPEND01.AAI` 437 entries, `APPEND02.AAI` 440, `APPEND03.AAI` 409); 1,649,635 instructions, 203
@@ -1095,7 +1093,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   Done at P3 and M3, or where the user stops it.
 - **Onboard 魔法が世界を救います！ (mahosuku, AGE 3.32A, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "go ahead and
   bring mahosuku up to the same level" (the other SYS3 games' P3 and M3). The seventh SYS3 game and the first of the Anastasia brand.
-  The work is on `feature/sys3` (merged there 2026-12-28) and stays off `develop` until the user says so. It stands at **P3** and
+  The work is on `develop` since 2026-12-29. It stands at **P3** and
   **M3** since 2026-12-28.
   - **Steps 1 and 2 are done (2026-12-27), P0.** Every intake check passes: 102 scripts and no append; 490,961 instructions, 171
     distinct opcodes, none without a handler and none no supported game uses; 7,217 catalog entries in five archives, 105
@@ -1135,8 +1133,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 
   Done at P3 and M3, or where the user stops it.
 - **Onboard 峰深き瀬にたゆたう唄 (tayuuta, AGE 3.32I, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "let's get
-  started on tayuuta". The sixth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until
-  the user says so. It stands at **P3** and **M3** since 2026-12-27.
+  started on tayuuta". The sixth SYS3 game. The work is on `develop` since 2026-12-29. It stands at **P3** and **M3** since 2026-12-27.
   - **Steps 1 and 2 are done (2026-12-27), P0.** Every intake check passes: 2,314 scripts and no append; 2,864,324 instructions,
     202 distinct opcodes, one of them without a handler (`0x31`, at two sites of `SHOPMAIN`); 19,743 catalog entries in five archives,
     118 placeholders beside them, no name without a file. Saved prefix `[504510, 1, 1903, 1, 1, 1]`, full banks
@@ -1177,8 +1174,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 
   Done at P3 and M3, or where the user stops it.
 - **Onboard 冥色の隷姫 (reiki, AGE 3.30D, catalog `S3IC324`, scripts `SYS3324`).** The user, 2026-12-27: "Let's take on reiki
-  next". The fifth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until the user says
-  so. It stands at **P3** and **M3** since 2026-12-27.
+  next". The fifth SYS3 game. The work is on `develop` since 2026-12-29. It stands at **P3** and **M3** since 2026-12-27.
   - **Steps 1 and 2 are done (2026-12-27), P0.** Every intake check passes: 461 scripts, no append and none of them loose;
     1,839,642 instructions, 194 distinct opcodes, none without a handler; 14,243 catalog entries in five archives, no
     placeholder, and one name without a file (`OP.MPG`, which lies loose). Saved prefix `[158436, 1, 116, 1, 1, 1]`, full banks
@@ -1220,8 +1216,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 
   Done at P3 and M3, or where the user stops it.
 - **Onboard 空帝戦騎 (kuutei, AGE 3.21F, catalog `S3IC321`, scripts `SYS3321`).** The user, 2026-12-27: "let's get started on
-  bringing kuutei up to the same standard". The fourth SYS3 game. The work is on `feature/sys3` (merged there 2026-12-27)
-  and stays off `develop` until the user says so. It stands at **P3** and **M3** since 2026-12-27.
+  bringing kuutei up to the same standard". The fourth SYS3 game. The work is on `develop` since 2026-12-29. It stands at **P3** and **M3** since 2026-12-27.
   - **Steps 1 and 2 are done (2026-12-27), P0.** Every intake check passes: 419 scripts and no append; 3,381,399 instructions,
     198 distinct opcodes, one of them without a handler (`0x38`, at one site of `SC_DEBUG`) and 10 that 幻燐の姫将軍2 never uses;
     12,344 catalog entries in five archives, 10,015 of them placeholders, and one name without a file (`OP.MPG`, which lies
@@ -1255,7 +1250,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   Done at P3 and M3, or where the user stops it.
 - **Onboard 幻燐の姫将軍2 (pg2, AGE 3.09H, catalog `S3IC309`, scripts `SYS3309`).** The user, 2026-12-26: "Go ahead and delete
   the merged branches, then let's pick up pg2 next". The third SYS3 game, and the first whose install has an append
-  (`APPEND.AAI`). The work is on `feature/sys3` (merged there 2026-12-27) and stays off `develop` until the user says so. It stands at **P3** and
+  (`APPEND.AAI`). The work is on `develop` since 2026-12-29. It stands at **P3** and
   **M3** since 2026-12-27.
   - **Steps 1 and 2 are done (2026-12-26), P0.** Every intake check passes: 572 scripts, 21 of them the append's; 1,620,397
     instructions, 207 distinct opcodes, 6 of them without a handler (`0x17`, `0x37`, `0x1c0`, `0x1c2`, `0x1c3`, `0x1c5`; 1,350
@@ -1289,8 +1284,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 - **Onboard 戦女神2 (bg2, AGE 3.37C, catalog `S3IC288`, scripts `SYS3288` and `SYS3290`).** The user, 2026-12-26, on logging
   the mod notes and turning to it: "Yeah, do all that and start on bg2". The second SYS3 game, taken in to show what is
   the generation's and what is an engine build's before SYS3 mods are designed
-  (`superpowers/specs/2026-12-26-sys3-mods-notes.md`, whose §5 has its answers). The work is on
-  `feature/sys3` (merged there 2026-12-26) and stays off `develop` until the user says so. It stands at **P3** and **M3** since 2026-12-26 (its
+  (`superpowers/specs/2026-12-26-sys3-mods-notes.md`, whose §5 has its answers). The work is on `develop` since 2026-12-29. It stands at **P3** and **M3** since 2026-12-26 (its
   manifest's `support`).
   - **Steps 1 to 3 are done (2026-12-26).** Every intake check passes (`build/games/bg2/intake.json`): 567 scripts, 85 of
     them loose, no append; 1,188,574 instructions, 195 distinct opcodes; 15,531 catalog entries in four archives, 611 of
@@ -1344,8 +1338,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 - **Onboard めいどいんばに～ (maidinbunny, AGE 0.87D, catalog `S3IC087`, scripts `SYS3087`).** The user, 2026-12-25: "I think
   it's about time we started looking at SYS3. I have games\maidinbunny set up, so we can do our usual process to try and
   integrate it." The first SYS3 game. The design is `superpowers/specs/2026-12-25-sys3-design.md`, whose §9 has the
-  milestones and §13 what each built. All of it, the generation's, the game's and its mods', is on
-  `feature/sys3` (merged there 2026-12-26) and stays off `develop` until the user says so. It stands at **P3** since 2026-12-25
+  milestones and §13 what each built. All of it, the generation's, the game's and its mods', is on `develop` since 2026-12-29. It stands at **P3** since 2026-12-25
   and **M3** since 2026-12-26 (its manifest's `support`, whose `limits` list what a mod cannot do there).
   - **Steps 1 to 3 are done (2026-12-25), milestones 0 and 1:** every intake check passes. 1,537 scripts, no append,
     423,613 instructions, 116 distinct opcodes. 3,150 catalog records in one archive (`DA.ALF`), 38 of them names without
