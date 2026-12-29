@@ -1,0 +1,63 @@
+# A map and what is on its floor (Lua scripting spec §9.2). Hand-written: each event names its point and gives each field's
+# cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "hyakusen.map.loaded"
+point = "hyakusen.map.loaded"
+description = """
+A map's script has laid down its walls, ground, objects, events and enemy symbols (the map_ tables). What a handler writes \
+there holds until the map is laid down again. drawing is 0 when the leader enters the map or a load brings it back, and 2 when \
+the small map asks for it."""
+
+[[event.field]]
+name = "map"
+at = "field_current_map"
+type = "int"
+
+[[event.field]]
+name = "drawing"
+at = "map_script_request"
+type = "int"
+
+[[event]]
+name = "hyakusen.floor.loaded"
+point = "hyakusen.floor.loaded"
+description = """
+The objects of a floor are read (floor_object_kinds, floor_object_actions, floor_object_params), for the field, the small \
+map's tip or the item page. The data files' floor_stage.<floor>.object is written here. The field copies the kinds into the \
+save each time it comes up, but for an object that was used."""
+
+[[event.field]]
+name = "floor"
+at = "field_current_floor"
+type = "int"
+
+[[event.field]]
+name = "objects"
+at = "floor_object_count"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "hyakusen.encounter.loaded"
+point = "hyakusen.encounter.loaded"
+description = """
+The parties of an encounter group are read, with their weights, levels and flags. The field draws one of them next; the small \
+map's tip reads them too, to name the enemies. The data files' encounter.<group>.party is written here."""
+
+[[event.field]]
+name = "group"
+at = "encounter_group"
+type = "int"
+
+[[event]]
+name = "hyakusen.party.loaded"
+point = "hyakusen.party.loaded"
+description = """
+The enemies of a party are read, up to ten with their places. A battle sets them up next; the small map's tip reads them too. \
+The data files' party_formation.<party>.slot is written here."""
+
+[[event.field]]
+name = "formation"
+at = "enemy_formation"
+type = "int"

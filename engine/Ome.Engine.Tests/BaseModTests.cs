@@ -61,7 +61,7 @@ public sealed class BaseModTests : IDisposable
     public void TheEngineShipsABaseModForEachGameWithARegistryAndItIsTheRepositorysFolder()
     {
         // The base mods, and ome-records, the library they apply record tables with (data patches spec §6.4).
-        Assert.Equal(["amayui-base", "arterial-base", "bg0-base", "bg2-base", "fuukan-base", "himegari-base",
+        Assert.Equal(["amayui-base", "arterial-base", "bg0-base", "bg2-base", "fuukan-base", "himegari-base", "hyakusen-base",
             "kamidori-base", "koukaku-base", "kozukuri-base", "kuutei-base", "labyrinth-base", "ladea-base", "mahosuku-base", "maidinbunny-base", "ome-records", "pg2-base", "reiki-base", "rhapsody-base", "sankai-base", "soukai-base",
             "soukaiv-base", "tayuuta-base", "tenmei-base",
             "verita-base"],
@@ -122,7 +122,8 @@ public sealed class BaseModTests : IDisposable
             // map's, and 冥色の隷姫's what a new game starts with, at start.written. 峰深き瀬にたゆたう唄's are that, a
             // list of enemies, a list of found things and the clips of an animation, and 魔法が世界を救います！'s the last alone.
             // みんな大好き子づくりばんちょう's boot builds every table. The boots of 蒼海の皇女たち and
-            // 蒼海のヴァルキュリア build every table too.
+            // 蒼海のヴァルキュリア build every table too. 百千の定にかわたれし剋's are a floor, an encounter group, a party of
+            // enemies, a town, a shop and a member's growth.
             ModKind kind = Assert.Single(shipped.Manifest.Accepts);
             Assert.Equal($"{game}.tables", kind.Kind);
             (string, string)[] at = game switch
@@ -155,6 +156,10 @@ public sealed class BaseModTests : IDisposable
                 "fuukan" => [("fuukan.data.layered", "tables.lua:apply_boot"), ("fuukan.floor.loaded", "tables.lua:apply_floor"),
                              ("fuukan.encounter.loaded", "tables.lua:apply_encounter"),
                              ("fuukan.party.loaded", "tables.lua:apply_party"), ("fuukan.shop.loaded", "tables.lua:apply_shop")],
+                "hyakusen" => [("hyakusen.data.layered", "tables.lua:apply_boot"), ("hyakusen.floor.loaded", "tables.lua:apply_floor"),
+                               ("hyakusen.encounter.loaded", "tables.lua:apply_encounter"),
+                               ("hyakusen.party.loaded", "tables.lua:apply_party"), ("hyakusen.town.loaded", "tables.lua:apply_town"),
+                               ("hyakusen.shop.loaded", "tables.lua:apply_shop"), ("hyakusen.growth.loaded", "tables.lua:apply_growth")],
                 "soukai" => [("soukai.data.layered", "tables.lua:apply_boot")],
                 "soukaiv" => [("soukaiv.data.layered", "tables.lua:apply_boot")],
                 "tenmei" => [("tenmei.data.layered", "tables.lua:apply_boot"), ("tenmei.map.loaded", "tables.lua:apply_map"),

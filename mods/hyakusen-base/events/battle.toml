@@ -1,0 +1,69 @@
+# The members' growth and a battle (Lua scripting spec §9.2). Hand-written: each event names its point and gives each
+# field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "hyakusen.growth.loaded"
+point = "hyakusen.growth.loaded"
+description = """
+What a member gains by level is read: values, skills and arts. CALCREVISE adds up those of its levels next. Raised each time a \
+member is worked out again, so often. The data files' growth.<member>.level is written here."""
+
+[[event.field]]
+name = "unit"
+at = "growth_unit_id"
+type = "int"
+
+[[event]]
+name = "hyakusen.battle.ready"
+point = "hyakusen.battle.ready"
+description = """
+A battle is about to begin. battle is its number, or 0 for an encounter; formation is the party of enemies, which may be \
+another one if a handler writes it. enemy_level is the level the enemies start from. Raised once for a battle."""
+
+[[event.field]]
+name = "battle"
+at = "fixed_battle_id"
+type = "int"
+
+[[event.field]]
+name = "formation"
+at = "fixed_battle_formation"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "background"
+at = "battle_background"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "bgm"
+at = "battle_bgm"
+type = "int"
+access = "rw"
+
+[[event.field]]
+name = "enemy_level"
+at = "enemy_base_level"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "hyakusen.battle.over"
+point = "hyakusen.battle.over"
+description = """
+A battle is over: result is 0 won, 1 lost, 2 fled. After a victory its Exp, money and drops are given already. A defeat raises \
+this only in a battle that may be lost. The scene that follows is chosen next, by result; a handler that writes result changes \
+which one."""
+
+[[event.field]]
+name = "battle"
+at = "fixed_battle_id"
+type = "int"
+
+[[event.field]]
+name = "result"
+at = "battle_result"
+type = "int"
+access = "rw"

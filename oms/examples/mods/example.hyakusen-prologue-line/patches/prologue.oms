@@ -1,0 +1,11 @@
+oms 1
+// A line before the first page of scene 1, プロローグ２, in SC0000: the first ADV page of a new game, after SN0000's
+// narration. A page of this game starts at the instruction that tests the game mode (G[0x0] == 2, NOVEL), before it
+// resets the text layouts: 0xc27 is that instruction of the first page, after the scene has shown its background and the
+// message window. The game's text is UTF-16, so the line can hold letters that CP932 lacks.
+patch "SC0000.BIN" fingerprint "sha256:f2fee3503adaa0d8074814bf16f73c0357af98ccb0ad5929b068b45e217db4ea"
+use hyakusen.adv
+
+before site 0xc27 {
+    "[OMS] A mod inserted this line before the first scene's opening page. Déjà vu, naïve, Zürich."
+}

@@ -1,0 +1,9 @@
+omp = 1
+id = "example.hyakusen-prologue-line"
+name = "百千の定にかわたれし剋 prologue line"
+version = "1.0.0"
+description = "Inserts a line before the first page of 百千の定にかわたれし剋's first scene, the first ADV page of a new game after the prologue's narration."
+
+[game]
+profile = "hyakusen"
+target = "native"

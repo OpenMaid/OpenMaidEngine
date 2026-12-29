@@ -53,7 +53,7 @@ public sealed partial class DataPatchTests : IDisposable
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, abi);
         // The scripts the base mods' Lua calls ([lua] calls), each a bare ret.
         byte[] helper = BareRet(profile);
-        string[] helpers = ["ADDITEM.BIN", "ADDCARD.BIN", "ADDPART.BIN", "ADDMEDAL.BIN", "ADDEXP.BIN", "CALCBATP.BIN",
+        string[] helpers = ["ADDITEM.BIN", "ADDCARD.BIN", "ADDPART.BIN", "ADDMEDAL.BIN", "ADDEXP.BIN", "ADDSKILL.BIN", "RECOVERALL.BIN", "CALCBATP.BIN",
                             "ADDSP.BIN", "GETCARDSUB.BIN", "ADDUNIT.BIN", "ORGANIZE.BIN", "ADDPARA.BIN", "CALCPTPARA.BIN",
                             "OPENSKILL.BIN"];
         return new ModLinkBase

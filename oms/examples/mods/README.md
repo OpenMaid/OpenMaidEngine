@@ -119,6 +119,21 @@ ran the same scenarios on native AGE.
   `soukaiv.game.started` through the base mod's helper, and keeps the list for the driver's `lua` step.
   `tools/drive/scenarios/port/soukaiv-base-events.steps` runs the two through every event of `soukaiv-base`.
 
+- `example.hyakusen-prologue-line` is 百千の定にかわたれし剋's first mod (`docs/modding/games/hyakusen.md`): a line before the first
+  page of scene 1 (SC0000, site 0xc27, the instruction that tests the game mode), through `hyakusen.adv`, with letters that CP932
+  lacks, since the game's text is UTF-16. `NaturalBootIntegrationTests.HyakusenPrologueFragmentIsTheFirstAdvPage` plays a new game to
+  it, and `tools/drive/scenarios/hyakusen-prologue-line.steps` plays it on both targets, native AGE on the exported `SC0000.BIN`.
+- `example.hyakusen-new-scene` adds two scripts in its own append catalog: AUTO gives scene 7990 its script and names a speaker, and
+  SCENE is two pages that a new game shows before the story, by a fragment at GAMESTART's exit. It targets `native`.
+  `NaturalBootIntegrationTests.HyakusenNewSceneModPlaysItsSceneBeforeTheStorysFirst` boots into it, and
+  `tools/drive/scenarios/hyakusen-new-scene.steps` plays it on both targets, with a save made in the scene and its load.
+- `example.hyakusen-shop-edits` is 百千の定にかわたれし剋's data file example (M3): an item renamed, a shop moved in its town, a price in it
+  lowered and a chest filled. `example.hyakusen-event-log` logs every event `hyakusen-base` raises, with its fields, gives three of item
+  104 as a play starts, and keeps the list for the driver's `lua` step. `example.hyakusen-debug-menu` opens the developers' menu at the
+  title's Quit. `ModLuaLinkTests` runs the first two headless, and `tools/drive/scenarios/port/hyakusen-base-events.steps`,
+  `hyakusen-base-events-play.steps` and `hyakusen-base-events-battle.steps` run them through every event of `hyakusen-base`, the last two
+  from that menu.
+
 - `example.koukaku-prologue-line` is 魔導巧殻's first mod (`docs/modding/games/koukaku.md`): a line before the first
   page of its opening scene (site 0xecd, the instruction that turns the tick presentation off), through `koukaku.adv`.
   `NaturalBootIntegrationTests.KoukakuPrologueFragmentIsTheFirstAdvPage` boots a new game into it, and

@@ -1,0 +1,269 @@
+oms 1
+// A scene from the mod's own append catalog, in the form of the game's scenes: the header, the place a load goes on from, the
+// screen's start, the pages, the screen's end, and an exit that goes back to SYSTEM5, which plays the scene that
+// current_scene_id names. The header, the start and the end are SC0000's.
+script "SCENE"
+use hyakusen.globals
+use hyakusen.adv
+
+    atomic {
+        script_entry()
+        set_surface_persistence_flags(0x4, 0x1)
+        set_surface_persistence_flags(0x5, 0x1)
+        set_surface_persistence_flags(0x6, 0x1)
+        set_surface_persistence_flags(0x7, 0x1)
+        set_surface_persistence_flags(0x8, 0x1)
+        set_surface_persistence_flags(0x9, 0x1)
+        set_surface_persistence_flags(0x2b, 0x1)
+        set_surface_persistence_flags(0x2c, 0x1)
+        set_surface_persistence_flags(0x2d, 0x1)
+        set_surface_persistence_flags(0x2e, 0x1)
+        set_surface_persistence_flags(0x2f, 0x1)
+        set_surface_persistence_flags(0x30, 0x1)
+        set_surface_persistence_flags(0x31, 0x1)
+        set_surface_persistence_flags(0x32, 0x1)
+        set_surface_persistence_flags(0x33, 0x1)
+        set_surface_persistence_flags(0x35, 0x1)
+        set_surface_persistence_flags(0x36, 0x1)
+        set_surface_persistence_flags(0x37, 0x1)
+        set_surface_persistence_flags(0x38, 0x1)
+        set_surface_persistence_flags(0x39, 0x1)
+        set_surface_persistence_flags(0x3a, 0x1)
+        set_surface_persistence_flags(0x3b, 0x1)
+        set_surface_persistence_flags(0x3c, 0x1)
+        set_surface_persistence_flags(0x3d, 0x1)
+        set_surface_persistence_flags(0x3f, 0x1)
+        set_surface_persistence_flags(0x40, 0x1)
+        set_surface_persistence_flags(0x41, 0x1)
+        set_surface_persistence_flags(0x42, 0x1)
+        set_surface_persistence_flags(0x43, 0x1)
+        set_surface_persistence_flags(0x44, 0x1)
+        set_surface_persistence_flags(0x45, 0x1)
+        set_surface_persistence_flags(0x46, 0x1)
+        set_surface_persistence_flags(0x47, 0x1)
+        coroutine_save_yield_handlers(adv_hide_window_handler, adv_show_window_handler)
+    }
+    register_adv_hotspots()
+    mark_save_resume_frame()
+    goto start
+start:
+    continue_save_load_stack_restore()
+    system_mode = 0x1
+    atomic {
+        if scene_keep_screen == 0x0 {
+            gfx_elem_erase(0x318f8, 0x1)
+            G[0x76fd] = 0x0
+            G[0x76fe] = 0x0
+            G[0x76ff] = 0x0
+            G[0x7700] = G[0x76fe]
+            G[0x7701] = G[0x76ff]
+            if scene_over_screen {
+                gfx_elem_erase(0x31128, 0x493e0 - 0x31128)
+                if scene_run_mode {
+                    if scene_run_backdrop {
+                        set_texture(scene_run_backdrop, 0x48, -(0x1))
+                    } else {
+                        create_texture(0x48, 0x640, 0x384, 0x0)
+                        fill_surface_rect(0x48, 0x0, 0x0, 0x640, 0x384, 0xff, 0x808080)
+                    }
+                    draw_texture(0x30d40, 0x48, 0x0, 0x0, 0x640, 0x384, 0x0, 0x0)
+                }
+            } else {
+                set_gfx_range_transform(0x0, 0x0, 0x0, 0x0, 0x0)
+                clear_retained_gfx_objects()
+                release_transient_surfaces()
+                GF[0x1d] = mov_float(0x0)
+                GF[0x1e] = mov_float(0x640)
+                GF[0x1f] = mov_float(0x0)
+                GF[0x20] = mov_float(0x640)
+                GF[0x21] = mov_float(0x0)
+                GF[0x22] = mov_float(0x0)
+                GF[0x23] = mov_float(0x384)
+                GF[0x24] = mov_float(0x384)
+                create_polygon(0x318f8, GF[0x1d], GF[0x21], GF[0x25], quad_alphas, quad_colours, GF[0x29], GF[0x2d], 0x4, 0x0)
+                set_polygon_color(0x318f8, 0x0, 0xff, 0x0)
+                G[0x76fd] = 0x0
+                G[0x76fe] = 0xff
+                G[0x76ff] = 0x0
+                G[0x7700] = G[0x76fe]
+                G[0x7701] = G[0x76ff]
+            }
+            clear_render_target()
+            init_adv_layer_slots()
+            event_cg_number = 0x0
+            event_cg_variant = 0x0
+            G[0x3aa9] = 0x1
+            G[0x3aad] = 0x0
+            G[0x3aaf] = 0x0
+            G[0x3ab0] = 0x0
+            G[0x3aae] = 0x0
+            G[0x17e70c] = 0x0
+            G[0x17e70d] = 0x0
+            G[0x17e70e] = 0x0
+            G[0x17e70f] = 0x0
+            G[0x17e710] = 0x0
+            G[0x17e715] = 0x0
+            G[0x76fd] = 0x0
+            G[0x6623] = -(0x1)
+            adv_face_shown = -(0x1)
+            G[0x662a] = -(0x1)
+            G[0x662b] = -(0x1)
+            adv_window_shown = 0x0
+            draw_message_window()
+            draw_window_buttons()
+            draw_nameplates()
+            clear_message_text()
+        }
+        scene_keep_screen = 0x0
+        text_colour = 0xffffff
+        text_effect_colour = 0x0
+        set_font_size(0x1e)
+        set_text_color(text_colour)
+        set_text_effect_color(text_effect_colour)
+        if font_setup_state != 0x2 {
+            set_font(message_font_name)
+            set_font_bold(0x1)
+            set_ruby_font(ruby_font_name)
+            set_ruby_font_size(0xa)
+            set_text_line_spacing(0x10)
+            set_text_render_mode(text_render_mode)
+            set_text_effect_offset(text_effect_offset, text_effect_offset)
+            set_glyph_paddings(0x2, 0x0, 0x2, 0x2)
+            set_glyph_padding_flags(0x1)
+            font_setup_state = 0x2
+        }
+        clear_message_layer()
+        set_touch_registration(0x1)
+        set_tick_presentation(0x1)
+        resume_adv_skip_service()
+    }
+    pages()
+    atomic {
+        set_tick_presentation(0x0)
+        set_touch_registration(0x0)
+        cancel_hotspot_wait()
+        set_adv_wait_indicator_enabled(0x0)
+        suspend_adv_skip_service()
+        sfx_release(sound_channels)
+        sfx_release(sound_channels[0x1])
+        sfx_release(sound_channels[0x2])
+        sfx_release(sound_channels[0x3])
+        sfx_release(0x9)
+        G[0x6641] = 0x0
+        G[0x7704] = 0x0
+        atomic {
+            adv_background_voice_speaker = 0x0
+            adv_background_voice_clip = 0x0
+            stop_voice(0x2)
+        }
+        reset_message_voice_state()
+        center_voice_pans()
+        set_voice_bgm_duck_control(0x0)
+        G[0x6643] = 0x0
+        arm_voice_duck_release()
+        if scene_keep_screen == 0x0 {
+            script_entry()
+            adv_window_shown = 0x0
+            draw_message_window()
+            draw_window_buttons()
+            draw_nameplates()
+            clear_message_text()
+            if scene_over_screen {
+                gfx_elem_erase(0x31128, 0x493e0 - 0x31128)
+            } else {
+                clear_retained_gfx_objects()
+            }
+            clear_render_target()
+            for script_argument = 0x0; script_argument < 0x14; script_argument += 0x1 {
+                G[0x6681][script_argument] = 0x0
+                G[0x6695][script_argument] = 0x0
+                G[0x66bd][script_argument] = 0x0
+                G[0x66f9][script_argument] = 0x0
+                G[0x11355][script_argument] = 0x0
+                for script_argument_2 = 0x0; script_argument_2 < 0x3; script_argument_2 += 0x1 {
+                    if G[0x6644:0x3][script_argument][script_argument_2] {
+                        gfx_elem_release(G[0x6644:0x3][script_argument][script_argument_2])
+                    }
+                }
+            }
+            event_cg_number = 0x0
+            event_cg_variant = 0x0
+            clear_weather()
+        }
+        if scene_over_screen == 0x0 {
+            set_gfx_range_transform(0x0, 0x0, 0x0, 0x0, 0x0)
+        }
+        if scene_seen_block == 0x0 && scene_run_mode == 0x0 && debug_world_active == 0x0 && debug_battle_mode == 0x0 && extras_room_active == 0x0 {
+            if current_scene_id >= 0x0 && current_scene_id < 0x2710 {
+                scene_seen_flags[current_scene_id] = 0x1
+                store_shared_profile_int(scene_seen_flags[current_scene_id])
+            }
+        }
+    }
+    // What SYSTEM5 plays next: the story's first scene.
+    scene_queue_count = 0x0
+    current_scene_id = 0x0
+    exit
+
+sub pages {
+    chapter_subtitle = set_string("[MOD] A scene of its own")
+
+    // The screen's start has covered the screen in black. The background goes under the cover, which then fades.
+    atomic {
+        adv_picture_slot_index = 0x0
+        adv_picture_request = 0x93              // SC0000's first background
+        standing_body_picture = 0x0
+        standing_face_picture = 0x0
+        G[0x11355][adv_picture_slot_index] = 0x0
+        resolve_standing_picture()
+        place_layer_graphic()
+        paste_standing_picture_face()
+    }
+    begin_window_transition()
+    fade_polygon_color(0x318f8, 0x0, 0x640, 0x0, G[0x7701])
+    G[0x76fe] = 0x0
+    G[0x76ff] = G[0x7701]
+    scene_graphic_element_numbers[0x24] = 0x1
+    present_window_transition()
+    clear_message_layer()
+    show_window(0x1, 0x1)
+    "[OMS] This scene is in the mod's own catalog, and a new game plays it before the story's first one."
+
+    // A speaker of the mod's own, by its number.
+    "「[OMS] AUTO gave me a name.」" (speaker: 0x1c2)
+
+    // The window fades out, and the screen to black.
+    show_window(0x0, 0x0)
+    clear_message_layer()
+    begin_window_transition()
+    create_polygon(0x318f8, GF[0x1d], GF[0x21], GF[0x25], quad_alphas, quad_colours, GF[0x29], GF[0x2d], 0x4, 0x0)
+    set_polygon_color(0x318f8, 0x0, 0x0, 0x0)
+    fade_polygon_color(0x318f8, 0x0, 0x640, 0xff, 0x0)
+    G[0x76fd] = 0x0
+    G[0x76fe] = 0xff
+    G[0x76ff] = 0x0
+    G[0x7700] = G[0x76fe]
+    G[0x7701] = G[0x76ff]
+    scene_graphic_element_numbers[0x24] = 0x1
+    present_window_transition()
+    return
+}
+
+// Fades the message window in or out over a second. With no_speaker the plate and the face are put away first.
+inline show_window(shown: const, no_speaker: const) {
+    begin_window_transition()
+    static if no_speaker == 0x1 {
+        G[0x6623] = -(0x1)
+        adv_face_shown = -(0x1)
+        G[0x662a] = -(0x1)
+        G[0x662b] = -(0x1)
+    }
+    adv_window_shown = 0x1
+    draw_message_window()
+    draw_window_buttons()
+    draw_nameplates()
+    adv_window_shown = shown
+    scene_graphic_element_numbers[0x20] = 0x3e8
+    fade_message_window()
+    present_window_transition()
+}

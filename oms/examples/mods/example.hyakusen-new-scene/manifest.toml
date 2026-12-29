@@ -1,0 +1,12 @@
+omp = 1
+id = "example.hyakusen-new-scene"
+name = "A scene of its own (百千の定にかわたれし剋)"
+version = "1.0.0"
+description = "Adds a scene from the mod's own append catalog, which a new game shows before the story's first one, and names a speaker at boot: new scripts, a startup script and a patch, on native AGE and in the port."
+
+[game]
+profile = "hyakusen"
+target = "native"
+
+[scripts]
+names = ["AUTO", "SCENE"]

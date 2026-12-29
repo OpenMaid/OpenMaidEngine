@@ -1,0 +1,47 @@
+# The boot's data and a new game (Lua scripting spec §9.2). Hand-written: each event names its point and gives each
+# field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "hyakusen.data.layered"
+point = "hyakusen.boot.data_layered"
+description = """
+At boot, once the base game, each append and every mod's startup script have written the data tables, and before INIT2's last \
+work. A handler that edits a table changes it until the tables are built again. The tables are not saved: a load builds them \
+again and raises this again while it restores (maid.session.restoring is true), so the handler makes its edit again. The \
+save's own cells are back by then, so a handler that writes one, money for example, takes the save's value away. The data \
+files of hyakusen.tables are written here, among this event's handlers in the mods' load order."""
+
+[[event]]
+name = "hyakusen.data.ready"
+point = "hyakusen.boot.data_ready"
+description = """
+At boot, once INIT2 is done, and again while a load restores. On a load made on the field its map has been laid down again \
+by then."""
+
+[[event]]
+name = "hyakusen.play.started"
+point = "hyakusen.play.started"
+description = """
+A new game is ready and its first scene has not begun. What is taken over from a finished play is back, and members 1 and 3 \
+have joined. A load does not raise this, and neither does the title's debug start. Writing money changes what the party has."""
+
+[[event.field]]
+name = "difficulty"
+at = "current_degree"
+type = "int"
+
+[[event.field]]
+name = "carried_over"
+at = "new_game_carry_over_bits"
+type = "int"
+
+[[event.field]]
+name = "switches"
+at = "new_game_switch_bits"
+type = "int"
+
+[[event.field]]
+name = "money"
+at = "money"
+type = "int"
+access = "rw"

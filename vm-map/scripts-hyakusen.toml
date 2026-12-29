@@ -1,0 +1,790 @@
+# What 百千の定にかわたれし剋's scripts do, in words (game data export spec §8.2): hand-written notes that
+# tools/reference_bundle.py merges with the committed script index, docs/script-index-hyakusen.json, into the
+# reference bundle's games/hyakusen/scripts.json. The format is vm-map/scripts-kamidori.toml's. Every note here
+# comes from docs/hyakusen-data-tables.md. The scenes (SC…), the maps (MP…, MPEV…) and the rules' conditions (RTN…) have none: that document
+# says how each kind of them is found.
+
+# ----------------------------------------------------------------------------------------------------- the start
+
+[[script]]
+name = "SYSTEM5"
+summary = "The first script the engine runs. It reads the options, runs INIT2, shows LOGO, runs INIT, opens TITLE, and then runs what system_mode says: a scene, the world map, the field, a battle, a town, a shop or a minigame."
+source = "docs/hyakusen-data-tables.md (The start)"
+
+[[script]]
+name = "INITCONFIG"
+summary = "Writes the options' defaults on the first start, by its seven parts."
+source = "docs/hyakusen-data-tables.md (The start)"
+
+[[script]]
+name = "LOADCONFIG"
+summary = "Reads the options from the shared profile."
+source = "docs/hyakusen-data-tables.md (The start)"
+
+[[script]]
+name = "INIT2"
+summary = "Sets names and constants, runs the table scripts, then each append's AUTORUN, and last maps the pad and preloads scripts. Runs again while a load restores."
+source = "docs/hyakusen-data-tables.md (The start)"
+
+[[script]]
+name = "INIT"
+summary = "Clears what a play has, before the title."
+source = "docs/hyakusen-data-tables.md (The start)"
+
+[[script]]
+name = "LOGO"
+summary = "Shows the logo."
+source = "docs/hyakusen-data-tables.md (The start)"
+
+[[script]]
+name = "TITLE"
+summary = "The title page."
+source = "docs/hyakusen-data-tables.md (The start)"
+
+[[script]]
+name = "GAMESTART"
+summary = "The choices of a new game, with what a finished play hands over. Runs INITGAME and SETFATE and leads to scene 0."
+source = "docs/hyakusen-data-tables.md (A new game)"
+
+[[script]]
+name = "INITGAME"
+summary = "Lets members 1 and 3 join and sets the order, the formation and the area of a new game."
+source = "docs/hyakusen-data-tables.md (A new game)"
+
+[[script]]
+name = "GAMECLEAR"
+summary = "Stores in the shared profile what a new game can take over."
+source = "docs/hyakusen-data-tables.md (A new game)"
+
+[[script]]
+name = "$1$AUTORUN"
+summary = "Append 1's start: runs its own table scripts and puts its scripts into the hook chains."
+source = "docs/hyakusen-data-tables.md (Where the data is)"
+
+[[script]]
+name = "$2$AUTORUN"
+summary = "Append 2's start: runs its own table scripts and puts its scripts into the hook chains."
+source = "docs/hyakusen-data-tables.md (Where the data is)"
+
+# --------------------------------------------------------------------------------------------------- the options
+
+[[script]]
+name = "INITCONFIG0"
+summary = "The defaults of the options, part 1 of 7."
+source = "docs/hyakusen-data-tables.md (The options)"
+
+[[script]]
+name = "INITCONFIG1"
+summary = "The defaults of the options, part 2 of 7."
+source = "docs/hyakusen-data-tables.md (The options)"
+
+[[script]]
+name = "INITCONFIG2"
+summary = "The defaults of the options, part 3 of 7."
+source = "docs/hyakusen-data-tables.md (The options)"
+
+[[script]]
+name = "INITCONFIG3"
+summary = "The defaults of the options, part 4 of 7."
+source = "docs/hyakusen-data-tables.md (The options)"
+
+[[script]]
+name = "INITCONFIG4"
+summary = "The defaults of the options, part 5 of 7."
+source = "docs/hyakusen-data-tables.md (The options)"
+
+[[script]]
+name = "INITCONFIG5"
+summary = "The defaults of the options, part 6 of 7."
+source = "docs/hyakusen-data-tables.md (The options)"
+
+[[script]]
+name = "INITCONFIG6"
+summary = "The defaults of the options, part 7 of 7."
+source = "docs/hyakusen-data-tables.md (The options)"
+
+# ---------------------------------------------------------------------------------------- the tables of the boot
+
+[[script]]
+name = "SCINIT"
+summary = "Fills the scenes: which script each runs."
+source = "docs/hyakusen-data-tables.md (The scenes)"
+
+[[script]]
+name = "EBINIT"
+summary = "Fills the units: members, enemies and speakers, with their values, growth, skills, moves and drops."
+source = "docs/hyakusen-data-tables.md (Units)"
+
+[[script]]
+name = "CNINIT"
+summary = "Fills the speakers' names."
+source = "docs/hyakusen-data-tables.md (Speakers and voices)"
+
+[[script]]
+name = "CVINIT"
+summary = "Fills the voice settings of the option page."
+source = "docs/hyakusen-data-tables.md (Speakers and voices)"
+
+[[script]]
+name = "ITINIT"
+summary = "Fills the items, the arts, the spells and what enemies do."
+source = "docs/hyakusen-data-tables.md (Items)"
+
+[[script]]
+name = "SKINIT"
+summary = "Fills the skills, a column for each level."
+source = "docs/hyakusen-data-tables.md (Skills, formations and conditions)"
+
+[[script]]
+name = "FOINIT"
+summary = "Fills the 15 formations."
+source = "docs/hyakusen-data-tables.md (Skills, formations and conditions)"
+
+[[script]]
+name = "ILINIT"
+summary = "Fills the conditions."
+source = "docs/hyakusen-data-tables.md (Skills, formations and conditions)"
+
+[[script]]
+name = "CLINIT"
+summary = "Fills the members' titles, with the level and flags each needs."
+source = "docs/hyakusen-data-tables.md (The members)"
+
+[[script]]
+name = "AFINIT"
+summary = "Fills how the elements meet and how the races resist."
+source = "docs/hyakusen-data-tables.md (Where the data is)"
+
+[[script]]
+name = "MPINIT"
+summary = "Fills the maps: the floor each belongs to, its scripts, pictures, music, encounters and size."
+source = "docs/hyakusen-data-tables.md (The maps)"
+
+[[script]]
+name = "ATINIT"
+summary = "Fills the small maps of the floors."
+source = "docs/hyakusen-data-tables.md (Where the data is)"
+
+[[script]]
+name = "LAINIT"
+summary = "Fills the kinds of ground."
+source = "docs/hyakusen-data-tables.md (The maps)"
+
+[[script]]
+name = "OBINIT"
+summary = "Fills the kinds of object on a floor."
+source = "docs/hyakusen-data-tables.md (The field)"
+
+[[script]]
+name = "OBINIT2"
+summary = "More of the kinds of object, after OBINIT."
+source = "docs/hyakusen-data-tables.md (Where the data is)"
+
+[[script]]
+name = "SYINIT"
+summary = "Fills the kinds of enemy symbol that walk on a map."
+source = "docs/hyakusen-data-tables.md (The maps)"
+
+[[script]]
+name = "MBINIT"
+summary = "Fills the people who stand about: a sheet and two lines."
+source = "docs/hyakusen-data-tables.md (The maps)"
+
+[[script]]
+name = "MSINIT"
+summary = "Fills where those people stand, and the flags they need."
+source = "docs/hyakusen-data-tables.md (The maps)"
+
+[[script]]
+name = "AMINIT"
+summary = "Fills the areas of the world map."
+source = "docs/hyakusen-data-tables.md (The world map and the towns)"
+
+[[script]]
+name = "WDINIT"
+summary = "Fills the moving pictures of the world map."
+source = "docs/hyakusen-data-tables.md (Where the data is)"
+
+[[script]]
+name = "DIINIT"
+summary = "Fills the places to gather and to dig: six finds each."
+source = "docs/hyakusen-data-tables.md (The field)"
+
+[[script]]
+name = "EEINIT"
+summary = "Fills how often an encounter comes, by how far the leader walked."
+source = "docs/hyakusen-data-tables.md (The field)"
+
+[[script]]
+name = "RTINIT"
+summary = "Fills the enemies' routines."
+source = "docs/hyakusen-data-tables.md (Fighting by rules)"
+
+[[script]]
+name = "GAINIT"
+summary = "Fills whom a member's rule can choose."
+source = "docs/hyakusen-data-tables.md (Fighting by rules)"
+
+[[script]]
+name = "MIINIT"
+summary = "Fills the missions."
+source = "docs/hyakusen-data-tables.md (The missions)"
+
+[[script]]
+name = "FAINIT"
+summary = "Fills the objectives of ルートマップ."
+source = "docs/hyakusen-data-tables.md (The information pages)"
+
+[[script]]
+name = "TUINIT"
+summary = "Fills the tutorials: when each may come."
+source = "docs/hyakusen-data-tables.md (The information pages)"
+
+[[script]]
+name = "BTEFINIT2"
+summary = "Fills the effects of a battle."
+source = "docs/hyakusen-data-tables.md (Where the data is)"
+
+[[script]]
+name = "VIINIT"
+summary = "Fills the glossary."
+source = "docs/hyakusen-data-tables.md (The information pages)"
+
+[[script]]
+name = "CIINIT"
+summary = "Fills the character book."
+source = "docs/hyakusen-data-tables.md (The information pages)"
+
+[[script]]
+name = "BIINIT"
+summary = "Fills the rules book."
+source = "docs/hyakusen-data-tables.md (The information pages)"
+
+[[script]]
+name = "CGINIT"
+summary = "Fills the pictures of the gallery."
+source = "docs/hyakusen-data-tables.md (The gallery)"
+
+[[script]]
+name = "MUINIT"
+summary = "Fills the music page."
+source = "docs/hyakusen-data-tables.md (The gallery)"
+
+[[script]]
+name = "EUINIT"
+summary = "Fills the guide's lines on the extras page."
+source = "docs/hyakusen-data-tables.md (The gallery)"
+
+[[script]]
+name = "OPINIT1"
+summary = "Fills the lines of the option pages."
+source = "docs/hyakusen-data-tables.md (Where the data is)"
+
+[[script]]
+name = "GSINIT"
+summary = "Fills the choices of a new game."
+source = "docs/hyakusen-data-tables.md (A new game)"
+
+[[script]]
+name = "HUINIT2"
+summary = "Fills what every hunting ground shares."
+source = "docs/hyakusen-data-tables.md (Where the data is)"
+
+[[script]]
+name = "FIINIT2"
+summary = "Fills what every fishing ground shares."
+source = "docs/hyakusen-data-tables.md (Where the data is)"
+
+[[script]]
+name = "MNINIT2"
+summary = "Fills what every mine shares."
+source = "docs/hyakusen-data-tables.md (Where the data is)"
+
+# ------------------------------------------------------ the hook chains: slot 0 of each, the base game's answers
+
+[[script]]
+name = "SCJUMP"
+summary = "The base game's rules for which scene comes next. The lowest scjump_priority wins."
+source = "docs/hyakusen-data-tables.md (The scenes)"
+[script.arguments]
+scjump_context_id = "When it is asked: before the world map, on entering an area, for a town, in a shop, before or after a battle."
+
+[[script]]
+name = "TUMES"
+summary = "Draws a page of a tutorial."
+source = "docs/hyakusen-data-tables.md (The information pages)"
+[script.arguments]
+tutorial_id = "The tutorial."
+
+[[script]]
+name = "ABINIT"
+summary = "What a member gains by level: values, skills and arts."
+source = "docs/hyakusen-data-tables.md (The members)"
+[script.arguments]
+growth_unit_id = "The member."
+
+[[script]]
+name = "FLINIT"
+summary = "The objects of a floor."
+source = "docs/hyakusen-data-tables.md (The field)"
+[script.arguments]
+field_current_floor = "The floor."
+
+[[script]]
+name = "COINIT"
+summary = "The leader's sprites."
+source = "docs/hyakusen-data-tables.md (Hook chains)"
+
+[[script]]
+name = "SIINIT"
+summary = "The places of a town."
+source = "docs/hyakusen-data-tables.md (The world map and the towns)"
+[script.arguments]
+town_in_play = "The town."
+
+[[script]]
+name = "SHINIT"
+summary = "The wares of a shop."
+source = "docs/hyakusen-data-tables.md (The world map and the towns)"
+[script.arguments]
+shop_in_play = "The shop."
+
+[[script]]
+name = "DUINIT"
+summary = "Sets up a fixed battle: enemies, background, music, levels and the scene for each end."
+source = "docs/hyakusen-data-tables.md (A battle)"
+[script.arguments]
+fixed_battle_id = "The battle, 0 for an encounter."
+
+[[script]]
+name = "FSINIT"
+summary = "The party of a battle that has its own."
+source = "docs/hyakusen-data-tables.md (Hook chains)"
+[script.arguments]
+guest_sortie_in_play = "Which party."
+
+[[script]]
+name = "ENINIT"
+summary = "The parties of an encounter group, with weights, levels and flags."
+source = "docs/hyakusen-data-tables.md (The field)"
+[script.arguments]
+encounter_group = "The group."
+
+[[script]]
+name = "ESINIT"
+summary = "The enemies of a party, with their places."
+source = "docs/hyakusen-data-tables.md (Hook chains)"
+[script.arguments]
+enemy_formation = "The party of enemies."
+
+[[script]]
+name = "BFINIT"
+summary = "The pictures of a battle's background."
+source = "docs/hyakusen-data-tables.md (Hook chains)"
+[script.arguments]
+battle_background_in_play = "The background."
+
+[[script]]
+name = "LOINIT"
+summary = "A member's first rules for fighting alone."
+source = "docs/hyakusen-data-tables.md (Fighting by rules)"
+[script.arguments]
+join_unit_id = "The member."
+
+[[script]]
+name = "SAINIT"
+summary = "What an enemy says in a battle, and what follows."
+source = "docs/hyakusen-data-tables.md (A battle)"
+[script.arguments]
+battle_talk_in_play = "The unit's talks."
+
+[[script]]
+name = "BTLEND"
+summary = "Runs after every battle."
+source = "docs/hyakusen-data-tables.md (Hook chains)"
+
+# ------------------------------------------------------------------------------------------------ asking a chain
+
+[[script]]
+name = "SETABI"
+summary = "Clears the growth and asks every slot of the ABINIT chain for a member's."
+source = "docs/hyakusen-data-tables.md (The members)"
+[script.arguments]
+growth_unit_id = "The member."
+
+[[script]]
+name = "SETFLOOROBJ"
+summary = "Clears the objects and asks every slot of the FLINIT chain for a floor's."
+source = "docs/hyakusen-data-tables.md (The field)"
+[script.arguments]
+field_current_floor = "The floor."
+
+[[script]]
+name = "SETENC"
+summary = "Clears the parties and asks the ENINIT chain for a group's, up to the first script that knows it."
+source = "docs/hyakusen-data-tables.md (The field)"
+[script.arguments]
+encounter_group = "The group."
+
+[[script]]
+name = "SETPARTY"
+summary = "Clears the enemies and asks the ESINIT chain for a party's, up to the first script that knows it."
+source = "docs/hyakusen-data-tables.md (Hook chains)"
+[script.arguments]
+enemy_formation = "The party of enemies."
+
+[[script]]
+name = "SETSITE"
+summary = "Clears the places and asks every slot of the SIINIT chain for a town's."
+source = "docs/hyakusen-data-tables.md (The world map and the towns)"
+
+[[script]]
+name = "SETSALE"
+summary = "Clears the wares and asks every slot of the SHINIT chain for a shop's."
+source = "docs/hyakusen-data-tables.md (The world map and the towns)"
+[script.arguments]
+shop_in_play = "The shop."
+
+[[script]]
+name = "SETGUEST"
+summary = "Asks the FSINIT chain for the party of a battle that has its own, and leaves out those whose flags do not fit."
+source = "docs/hyakusen-data-tables.md (Hook chains)"
+[script.arguments]
+guest_sortie_in_play = "Which party."
+
+[[script]]
+name = "SETBF"
+summary = "Asks the BFINIT chain for a background's pictures."
+source = "docs/hyakusen-data-tables.md (Hook chains)"
+[script.arguments]
+battle_background_in_play = "The background."
+
+[[script]]
+name = "SETLOGIC"
+summary = "Asks the LOINIT chain for a member's first rules."
+source = "docs/hyakusen-data-tables.md (Fighting by rules)"
+[script.arguments]
+join_unit_id = "The member."
+
+[[script]]
+name = "SETHUNT"
+summary = "Asks the HUINIT chain for a hunting ground."
+source = "docs/hyakusen-data-tables.md (Hook chains)"
+
+[[script]]
+name = "SETFISH"
+summary = "Asks the FIINIT chain for a fishing ground."
+source = "docs/hyakusen-data-tables.md (Hook chains)"
+
+[[script]]
+name = "SETMINE"
+summary = "Asks the MNINIT chain for a mine."
+source = "docs/hyakusen-data-tables.md (Hook chains)"
+
+[[script]]
+name = "SETSLAB"
+summary = "Asks the SLINIT chain for a sliding puzzle."
+source = "docs/hyakusen-data-tables.md (Hook chains)"
+
+[[script]]
+name = "SETREEL"
+summary = "Asks the RLINIT chain for a drum puzzle."
+source = "docs/hyakusen-data-tables.md (Hook chains)"
+
+# ---------------------------------------------------------------------------------------------- scenes and story
+
+[[script]]
+name = "ADDPROG"
+summary = "Counts, for every scene played, how much came since."
+source = "docs/hyakusen-data-tables.md (The scenes)"
+
+[[script]]
+name = "SETFATE"
+summary = "Works out what each objective's state is from its flags."
+source = "docs/hyakusen-data-tables.md (The information pages)"
+
+[[script]]
+name = "SETTUTORIAL"
+summary = "Picks a tutorial whose flags fit and that was not seen; tutorial_id is 0 when there is none."
+source = "docs/hyakusen-data-tables.md (The information pages)"
+[script.arguments]
+script_argument = "When it is asked."
+
+[[script]]
+name = "TUTORIAL"
+summary = "Shows a tutorial, whose pages the TUMES chain draws."
+source = "docs/hyakusen-data-tables.md (The information pages)"
+[script.arguments]
+tutorial_id = "The tutorial."
+
+[[script]]
+name = "SETINFO"
+summary = "Opens the entries of the glossary and the books whose flags are set."
+source = "docs/hyakusen-data-tables.md (The information pages)"
+
+[[script]]
+name = "SETMEMOIR"
+summary = "Counts what the gallery has open."
+source = "docs/hyakusen-data-tables.md (The gallery)"
+
+[[script]]
+name = "CHECKMISSION"
+summary = "Works out which missions show and which are done."
+source = "docs/hyakusen-data-tables.md (The missions)"
+
+[[script]]
+name = "COUNTMISRECORD"
+summary = "Counts something for the missions that ask for it and are open."
+source = "docs/hyakusen-data-tables.md (The missions)"
+[script.arguments]
+script_argument = "What is counted, a mission's kind. The next three arguments say of what, and how many."
+
+[[script]]
+name = "GETMISRECORD"
+summary = "Looks up how far a mission is that is not counted."
+source = "docs/hyakusen-data-tables.md (The missions)"
+
+[[script]]
+name = "MISSION"
+summary = "The missions' page, which gives the rewards."
+source = "docs/hyakusen-data-tables.md (The missions)"
+
+# -------------------------------------------------------------------------------- the members and what they have
+
+[[script]]
+name = "UNITECH"
+summary = "Lets a member join: its first level, what it wears and brings along the first time, its place in the order. script_argument 1 leaves it out of the story's party, 2 marks it as クローンモード's."
+source = "docs/hyakusen-data-tables.md (The members)"
+[script.arguments]
+join_unit_id = "The member."
+script_argument = "How it joins: 0, 1 or 2."
+
+[[script]]
+name = "LEAVECH"
+summary = "Takes a member out of the party for a while."
+source = "docs/hyakusen-data-tables.md (The members)"
+[script.arguments]
+join_unit_id = "The member."
+
+[[script]]
+name = "RECALLCH"
+summary = "Brings back a member LEAVECH took out."
+source = "docs/hyakusen-data-tables.md (The members)"
+[script.arguments]
+join_unit_id = "The member."
+
+[[script]]
+name = "CALCREVISE"
+summary = "Works out a member's values, skills and arts again from its level, stones, what it wears, its skills, conditions and formation."
+source = "docs/hyakusen-data-tables.md (The members)"
+[script.arguments]
+join_unit_id = "The member."
+revise_unit_id = "The member."
+
+[[script]]
+name = "SETCLASS"
+summary = "Gives a member the highest title whose level and flags fit."
+source = "docs/hyakusen-data-tables.md (The members)"
+[script.arguments]
+join_unit_id = "The member."
+
+[[script]]
+name = "SETCLASSALL"
+summary = "SETCLASS for every member."
+source = "docs/hyakusen-data-tables.md (The members)"
+
+[[script]]
+name = "RECOVER"
+summary = "Restores a member's HP and SP and takes away the conditions that can go."
+source = "docs/hyakusen-data-tables.md (The members)"
+[script.arguments]
+join_unit_id = "The member."
+
+[[script]]
+name = "RECOVERALL"
+summary = "RECOVER for every member who is with the party."
+source = "docs/hyakusen-data-tables.md (The members)"
+
+[[script]]
+name = "ADDITEM"
+summary = "Gives the party an item or takes it, 99 at most and one of a key item; what goes past that is sold. Counts it for the missions and marks it as known."
+source = "docs/hyakusen-data-tables.md (Items)"
+[script.arguments]
+item_in_work = "The item."
+item_count_in_work = "How many, below 0 to take some."
+
+[[script]]
+name = "ADDSKILL"
+summary = "Teaches a member a skill, or a higher level of it, and works the member out again."
+source = "docs/hyakusen-data-tables.md (Skills, formations and conditions)"
+[script.arguments]
+unit_script_argument = "The member."
+skill_id_in_work = "The skill."
+skill_level_in_work = "Its level."
+
+[[script]]
+name = "CHECKFORM"
+summary = "Works out which levels of the formations are open."
+source = "docs/hyakusen-data-tables.md (Skills, formations and conditions)"
+
+[[script]]
+name = "SETFORM"
+summary = "Checks whether the first five stand in the formation, and works them out again."
+source = "docs/hyakusen-data-tables.md (Skills, formations and conditions)"
+
+# ----------------------------------------------------------------------------------------------------- the field
+
+[[script]]
+name = "FIELD"
+summary = "A dungeon: the leader's walk, encounters, objects and events."
+source = "docs/hyakusen-data-tables.md (The field)"
+
+[[script]]
+name = "SETMAPDATA"
+summary = "Clears the map's tables and runs the map's script."
+source = "docs/hyakusen-data-tables.md (The maps)"
+[script.arguments]
+field_current_map = "The map."
+map_script_request = "0 to lay the map down to play on, 2 to draw the small map."
+
+[[script]]
+name = "SETMAPTEX"
+summary = "Loads a map's pictures and asks the COINIT chain for the leader's sprites."
+source = "docs/hyakusen-data-tables.md (Hook chains)"
+
+[[script]]
+name = "OBJACT"
+summary = "Does what an object of the floor does as it is used."
+source = "docs/hyakusen-data-tables.md (The field)"
+[script.arguments]
+object_slot_in_play = "The object's place in the floor's list."
+
+[[script]]
+name = "HARVEST"
+summary = "Gives what a place to gather has."
+source = "docs/hyakusen-data-tables.md (The field)"
+
+[[script]]
+name = "CHECKMOB"
+summary = "Works out which of the people who stand about are there now."
+source = "docs/hyakusen-data-tables.md (The maps)"
+
+[[script]]
+name = "DRAWMINIMAP"
+summary = "Draws a floor's small map."
+source = "docs/hyakusen-data-tables.md (The maps)"
+
+# ----------------------------------------------------------------------------------- the world map and the towns
+
+[[script]]
+name = "ALLMAP"
+summary = "The world map."
+source = "docs/hyakusen-data-tables.md (The world map and the towns)"
+
+[[script]]
+name = "TOWN"
+summary = "A town: its places, shops and scenes."
+source = "docs/hyakusen-data-tables.md (The world map and the towns)"
+
+[[script]]
+name = "DEAL"
+summary = "A shop's front, with the scenes that wait in it."
+source = "docs/hyakusen-data-tables.md (The world map and the towns)"
+
+[[script]]
+name = "SHOP"
+summary = "A shop: buying, selling and handing in."
+source = "docs/hyakusen-data-tables.md (The world map and the towns)"
+
+# ------------------------------------------------------------------------------------------------------ a battle
+
+[[script]]
+name = "BTL"
+summary = "A battle from its set-up to the scene that follows."
+source = "docs/hyakusen-data-tables.md (A battle)"
+[script.arguments]
+fixed_battle_id = "The battle, 0 for an encounter."
+
+[[script]]
+name = "BTLMAIN"
+summary = "The turns of a battle."
+source = "docs/hyakusen-data-tables.md (A battle)"
+
+[[script]]
+name = "CHECKSALLY"
+summary = "Works out who fights: the first five of the order, or a battle's own party."
+source = "docs/hyakusen-data-tables.md (A battle)"
+
+[[script]]
+name = "SETEN"
+summary = "Makes an enemy: its level, and its values from it."
+source = "docs/hyakusen-data-tables.md (Units)"
+[script.arguments]
+battler_in_work = "The battler."
+current_unit_id = "The unit."
+
+[[script]]
+name = "CALCDAMAGE"
+summary = "Works out whether an action hits and what it does."
+source = "docs/hyakusen-data-tables.md (A battle)"
+
+[[script]]
+name = "RESULT"
+summary = "What a victory gives: Exp, money, drops and trust."
+source = "docs/hyakusen-data-tables.md (A battle)"
+
+[[script]]
+name = "RTN"
+summary = "Decides what a battler does that fights alone."
+source = "docs/hyakusen-data-tables.md (Fighting by rules)"
+
+# ------------------------------------------------------------------------------------------------- the minigames
+
+[[script]]
+name = "EXTRA"
+summary = "The sliding puzzle, the drum puzzle, hunting, fishing or the mine."
+source = "docs/hyakusen-data-tables.md (The minigames)"
+[script.arguments]
+minigame_kind = "Which game."
+
+[[script]]
+name = "EXTRA2"
+summary = "The sorting game or the gathering game."
+source = "docs/hyakusen-data-tables.md (The minigames)"
+[script.arguments]
+minigame_kind = "Which game."
+
+[[script]]
+name = "SLIDEPUZZLE"
+summary = "The sliding puzzle."
+source = "docs/hyakusen-data-tables.md (The minigames)"
+
+[[script]]
+name = "DRUMPUZZLE"
+summary = "The drum puzzle."
+source = "docs/hyakusen-data-tables.md (The minigames)"
+
+[[script]]
+name = "HUNT"
+summary = "Hunting."
+source = "docs/hyakusen-data-tables.md (The minigames)"
+
+[[script]]
+name = "FISH"
+summary = "Fishing."
+source = "docs/hyakusen-data-tables.md (The minigames)"
+
+[[script]]
+name = "MINE"
+summary = "The mine."
+source = "docs/hyakusen-data-tables.md (The minigames)"
+
+[[script]]
+name = "SORTGAME"
+summary = "The sorting game."
+source = "docs/hyakusen-data-tables.md (The minigames)"
+
+[[script]]
+name = "MOWGAME"
+summary = "The gathering game."
+source = "docs/hyakusen-data-tables.md (The minigames)"

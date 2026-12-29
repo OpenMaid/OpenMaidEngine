@@ -98,6 +98,12 @@ def test_scopes_lint():
         "globals-maidinbunny.toml": [],
         # Its one map and its legions are there from the start.
         "globals-reiki.toml": [],
+        "globals-hyakusen.toml": [("floor_stage", 1, 999, {"object": "floor_object"}),
+                                   ("encounter", 1, 999, {"party": "encounter_party"}),
+                                   ("party_formation", 1, 9999, {"slot": "party_slot"}),
+                                   ("town", 1, 99, {"site": "town_site"}),
+                                   ("shop", 1, 99, {"ware": "shop_ware"}),
+                                   ("growth", 1, 99, {"level": "growth_level"})],
         "globals-soukai.toml": [],
         "globals-soukaiv.toml": [],
         "globals-tayuuta.toml": [("encounter_table", 1, 60, {"group": "encounter_group"}),

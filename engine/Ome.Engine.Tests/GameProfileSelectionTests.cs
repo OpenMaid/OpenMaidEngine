@@ -735,10 +735,10 @@ public sealed class GameProfileSelectionTests
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("kozukuri");
     }
 
-    /// <summary>百千の定にかわたれし剋, the first SYS5 game, is at P2 (docs/adding-a-game.md): its own boot reaches the
-    /// first pages. Its build is 4.85Q's child.</summary>
+    /// <summary>百千の定にかわたれし剋, the first SYS5 game, is at P3 and M3 (docs/adding-a-game.md): its core loop and its saves
+    /// are native's, and its base mod raises its events and takes data files. Its build is 4.85Q's child.</summary>
     [Fact]
-    public void HyakusenIsBeingAddedAsTheFirstSys5Game()
+    public void HyakusenIsTheFirstSys5Game()
     {
         GameProfileManifest hyakusen = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("hyakusen"));
 
@@ -746,7 +746,9 @@ public sealed class GameProfileSelectionTests
                      (hyakusen.SysGenerationId, hyakusen.EngineBuildId, hyakusen.EngineAbiId, hyakusen.NaturalBootScript));
         Assert.Equal(["SYS5502"], hyakusen.ScriptRevisions);
         Assert.True(hyakusen.Matches(new GameCatalogIdentity("S5IC502", "百千の定にかわたれし剋")));
-        Assert.Equal(("P3", "none"), (hyakusen.Support.PlayId, hyakusen.Support.ModdingId));
+        Assert.Equal(("P3", "M3"), (hyakusen.Support.PlayId, hyakusen.Support.ModdingId));
+        Assert.Equal("https://www.eukleia.co.jp/eushully/itm/eudv022.png", hyakusen.Launcher!.Cover!.Url.ToString());
+        Assert.Equal("https://www.eukleia.co.jp/eushully/eu22/banner/banner_eu22a.png", hyakusen.Launcher.Banner!.Url.ToString());
         Assert.True(hyakusen.PersistenceWritesEnabled);
         Assert.Equal(NativeSaveMagic.S5SD, hyakusen.Persistence.Magic);
         Assert.Equal(330, hyakusen.Persistence.ExpectedPackedSaveVersion);

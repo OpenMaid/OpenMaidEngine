@@ -1,0 +1,58 @@
+omp = 5
+id = "hyakusen-base"
+name = "百千の定にかわたれし剋 base"
+version = "1.0.0"
+description = "Names the game's cells for Lua mods (the layout the engine builds a mod's game.g and game.table from), gives helpers that change the game through its own scripts, and carries the game's OMS toolchain (oms/)."
+
+[game]
+profile = "hyakusen"
+target = "extended"
+
+[lua]
+api = 1
+capabilities = ["vm"]
+# The game scripts the helpers in lua/init.lua call (spec §10); omp check walks each.
+calls = ["ADDITEM", "ADDSKILL", "RECOVERALL"]
+
+# The library tables.lua applies the record tables with (data patches spec §6.4); the engine ships it too.
+[[requires]]
+id = "ome-records"
+version = ">=1.1, <2"
+
+# Data files of the game's record tables (data patches spec §6): a mod that requires this base mod ships them under
+# data/, and tables.lua checks and applies each, by the record map lua/generated/tables.lua: the boot's tables at
+# hyakusen.data.layered, and what a hook chain fills each time its loader has asked it: a floor's objects, the parties of an
+# encounter group, the enemies of a party, a town's places, a shop's wares and a member's growth. The link checks each file
+# against shapes/tables.schema.json first, which base_mod_build.py generates from the same record map (spec §7).
+[[accepts]]
+kind = "hyakusen.tables"
+description = "Edits to the game's record tables: units, items with the arts and spells, skills, formations, conditions, titles, speakers, voice settings, scenes, maps, floors, ground, kinds of object, gathering places, areas of the world map and its moving pictures, missions, the enemies' routines, battle effects, objectives, tutorials, the glossary and the books, and music, which the boot builds; a floor's objects, encounters, parties of enemies, a town's places, a shop's wares and a member's growth, which their loaders write."
+shape = "tables.schema.json"
+
+[[accepts.at]]
+event = "hyakusen.data.layered"
+handler = "tables.lua:apply_boot"
+
+[[accepts.at]]
+event = "hyakusen.floor.loaded"
+handler = "tables.lua:apply_floor"
+
+[[accepts.at]]
+event = "hyakusen.encounter.loaded"
+handler = "tables.lua:apply_encounter"
+
+[[accepts.at]]
+event = "hyakusen.party.loaded"
+handler = "tables.lua:apply_party"
+
+[[accepts.at]]
+event = "hyakusen.town.loaded"
+handler = "tables.lua:apply_town"
+
+[[accepts.at]]
+event = "hyakusen.shop.loaded"
+handler = "tables.lua:apply_shop"
+
+[[accepts.at]]
+event = "hyakusen.growth.loaded"
+handler = "tables.lua:apply_growth"

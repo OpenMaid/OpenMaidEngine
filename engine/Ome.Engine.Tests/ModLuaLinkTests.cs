@@ -2195,7 +2195,7 @@ public sealed class ModLuaLinkTests : IDisposable
     private string[] RunInstalled(InstalledGame game, GameSession session, ModLinkResult linked, Sys4ScriptProvider scripts,
                                   string name, int maxSteps = 5_000_000)
     {
-        using var scripting = new Scripting(new ScriptMemory(), new ScriptingSetup
+        using var scripting = new Scripting(new ScriptMemory(characters: game.Build.Rules.Text.Characters), new ScriptingSetup
         {
             Runtime = _runtime, Stack = linked.Lua.Stack, Plan = linked.Lua.Plan, Errors = LuaErrorPolicy.Halt,
         });
@@ -4798,5 +4798,121 @@ public sealed class ModLuaLinkTests : IDisposable
         List<string> second = [];
         RunLabyrinthScene(linked, scripts, session, "INIT2.BIN", 5_000_000, second);
         Assert.Equal(["labyrinth.data.layered", "labyrinth.data.ready item201=2"], second);
+    }
+
+    // ------------------------------------------------------------------------------------------- 百千の定にかわたれし剋
+
+    private static readonly InstalledGame Hyakusen =
+        new("hyakusen", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS5502"), EngineBuilds.Age502, "SYS5INI.BIN");
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "hyakusen")]
+    public void HyakusensBaseModRaisesEachOfItsEventsAtTheInstalledScripts()
+    {
+        // The M3 gate (docs/adding-a-game.md): each event binds on the install the guide lists.
+        var (linkBase, _) = InstallBase(Hyakusen);
+        string[] events = ["data.layered", "data.ready", "play.started", "map.loaded", "floor.loaded", "encounter.loaded",
+                           "party.loaded", "town.loaded", "shop.loaded", "growth.loaded", "battle.ready", "battle.over"];
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Hyakusen, events, "maid.log.info(e.event)"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        Assert.DoesNotContain(linked.Report.Lines, line => line.Message.Contains("not raised in this install", StringComparison.Ordinal));
+        Assert.Equal([0x316, 0x840], Offsets(linked, "INIT2"));
+        Assert.Equal([0x18d2], Offsets(linked, "GAMESTART"));
+        Assert.Equal([0xcc], Offsets(linked, "SETMAPDATA"));
+        Assert.Equal([0x61], Offsets(linked, "SETFLOOROBJ"));
+        Assert.Equal([0x72], Offsets(linked, "SETENC"));
+        Assert.Equal([0x90], Offsets(linked, "SETPARTY"));
+        Assert.Equal([0xc9], Offsets(linked, "SETSITE"));
+        Assert.Equal([0x106], Offsets(linked, "SETSALE"));
+        Assert.Equal([0x61], Offsets(linked, "SETABI"));
+        Assert.Equal([0x17a, 0x2c5], Offsets(linked, "BTL"));
+        Assert.Equal(["formation", "background", "bgm", "enemy_level"],
+                     linked.Lua.Stack.Event("hyakusen.battle.ready")!.Fields.Where(field => field.Writable).Select(field => field.Name));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "hyakusen")]
+    public void HyakusensHelpersRunTheGamesScriptsAndPutTheirCellsBack()
+    {
+        // Item 104 (治癒の水・小) is a consumable: two gifts of 60 keep 99. ADDSKILL keeps the higher of two levels.
+        var (linkBase, scripts) = InstallBase(Hyakusen);
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Hyakusen, ["data.ready"], """
+            local names = { "item_in_work", "item_count_in_work", "unit_script_argument", "skill_id_in_work", "skill_level_in_work" }
+            local before = {}
+            for i, name in ipairs(names) do before[i] = game.g[name] end
+            maid.log.info("items " .. game.give_item(104, 60) .. " " .. game.give_item(104, 60))
+            maid.log.info("skill " .. game.teach_skill(1, 20, 3) .. " " .. game.teach_skill(1, 20, 2))
+            game.recover_party()
+            for name, call in pairs { count = { game.give_item, 104, 0 }, item = { game.give_item, 5000 }, member = { game.teach_skill, 100, 1 } } do
+                maid.log.info("refused " .. name .. " " .. tostring((pcall(call[1], call[2], call[3]))))
+            end
+            for i, name in ipairs(names) do
+                if game.g[name] ~= before[i] then error(name .. " changed") end
+            end
+            """), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        string[] log = RunInstalled(Hyakusen, new GameSession(), linked, scripts, "INIT2.BIN", 20_000_000);
+        Assert.Contains("items 60 99", log);
+        Assert.Contains("skill 3 3", log);
+        Assert.Contains("refused count false", log);
+        Assert.Contains("refused item false", log);
+        Assert.Contains("refused member false", log);
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "hyakusen")]
+    public void HyakusensDataFilePartsAreWrittenAfterTheirLoaders()
+    {
+        // The parts of a data file for what the game reads when it needs it, each by the script that asks for it, with the two
+        // examples that tools/drive/scenarios/port/hyakusen-base-events.steps plays. A first run with neither gives the game's
+        // own values.
+        var (linkBase, scripts) = InstallBase(Hyakusen);
+        (string Script, string Asks, int Number, string Cell, int Offset, long Own, long Written)[] parts =
+        [
+            ("SETSITE.BIN", "town_in_play", 1, "town_site_x", 2, 398, 480),
+            ("SETSALE.BIN", "shop_in_play", 1, "shop_ware_prices", 1, 100, 10),
+            ("SETFLOOROBJ.BIN", "field_current_floor", 1, "floor_object_params", 2 * 3, 1701, 104),
+            ("SETENC.BIN", "encounter_group", 37, "encounter_weights", 50, 0, 9),
+            ("SETPARTY.BIN", "enemy_formation", 54, "party_slot_units", 9, 0, 101),
+            ("SETABI.BIN", "growth_unit_id", 1, "growth_skill_levels", 1, 0, 2),
+        ];
+        const string file = "[encounter.37.party.50]\nweight = 9\n\n[party_formation.54.slot.9]\nunit = 101\n\n"
+                            + "[growth.1.level.1]\nskill_level = 2\n\n[speaker.450]\nfull_name = \"Zoë\"\n";
+
+        GameSession Run(IReadOnlyList<ModPackage> packages, List<string> log)
+        {
+            ModLinkResult linked = ModLinker.Link(linkBase, packages, []);
+            Assert.True(linked.Succeeded, linked.Report.Render());
+            var session = new GameSession();
+            log.AddRange(RunInstalled(Hyakusen, session, linked, scripts, "INIT2.BIN", 20_000_000));
+            foreach (var part in parts)
+            {
+                session.Globals[LayoutAddress(Hyakusen, part.Asks)] = part.Number;
+                log.AddRange(RunInstalled(Hyakusen, session, linked, scripts, part.Script));
+            }
+            return session;
+        }
+        long Value(GameSession session, string cell, int offset) => session.Globals.GetValueOrDefault(LayoutAddress(Hyakusen, cell) + offset);
+
+        GameSession own = Run([], []);
+        foreach (var part in parts) Assert.Equal((part.Cell, part.Own), (part.Cell, Value(own, part.Cell, part.Offset)));
+
+        string examples = Path.Combine(Paths.Repo, "oms", "examples", "mods");
+        ModPackage[] mods = [DataFile(Hyakusen, file), .. new[] { "example.hyakusen-shop-edits", "example.hyakusen-event-log" }
+                                .Select(id => ModPackage.Open(Path.Combine(examples, id)))];
+        _opened.AddRange(mods);
+        IReadOnlyList<ModPackage> shipped = ShippedPackages.Required(mods, new ModLinkReport());
+        _opened.AddRange(shipped);
+        List<string> log = [];
+        GameSession edited = Run([.. mods, .. shipped], log);
+        foreach (var part in parts) Assert.Equal((part.Cell, part.Written), (part.Cell, Value(edited, part.Cell, part.Offset)));
+        Assert.Equal("[MOD] 治癒の水・小", edited.GlobalStrings[LayoutAddress(Hyakusen, "item_names") + 104]);
+        Assert.Equal("Zoë", edited.GlobalStrings[LayoutAddress(Hyakusen, "speaker_full_names") + 450]);
+        Assert.Equal(["hyakusen.town.loaded town=1", "hyakusen.shop.loaded shop=1", "hyakusen.floor.loaded floor=1 objects=10",
+                      "hyakusen.encounter.loaded group=37", "hyakusen.party.loaded formation=54", "hyakusen.growth.loaded unit=1"],
+                     log.Where(text => text.StartsWith("hyakusen.", StringComparison.Ordinal)).TakeLast(6));
     }
 }

@@ -594,6 +594,58 @@ public class NaturalBootIntegrationTests
         Assert.True(reachedAdv.VisibleObjectCount > 0);
     }
 
+    /// <summary>M1's sample package (docs/adding-a-game.md, section 1) for 百千の定にかわたれし剋: its line is the first page of
+    /// scene 1 in SC0000, past SN0000's narration, and holds letters CP932 lacks. The scene pass enters SC0000 twice: scene 0
+    /// only hands the prologue to NOVEL.</summary>
+    [Fact]
+    [Trait("Profile", "hyakusen")]
+    public void HyakusenPrologueFragmentIsTheFirstAdvPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("hyakusen");
+        string layer = LinkedExample("hyakusen", "example.hyakusen-prologue-line");
+        try
+        {
+            Assert.Equal(["SC0000.BIN"], Directory.EnumerateFiles(layer).Select(Path.GetFileName));
+            var (reachedAdv, entered) = RunNewGameToFirstAdvPage(
+                "hyakusen", gameRoot, [layer, gameRoot], 300, 440, maxSteps: 40_000_000, firstScene: "SC0000.BIN",
+                firstSceneEntry: 2, movePointerOnto: true, gameStartPointers: [(1160, 760)]);
+            Assert.Contains("SN0000.BIN", entered);
+            Assert.Equal("SC0000.BIN", reachedAdv.ScriptName);
+            Assert.Equal("[OMS] A mod inserted this line before the first scene's opening page. Déjà vu, naïve, Zürich.", reachedAdv.Text);
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
+    /// <summary>A scene of a mod's own in 百千の定にかわたれし剋 (docs/modding/games/hyakusen.md, "A scene of its own"): the mod's
+    /// catalog comes after the game's own appends, INIT2's op 0x143 runs its AUTO, and GAMESTART's end names its scene.</summary>
+    [Fact]
+    [Trait("Profile", "hyakusen")]
+    public void HyakusenNewSceneModPlaysItsSceneBeforeTheStorysFirst()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("hyakusen");
+        string layer = LinkedExample("hyakusen", "example.hyakusen-new-scene");
+        try
+        {
+            Assert.Equal(["APPEND03.AAI", "APPEND03.ALF", "GAMESTART.BIN"],
+                         Directory.EnumerateFiles(layer).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+            var (reachedAdv, entered) = RunNewGameToFirstAdvPage(
+                "hyakusen", gameRoot, [layer, gameRoot], 300, 440, maxSteps: 40_000_000, firstScene: "$3$SCENE.BIN",
+                movePointerOnto: true, gameStartPointers: [(1160, 760)], appendRoot: layer);
+            Assert.Equal("$3$SCENE.BIN", reachedAdv.ScriptName);
+            Assert.Equal("[OMS] This scene is in the mod's own catalog, and a new game plays it before the story's first one.",
+                         reachedAdv.Text);
+            Assert.Contains("$3$AUTO.BIN", entered);
+            Assert.DoesNotContain("SC0000.BIN", entered);
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
     /// <summary>A new game of めいどいんばに～ (AGE 0.87D): the player holds the confirm key through the opening movie and
     /// lets go at the title, presses it there on 初めから, and stops at the first page. The clock is the instructions'
     /// (this engine's title and its scenes wait in loops that ask for the time) and the waits'.</summary>
@@ -1782,9 +1834,9 @@ public class NaturalBootIntegrationTests
     private static string LinkedExample(string game, string name)
     {
         string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall(game);
-        string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
-        Assert.True(File.Exists(sys4Ini), $"{game} install not found at {gameRoot}");
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find(game)!;
+        string sys4Ini = Path.Combine(gameRoot, SysGeneration.Find(profile.SysGenerationId)!.CatalogFile);
+        Assert.True(File.Exists(sys4Ini), $"{game} install not found at {gameRoot}");
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
         Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
         var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);

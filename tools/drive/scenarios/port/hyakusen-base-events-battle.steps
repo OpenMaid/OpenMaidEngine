@@ -1,0 +1,31 @@
+# Port only (scenarios/port/): the battle events of 百千の定にかわたれし剋's base mod, through the debug menu that
+# example.hyakusen-debug-menu opens at Quit. 霊悔の森 begins in a battle that AUTO loses first and wins once the party went on
+# for money; the field's 索敵 then calls an encounter.
+#   py -3.11 -X utf8 tools/drive.py --game hyakusen port start --optimize --mod oms/examples/mods/example.hyakusen-event-log --mod oms/examples/mods/example.hyakusen-debug-menu
+#   py -3.11 -X utf8 tools/drive.py --game hyakusen port run tools/drive/scenarios/port/hyakusen-base-events-battle.steps
+#   py -3.11 -X utf8 tools/drive.py --game hyakusen port stop
+
+rand-seed 13
+wait-state script=TITLE timeout=120 click=adv.next every=3
+wait 5
+wait-state script=BUNKI timeout=60 click=title.quit every=3
+wait 2
+click 800 560                              # 迷宮
+wait 3
+click 800 160                              # 次のページ
+wait 2
+click 800 610                              # 霊悔の森
+wait-state script=SELACT timeout=60
+wait 3
+lua mod=example.hyakusen-event-log local log = seen[#seen - 1] .. "; " .. seen[#seen] assert(log == "hyakusen.battle.ready battle=244 formation=54 background=371 bgm=26 enemy_level=40; hyakusen.party.loaded formation=54", log) return log
+click 1535 765                             # AUTO
+wait-state script=RETRY timeout=300
+wait 3
+point retry.go 690 612                     # 回復して戦闘継続, then the result's pages
+wait-state script=FIELD timeout=300 click=retry.go every=4
+wait 5
+lua mod=example.hyakusen-event-log local log = table.concat(seen, "; ") assert(log:find("hyakusen.battle.over battle=244 result=0", 1, true), log) return log
+click 1330 75                              # 索敵
+wait-state script=BTL timeout=60
+wait 4
+lua mod=example.hyakusen-event-log local log = table.concat({ seen[#seen - 2], seen[#seen - 1], seen[#seen] }, "; ") assert(log:find("^hyakusen.encounter.loaded group=37; hyakusen.battle.ready battle=0 formation=%d+ .*; hyakusen.party.loaded formation=%d+$"), log) return log

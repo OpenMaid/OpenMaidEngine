@@ -1,0 +1,41 @@
+# Port only (scenarios/port/): 百千の定にかわたれし剋's base mod in play, through the debug menu that
+# example.hyakusen-debug-menu opens at Quit. example.hyakusen-shop-edits moves the capital's サンタリア商舗 and lowers a price
+# there, and has the first floor's chest hold three of item 104; example.hyakusen-event-log lists the events: the world map
+# asks for each town it shows, the town and the shop for their own, the field for its floor and map.
+#   py -3.11 -X utf8 tools/drive.py --game hyakusen port start --optimize --mod oms/examples/mods/example.hyakusen-shop-edits --mod oms/examples/mods/example.hyakusen-event-log --mod oms/examples/mods/example.hyakusen-debug-menu
+#   py -3.11 -X utf8 tools/drive.py --game hyakusen port run tools/drive/scenarios/port/hyakusen-base-events-play.steps
+#   py -3.11 -X utf8 tools/drive.py --game hyakusen port stop
+# hyakusen-base-events-battle.steps has the encounter and battle events.
+
+rand-seed 13
+wait-state script=TITLE timeout=120 click=adv.next every=3
+wait 5
+wait-state script=BUNKI timeout=60 click=title.quit every=3
+wait 2
+click 800 610                              # 全体マップ
+wait-state script=ALLMAP timeout=60
+wait 6
+click 410 220                              # 王都サンタリア
+wait-state script=TOWN timeout=30
+wait 4
+shot hyakusen-base-events-town
+click 480 555                              # サンタリア商舗 where the data file puts it
+wait-state script=SHOP timeout=30
+wait 4
+shot hyakusen-base-events-shop             # its first ware: [MOD] 治癒の水・小 for 10
+lua mod=example.hyakusen-event-log local last = seen[#seen] assert(last == "hyakusen.shop.loaded shop=1", last) return last
+click 1530 60
+wait-state script=TOWN timeout=30
+wait 4
+click 256 790                              # 首都を出る
+wait-state script=ALLMAP timeout=30
+wait 5
+click 1480 158                             # the list's 迷宮
+wait 2
+click 1400 204                             # 湖畔の森緑
+wait-state script=FIELD timeout=60
+wait 6
+shot hyakusen-base-events-field
+lua mod=example.hyakusen-event-log local log = table.concat(seen, "; ") assert(log:sub(-120):find("floor.loaded floor=1 objects=10; hyakusen.map.loaded map=11 drawing=0; hyakusen.map.loaded map=11 drawing=2", 1, true), log:sub(-120)) return log
+# floor_object_params, object 2 of floor 1: the floor's part
+lua local g = maid.vm.g local s = g[0x29501a + 6] .. " " .. g[0x29501a + 7] assert(s == "104 3", s) return s

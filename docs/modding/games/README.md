@@ -21,7 +21,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Ikusa Megami 2 | `bg2` | `SYS3288` | P3 (complete) | M3 (base mod) | [the guide](bg2.md) |
 | Fuukan no Grasesta | `fuukan` | `SYS4472` | P3 (complete) | M3 (base mod) | [the guide](fuukan.md) |
 | Himegari Dungeon Meister | `himegari` | `SYS4422` | P3 (complete) | M3 (base mod) | [the guide](himegari.md) |
-| Hyakusen no Jou ni Kawatareshi Toki | `hyakusen` | `SYS5502` | P3 (complete) | none | [the guide](hyakusen.md) |
+| Hyakusen no Jou ni Kawatareshi Toki | `hyakusen` | `SYS5502` | P3 (complete) | M3 (base mod) | [the guide](hyakusen.md) |
 | Kamidori Alchemy Meister | `kamidori` | `SYS4433` | P3 (complete) | M3 (base mod) | [the guide](kamidori.md) |
 | Madou Koukaku | `koukaku` | `SYS4443` | P3 (complete) | M3 (base mod) | [the guide](koukaku.md) |
 | Minna Daisuki Kozukuri Banchou | `kozukuri` | `SYS3335` | P3 (complete) | M3 (base mod) | [the guide](kozukuri.md) |
@@ -166,18 +166,18 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `hyakusen` (`--game hyakusen`) |
 | Title | Hyakusen no Jou ni Kawatareshi Toki (百千の定にかわたれし剋) |
-| Support | play P3 (complete); modding none |
+| Support | play P3 (complete); modding M3 (base mod) |
 | Engine build | AGE `5.02` |
 | Engine ABI | `SYS5502` |
 | Catalog revision | `S5IC502` |
 | Boot script | `SYSTEM5.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/hyakusen/` beside the repository by default |
 | Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/hyakusen/` of the engine's data folder) |
-| OMS modules | `hyakusen.scripts` (generated; no `hyakusen.globals`, the game has no registry yet) |
-| Speakers | no dialogue prelude yet |
-| Tables | none yet |
-| Named patch points | none yet (fragments use offsets) |
-| Publisher's page | none |
+| OMS modules | `hyakusen.globals`, `hyakusen.scripts` (generated); `hyakusen.adv` ([its source in `hyakusen-base`](../../../mods/hyakusen-base/oms/adv.oms)) |
+| Speakers | 57 in `hyakusen.adv`'s `enum speaker` |
+| Tables | `unit[1000]` (41 fields), `item[5000]` (36 fields), `skill[1000]` (16 fields), `formation[50]` (10 fields), `condition[40]` (11 fields), `title[2000]` (5 fields), `speaker[1000]` (4 fields), `voice_setting[1000]` (8 fields), `scene[10000]` (2 fields), `map[1000]` (26 fields), `floor[1000]` (4 fields), `land[50]` (5 fields), `object_kind[1000]` (13 fields), `gathering_place[400]` (4 fields), `world_area[100]` (16 fields), `ornament[100]` (18 fields), `mission[100]` (14 fields), `routine[1000]` (14 fields), `target_logic[1000]` (6 fields), `battle_effect[2000]` (3 fields), `objective[1000]` (12 fields), `tutorial[1000]` (6 fields), `glossary_entry[1000]` (5 fields), `profile[1000]` (6 fields), `rule_book_entry[1000]` (5 fields), `music_track[100]` (5 fields), `floor_object[100]` (3 fields), `encounter_party[100]` (4 fields), `party_slot[10]` (11 fields), `town_site[30]` (18 fields), `shop_ware[200]` (13 fields), `growth_level[100]` (4 fields) ([reference](../../global-reference-hyakusen.md)) |
+| Named patch points | `hyakusen.boot.data_layered`, `hyakusen.boot.data_ready`, `hyakusen.play.started`, `hyakusen.map.loaded`, `hyakusen.floor.loaded`, `hyakusen.encounter.loaded`, `hyakusen.party.loaded`, `hyakusen.town.loaded`, `hyakusen.shop.loaded`, `hyakusen.growth.loaded`, `hyakusen.battle.ready`, `hyakusen.battle.over` ([reference](../../patch-point-reference-hyakusen.md)) |
+| Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Hyakusen no Jou ni Kawatareshi Toki's guide](hyakusen.md) |
 
 ## Kamidori Alchemy Meister

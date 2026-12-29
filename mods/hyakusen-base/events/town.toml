@@ -1,0 +1,25 @@
+# The towns and the shops (Lua scripting spec §9.2). Hand-written: each event names its point and gives each field's cell, by
+# the names layout/globals.json exports.
+
+[[event]]
+name = "hyakusen.town.loaded"
+point = "hyakusen.town.loaded"
+description = """
+The places of a town are read, for the town or for the world map that shows it. The data files' town.<town>.site is written \
+here."""
+
+[[event.field]]
+name = "town"
+at = "town_in_play"
+type = "int"
+
+[[event]]
+name = "hyakusen.shop.loaded"
+point = "hyakusen.shop.loaded"
+description = """
+The wares of a shop are read, and the shop makes its list of them next. The data files' shop.<shop>.ware is written here."""
+
+[[event.field]]
+name = "shop"
+at = "shop_in_play"
+type = "int"

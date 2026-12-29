@@ -1,0 +1,15 @@
+oms 1
+// The mod's startup script. The link has INIT2 run it at every start of the game and at every load, since the tables are
+// in no save.
+script "AUTO"
+use hyakusen.globals
+
+    // Scene 7990: the game and its appends give it no script. A scene's flags carry its number, and the story keeps other
+    // facts in the flags from 8000 on.
+    scene[0x1f36].script = asset "SCENE"
+
+    // Speaker 450 has no name of the game's. A speaker has the whole name and six forms of it; a page shows the first form,
+    // or the whole name if the player chose that in the options.
+    speaker[0x1c2].full_name = set_string("[MOD] Anaïs the Gatekeeper")
+    speaker[0x1c2].name_forms[0x0] = set_string("[MOD] Anaïs")
+    exit

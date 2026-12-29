@@ -876,12 +876,68 @@ KOZUKURI: dict[str, Leader] = {
                                                             ("G", 0x62adb, 5))),   # what the animations are put together to
 }
 
+# 百千の定にかわたれし剋 (SYS5). Its boot is 封緘のグラセスタ's, with other tables among them.
+HYAKUSEN: dict[str, Leader] = {
+    "SCINIT": Leader("G", 0x17eb43, 10000),   # scene scripts, ids from 0: four arrays 10000 apart
+    "MBINIT": Leader("G", 0x4bc42f, 100000, group=100, also=(0x51deaf,)),   # mobs (row, column); a mob with a flag
+    #   writes the flag first
+    "MSINIT": Leader("G", 0x62a78f, 100000, group=100),   # mob places (row, column): the map first
+    "CNINIT": Leader("GS", 0xa5a3, 1000),   # speakers, a unit's id up to 999: the full name first
+    "EBINIT": Leader("G", 0x1ca66c, 1000, arrays=(   # units 1..786: the voice character first; the animations'
+        ("G", 0x67a101, 14), ("G", 0x67fec1, 14), ("G", 0x683571, 14), ("G", 0x686c21, 14),   # sheets, columns,
+        ("G", 0x6985c5, 10), ("G", 0x69acd5, 5), ("G", 0x69c05d, 23))),   # rows and times, the drops' flags and the
+    #   voices, which the inference splits otherwise
+    "ITINIT": Leader("GS", 0x4006b, 5000),   # items, attacks and spells 1..4949: the name first
+    "SKINIT": Leader("G", 0x774e87, 1000, arrays=(   # skills 1..319 of three levels: the list order first
+        ("G", 0x77c79f, 120), ("G", 0x79c36f, 1))),   # a stat row a level (12 x level + stat), and a flag
+    "FOINIT": Leader("G", 0x6c4af7, 50, arrays=(   # formations 1..15 of three levels, each level a record of its own
+        ("G", 0x6c4b29, 3), ("G", 0x6c4bbf, 36), ("G", 0x6c52c7, 36), ("G", 0x6c59cf, 10), ("G", 0x6c5bc3, 3),
+        ("G", 0x6c5c59, 3), ("GS", 0x3ff3f, 3), ("GS", 0x3ffd5, 3))),   # in the script, keyed 3 x formation + level
+    "ILINIT": Leader("G", 0x79d6f9, 40, arrays=(   # conditions 1..30: the resistance group first
+        ("G", 0x79d889, 60), ("G", 0x79e1e9, 10), ("G", 0x79e379, 5))),   # a stat row a level (12 x level + stat)
+    "CLINIT": Leader("G", 0x6a2013, 2000, group=20, arrays=(   # titles, id = 20 x unit + slot: the sort key first
+        ("G", 0x6a27e3, 3), ("G", 0x6b1243, 3), ("G", 0x6bfca3, 1))),
+    "CVINIT": Leader("G", 0x1cae3c, 1000),   # voice settings 1..35: the name colour first. Each writes its number at
+    #   its voice character's cell too, which the inference reports as two thin arrays
+    "OPINIT1": Leader("G", 0x1ba80a, 4000, group=100),   # option items, 100 x page + item: the tab first
+    "OPINIT2": Leader("G", 0x1c638a, 40),   # the option pages' order
+    "GSINIT": Leader("GS", 0xa52b, 40),   # new-game options: the name first
+    "CGINIT": Leader("G", 0x18d7cc, 10000),   # CG events at 250 x tab + 10 x thumbnail + k
+    "SPINIT": Leader("G", 0x19f139, 400),   # replays, 10 x page + slot
+    "MUINIT": Leader("G", 0x19f86c, 100),   # music tracks: the page first
+    "SNINIT": Leader("G", 0x19ffa0, 100, stride=4),   # BGM positions, [track][4]
+    "FAINIT": Leader("G", 0x1b4e30, 1000),   # objectives: the sort key first
+    "TUINIT": Leader("G", 0x1c6baa, 1000),   # tutorials: the page count first
+    "EUINIT": Leader("G", 0x1a0131, 20),   # the extras room's guide: one record
+    "ININIT": Leader("G", 0x1a01e5, 10),   # the guide of the information pages: one record
+    "VIINIT": Leader("G", 0x1a0225, 1000),   # the glossary: the sort key first
+    "CIINIT": Leader("G", 0x1af456, 1000),   # the character book: the sort key first
+    "BIINIT": Leader("G", 0x1b4277, 1000),   # the rules book: the sort key first
+    "MPINIT": Leader("G", 0x295147, 1000),   # maps 11..694: the floor first
+    "OBINIT": Leader("G", 0x2806ce, 100),   # object categories 1..16: the minimap icon first
+    "OBINIT2": Leader("G", 0x21e096, 1000),   # object kinds 1..401: the draw-order offset first
+    "LAINIT": Leader("G", 0x2197ee, 200),   # land kinds: the sprite column first, which 14 of 58 write
+    "SYINIT": Leader("G", 0x472b39, 100),   # field symbols 1..27: the picture first
+    "ATINIT": Leader("G", 0x290132, 200, stride=20),   # minimaps by floor: the piece pictures first, 20 a floor
+    "MIINIT": Leader("G", 0x2fd53f, 10),   # the pages of missions; the missions themselves are keyed by a counter
+    "DIINIT": Leader("G", 0x1ccb02, 2400, group=6),   # gathering, rows of six entries: the chance first
+    "GAINIT": Leader("GS", 0xde68, 1000),   # targeting logics 1..216: the name first
+    "RTINIT": Leader("G", 0x31b27e, 100000, group=100),   # unit routines, 100 x routine + step: the chance first
+    "AMINIT": Leader("GS", 0xda1b, 100),   # world areas 1..74: the name first
+    "WDINIT": Leader("G", 0x2febfd, 100),   # ornaments of the world map: the picture first
+    "HUINIT2": Leader("G", 0x3013f7, 20),   # hunting bows: the item first
+    "FIINIT2": Leader("G", 0x30167b, 10),   # fishing rods: the item first
+    "MNINIT2": Leader("G", 0x3020c3, 10),   # picks: the item first
+    "BTEFINIT2": Leader("G", 0x79e772, 2000, stride=9),   # battle effects: nine parts' resources first
+}
+
 LEADERS: dict[str, Leader] = {"arterial": ARTERIAL, "verita": VERITA, "bg0": BG0, "koukaku": KOUKAKU,
                                "ladea": LADEA, "rhapsody": RHAPSODY, "sankai": SANKAI,
                                "amayui": AMAYUI, "fuukan": FUUKAN, "tenmei": TENMEI,
                                "labyrinth": LABYRINTH, "bg2": BG2, "pg2": PG2, "kuutei": KUUTEI,
                                "reiki": REIKI, "tayuuta": TAYUUTA, "mahosuku": MAHOSUKU,
-                               "kozukuri": KOZUKURI}.get(paths.CONTEXT.profile_id, {})
+                               "kozukuri": KOZUKURI,
+                               "hyakusen": HYAKUSEN}.get(paths.CONTEXT.profile_id, {})
 AREA: AreaRule | None = AREAS.get(paths.CONTEXT.profile_id)
 
 

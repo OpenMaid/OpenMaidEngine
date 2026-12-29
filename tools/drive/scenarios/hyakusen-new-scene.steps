@@ -1,0 +1,56 @@
+# A scene of a mod's own in 百千の定にかわたれし剋, oms/examples/mods/example.hyakusen-new-scene: a new game shows it before SC0000.
+# The save made on its second page loads back into it from the story. Native AGE takes the exported files in a scratch copy of its own:
+#   Ome.Cli omp export --game hyakusen --output-dir build/games/hyakusen/export-new-scene --mod oms/examples/mods/example.hyakusen-new-scene
+#   py -3.11 -X utf8 tools/native_scratch.py --game hyakusen --name new-scene --replace --overlay build/games/hyakusen/export-new-scene/GAMESTART.BIN --overlay …/APPEND03.AAI --overlay …/APPEND03.ALF
+#   py -3.11 -X utf8 tools/drive.py --game hyakusen native start --exe build/games/hyakusen/native-scratch-new-scene/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game hyakusen port start --mod oms/examples/mods/example.hyakusen-new-scene
+#   py -3.11 -X utf8 tools/drive.py --game hyakusen <target> run tools/drive/scenarios/hyakusen-new-scene.steps
+# The mod's catalog comes after the install's two, as APPEND03 with the magic S5AC and UTF-16 names.
+
+rand-seed 13
+wait-state script=TITLE timeout=120 click=adv.next every=3
+wait 5
+wait-state script=GAMESTART timeout=90 click=title.start every=3
+wait 3
+click start.begin
+wait-state top=$3$SCENE@0x526 timeout=120  # the scene's first page
+wait 4
+shot hyakusen-new-scene-page1
+click adv.next
+wait-state top=$3$SCENE@0x59b timeout=30   # its second, with the name AUTO wrote
+wait 2
+shot hyakusen-new-scene-page2
+rclick adv.next
+wait-state script=MENU timeout=20
+wait 2
+click menu.save
+wait-state script=SAVE timeout=20
+wait 2
+click slot.1
+wait-state script=SBUNKI timeout=20
+wait 1.5
+click confirm.yes
+wait-state script=SAVE timeout=20
+wait 2.5
+rclick adv.next                            # back to the page
+wait-state top=$3$SCENE@0x59b timeout=20
+wait 2
+click adv.next
+wait-state top=SN0000@0x88b timeout=120    # the story's first scene follows
+wait 2
+shot hyakusen-new-scene-story
+rclick adv.next
+wait-state script=MENU timeout=20
+wait 2
+click menu.load
+wait-state script=SAVE timeout=20
+wait 2
+click slot.1
+wait-state script=SBUNKI timeout=20
+wait 1.5
+click confirm.yes
+wait-state top=$3$SCENE@0x59b timeout=60   # the load goes on inside the mod's scene
+wait 3
+shot hyakusen-new-scene-loaded
+click adv.next
+wait-state top=SN0000@0x88b timeout=120

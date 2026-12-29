@@ -1,0 +1,25 @@
+# 百千の定にかわたれし剋's first scene with oms/examples/mods/example.hyakusen-prologue-line: the title, Game Start,
+# GAMESTART's ゲームを開始する, SN0000's narration (NOVEL) clicked through, and the first page of scene 1, which SC0000
+# plays, which is the mod's line, with letters CP932 lacks.
+# Native AGE takes the exported patch in its own scratch copy:
+#   Ome.Cli omp export --game hyakusen --output-dir build/games/hyakusen/export-prologue-line --mod oms/examples/mods/example.hyakusen-prologue-line
+#   py -3.11 -X utf8 tools/native_scratch.py --game hyakusen --name prologue-line --replace --overlay build/games/hyakusen/export-prologue-line/SC0000.BIN
+#   py -3.11 -X utf8 tools/drive.py --game hyakusen native start --exe build/games/hyakusen/native-scratch-prologue-line/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game hyakusen port start --mod oms/examples/mods/example.hyakusen-prologue-line
+#   py -3.11 -X utf8 tools/drive.py --game hyakusen <target> run tools/drive/scenarios/hyakusen-prologue-line.steps
+
+rand-seed 13
+wait-state script=TITLE timeout=120 click=adv.next every=3
+wait 5
+wait-state script=GAMESTART timeout=90 click=title.start every=3
+wait 3
+click start.begin                                               # ゲームを開始する
+wait-state top=SN0000@0x88b timeout=120                         # SN0000's first page
+wait 2
+wait-state top=SC0000@0xc7a timeout=600 click=adv.next every=3   # the mod's line, past SN0000's pages
+wait 3
+shot hyakusen-prologue-line-page1
+advance
+expect top=SC0000@0xced                                        # the game's first page
+wait 2
+shot hyakusen-prologue-line-page2

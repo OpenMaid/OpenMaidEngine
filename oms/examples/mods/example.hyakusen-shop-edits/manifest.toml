@@ -1,0 +1,17 @@
+omp = 4
+id = "example.hyakusen-shop-edits"
+name = "Shop edits (百千の定にかわたれし剋)"
+version = "1.0.0"
+description = "A data file with a boot part, a town's, a shop's and a floor's part: item 104 (治癒の水・小) is named [MOD] 治癒の水・小 each time the boot builds the item table, the first town's サンタリア商舗 moves to x 480 each time the town writes its places, its shop sells item 104 for 10 each time it writes its wares, and a chest of the first floor holds three of item 104 each time the floor writes its objects."
+
+[game]
+profile = "hyakusen"
+target = "extended"
+
+[[requires]]
+id = "hyakusen-base"
+version = ">=1.0, <2"
+
+[[data]]
+kind = "hyakusen.tables"
+file = "shop.toml"

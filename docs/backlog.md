@@ -987,7 +987,12 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     `system:MovieSkip` are built.
   - **Milestone 6 is done, and it stands at P3 (2026-12-29).** Every opcode has a handler, and the world map, a town, a labyrinth, a battle and
     their saves equal native's (`engine-re.md`, "The shell and the core loop in 5.02", which also names what was not compared).
-  - **Next is milestone 7:** the toolchain, export, data tables, base mod and guide, up to M3's gate, and Lua strings that cp932 lacks.
+  - **Milestone 7 is done, and it stands at M3 (2026-12-29).** All 1,279 scripts rebuild from Open Maid Script.
+    `hyakusen-data-tables.md` holds the tables, `globals-hyakusen.toml` 944 names and 32 record tables, and `mods/hyakusen-base/` the
+    toolchain, twelve events at twelve patch points, three helpers and the kind `hyakusen.tables`; the guide is
+    `modding/games/hyakusen.md`. A mod's scene in a catalog of its own plays on native AGE 5.02. Lua writes any character into a
+    string cell. It has no entity declarations for the site's database yet.
+  - **Open: P4**, the play to the ending on both targets, which is the user's.
   - **To look at again:** the install's `AGE.exe` is identified by its hash for now; the user will take another look at it.
 
   Done when it is P3 and M3 by `adding-a-game.md`.

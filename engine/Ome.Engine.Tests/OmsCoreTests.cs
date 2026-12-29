@@ -1839,6 +1839,23 @@ public class OmsCoreTests
     public void InstalledKozukuriCorpusRoundTripsThroughIdiomaticSource(bool fixedPoint)
         => AssertCorpus("kozukuri", "SYS3335", fixedPoint, level: OmsSourceRoundTrip.IdiomaticLevel);
 
+    /// <summary>The first SYS5 corpus: the scripts hold their text in UTF-16.</summary>
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "hyakusen")]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InstalledHyakusenCorpusRoundTripsThroughCoreSource(bool fixedPoint)
+        => AssertCorpus("hyakusen", "SYS5502", fixedPoint);
+
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "hyakusen")]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InstalledHyakusenCorpusRoundTripsThroughIdiomaticSource(bool fixedPoint)
+        => AssertCorpus("hyakusen", "SYS5502", fixedPoint, level: OmsSourceRoundTrip.IdiomaticLevel);
+
     private static void AssertCorpus(string game, string abiId, bool fixedPoint = false,
                                      string level = OmsSourceRoundTrip.CoreLevel, int absent = 0, int raw = 0,
                                      int folding = 8, int pinned = 20, int librarySubs = 10)

@@ -1,0 +1,64 @@
+omp = 3
+id = "example.hyakusen-event-log"
+name = "Event log (百千の定にかわたれし剋)"
+version = "1.0.0"
+description = "Logs every event 百千の定にかわたれし剋's base mod raises, with its fields, to diagnostics/lua.log and to a list the console reads, and gives three 治癒の水・小 (item 104) as a play starts, through the base mod's helper."
+
+[game]
+profile = "hyakusen"
+target = "extended"
+
+[lua]
+api = 1
+
+[[requires]]
+id = "hyakusen-base"
+version = ">=1.0, <2"
+
+[[hooks]]
+event = "hyakusen.data.layered"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "hyakusen.data.ready"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "hyakusen.play.started"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "hyakusen.map.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "hyakusen.floor.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "hyakusen.encounter.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "hyakusen.party.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "hyakusen.town.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "hyakusen.shop.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "hyakusen.growth.loaded"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "hyakusen.battle.ready"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "hyakusen.battle.over"
+handler = "event_log.lua:on_event"

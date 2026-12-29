@@ -1,0 +1,9 @@
+oms 1
+// GAMESTART ends by naming the story's first scene, 0, for SYSTEM5 to play. At its exit the mod names its own scene
+// instead, and that scene names 0 as it ends (scripts/SCENE.oms).
+patch "GAMESTART.BIN" fingerprint "sha256:1ffdf6d7fc94cab2b91dca62b34deefa8cd7fb102c19ed9ba741dd65caf16123"
+use hyakusen.globals
+
+before site 0x18f4 {
+    current_scene_id = 0x1f36
+}
