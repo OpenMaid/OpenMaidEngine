@@ -985,8 +985,9 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Milestone 5 is done (2026-12-29).** Saves are on: each target loads the other's, and the files differ only in times and ignored
     residue (`engine-re.md`, "Saves and settings in 5.02"; `tools/drive/scenarios/hyakusen-save-load.steps`). The comment dialog and
     `system:MovieSkip` are built.
-  - **Next is milestone 6:** op `0x264`, the weather's models (op `0x329`), the menu bar and 設定's pages against the dumped `AGERC.DLL`,
-    and the rest of the core loop, up to P3's gate.
+  - **Milestone 6 is done, and it stands at P3 (2026-12-29).** Every opcode has a handler, and the world map, a town, a labyrinth, a battle and
+    their saves equal native's (`engine-re.md`, "The shell and the core loop in 5.02", which also names what was not compared).
+  - **Next is milestone 7:** the toolchain, export, data tables, base mod and guide, up to M3's gate, and Lua strings that cp932 lacks.
   - **To look at again:** the install's `AGE.exe` is identified by its hash for now; the user will take another look at it.
 
   Done when it is P3 and M3 by `adding-a-game.md`.

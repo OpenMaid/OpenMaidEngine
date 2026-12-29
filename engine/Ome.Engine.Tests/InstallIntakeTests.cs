@@ -322,7 +322,7 @@ public sealed class InstallIntakeTests : IDisposable
     [Fact]
     [Trait("Category", "Workspace")]
     [Trait("Profile", "hyakusen")]
-    public void InstalledHyakusenReadsAsItsObservationRecordsIt() => AssertInstalled("hyakusen", complete: false);
+    public void InstalledHyakusenReadsAsItsObservationRecordsIt() => AssertInstalled("hyakusen");
 
     /// <summary>A game's install: the intake names its profile, finds nothing new, and counts what the registry's
     /// observation counts (vm-map/opcodes.toml), though it decodes with the whole catalog. A game whose scripts still

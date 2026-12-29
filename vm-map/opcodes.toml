@@ -15661,47 +15661,52 @@ access = ["read"]
 
 [[opcode]]
 op = 0x264
-label = "264"
+label = "set-translation-loop"
 argc = 5
-abi_source = "kelebek"
+abi_source = "kelebek+decode-validated"
 
 [opcode.semantics]
-name = "264"
-category = "unknown"
-summary = "Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on."
+name = "set-translation-loop"
+category = "draw"
+summary = "(handle)(period_ms)(translate_x)(translate_y)(translate_z) - AGE 5.02: op 0x235's cyclic translation run one way, identity to target, then from the start again."
+details = "It uses op 0x235's channel and sets its one-way flag, which 0x235 and a new object clear; a numbered save keeps the flag. With a target one picture's width away, a tiled picture slides on without end: 百千の定にかわたれし剋's maps use it (ALLMAP, SHOWALLMAP, DRAWBF)."
 noop_headless = false
-source = "kelebek"
-confidence = "med"
+waits = "never"
+leaves = ["falls"]
+source = "investigation"
+confidence = "high"
 depends_on = []
-evidence = "ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim."
+evidence = [
+  { method = "native-re", artifact = "百千の定にかわたれし剋 AGE 5.02 Ghidra /hyakusen/5.02", scope = "SYS5502 handler and the object tick", profile_ids = ["hyakusen"], engine_revisions = ["SYS5502"], confidence = "high", text = "op 0x264's handler 0x45ac20 fetches floats 5, 4, 3 and integers 2, 1 and calls scene_object_set_matrix_drift@0x4ea120: flags bit 2, start obj+0x21c = 0, period +0x230, a translation matrix at +0x2a0, +0x2e0 = 1. scene_object_animation_tick@0x4d0b30 takes elapsed % period itself as the phase when +0x2e0 is 1, else 2*min(position, period-position). 0x235's body @0x4ea280 and gfx_object_init_default@0x4ddc20 store 0 there." },
+]
 
 [[opcode.semantics.args]]
 i = 1
-role = ""
+role = "retained object handle"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 2
-role = ""
+role = "period milliseconds"
 observed_types = ["imm", "l-int"]
 access = ["read"]
 
 [[opcode.semantics.args]]
 i = 3
-role = ""
+role = "target translation X"
 observed_types = ["imm", "l-int"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 4
-role = ""
+role = "target translation Y"
 observed_types = ["imm", "l-int"]
 access = ["read-float"]
 
 [[opcode.semantics.args]]
 i = 5
-role = ""
+role = "target translation Z"
 observed_types = ["imm"]
 access = ["read-float"]
 

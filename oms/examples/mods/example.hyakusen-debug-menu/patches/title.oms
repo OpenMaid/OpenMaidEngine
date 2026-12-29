@@ -1,0 +1,9 @@
+oms 1
+// 百千の定にかわたれし剋's title builds a debug menu (デバッグメニュー) right after its call to QUIT, which ends the game or goes back
+// itself, so no run reaches it. Deleting that call makes Quit open the menu instead.
+// Its entries: 迷宮, 全体マップ and 戦闘 begin a labyrinth, the world map and a battle; ＡＤＶデバッグ play the developers' test scenes;
+// ミニゲーム begins a mini game; キャンセル goes back. 通常ＡＤＶ and ＭＡＰ会話 ask for a scene by its file.
+patch "TITLE.BIN" fingerprint "sha256:0ce4536db3423f6385a8c314ad65863bb3d21211b4108baf6ac74b2bd33fd486"
+
+replace site 0x8ce {
+}

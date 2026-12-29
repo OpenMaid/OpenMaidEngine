@@ -1,0 +1,9 @@
+omp = 1
+id = "example.hyakusen-debug-menu"
+name = "百千の定にかわたれし剋 debug menu"
+version = "1.0.0"
+description = "Opens the developers' debug menu, which the title builds but never shows, from the title's Quit: a labyrinth, the world map or a battle without the story before it."
+
+[game]
+profile = "hyakusen"
+target = "native"

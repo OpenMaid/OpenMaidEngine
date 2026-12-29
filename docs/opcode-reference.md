@@ -4678,6 +4678,18 @@ AGE 4.85Q. A staging copy of the surface's texture, mapped for writing. A fill-s
 
 AGE 4.85Q. Unmaps op 0x262's copy and copies it over the texture, so a GPU write to the texture while it was locked is lost. A fill-surface-rect writes the mapped copy (gfx_surface_fill_rect_pixels@0x4b6140, the surface's vtable +0x18) and, while the surface is not locked, locks and unlocks around itself; so the pair only batches fills. Native indexes the surface table unchecked. An empty slot traces 「関数：UnLockTextureEx エラー：テクスチャが作成されていません． TEXTURE=%d」. Port: VirtualMachine.OpUnlockSurfacePixels, the trace only. docs/engine-re.md, "天冥のコンキスタ against 天結いラビリンスマイスター, triaged".
 
+### 0x264 `set-translation-loop` (set-translation-loop, argc 5)
+- **observed by:** hyakusen (SYS5502)
+- **ABI applicability:** upstream catalog framing is available; proven revision `SYS5502`
+- **semantic status:** investigated
+- **summary:** (handle)(period_ms)(translate_x)(translate_y)(translate_z) - AGE 5.02: op 0x235's cyclic translation run one way, identity to target, then from the start again.
+- **operand access:** `1` read · `2` read · `3` read-float · `4` read-float · `5` read-float
+- **control (port handler):** waits never; leaves falls
+- **grounding:** source=investigation, confidence=high
+- **evidence:** method=native-re; confidence=high; profiles=hyakusen; revisions=SYS5502; artifact=`百千の定にかわたれし剋 AGE 5.02 Ghidra /hyakusen/5.02`; site=`vm-map/opcodes.toml opcode 0x264`; scope=SYS5502 handler and the object tick. op 0x264's handler 0x45ac20 fetches floats 5, 4, 3 and integers 2, 1 and calls scene_object_set_matrix_drift@0x4ea120: flags bit 2, start obj+0x21c = 0, period +0x230, a translation matrix at +0x2a0, +0x2e0 = 1. scene_object_animation_tick@0x4d0b30 takes elapsed % period itself as the phase when +0x2e0 is 1, else 2*min(position, period-position). 0x235's body @0x4ea280 and gfx_object_init_default@0x4ddc20 store 0 there.
+
+It uses op 0x235's channel and sets its one-way flag, which 0x235 and a new object clear; a numbered save keeps the flag. With a target one picture's width away, a tiled picture slides on without end: 百千の定にかわたれし剋's maps use it (ALLMAP, SHOWALLMAP, DRAWBF).
+
 ### 0x2cf `request-screen-mode` (request-screen-mode, argc 1)
 - **observed by:** amayui (SYS4450), fuukan (SYS4472), hyakusen (SYS5502), koukaku (SYS4443), labyrinth (SYS4485), ladea (SYS4445), rhapsody (SYS4446), sankai (SYS4448), soukaiv (SYS4424), tenmei (SYS4482)
 - **ABI applicability:** upstream catalog framing is available; proven revision `SYS4424`, `SYS4443`, `SYS4445`, `SYS4446`, `SYS4448`, `SYS4450`, `SYS4472`, `SYS4482`, `SYS4485`, `SYS5502`
@@ -6459,15 +6471,6 @@ Port status (2026-11-03): implemented with op 0x1f4. A nested close decrements t
 - **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
 - **grounding:** source=kelebek, confidence=low
 - **evidence:** method=upstream-catalog; confidence=low; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x240`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
-
-### 0x264 `264` (264, argc 5)
-- **observed by:** hyakusen (SYS5502)
-- **ABI applicability:** upstream catalog framing is available; proven revision `SYS5502`
-- **semantic status:** catalog-only
-- **summary:** Broader AGE-catalog compatibility stub with no port handler: a run stops at it with a compatibility failure, and only a probe run (--probe) traces it and goes on.
-- **operand access:** `1` read · `2` read · `3` read-float · `4` read-float · `5` read-float
-- **grounding:** source=kelebek, confidence=med
-- **evidence:** method=upstream-catalog; confidence=med; profiles=none (engine/catalog scoped); revisions=unspecified; artifact=`Kelebek1/Eushully-Decompiler age-shared.cpp`; site=`vm-map/opcodes.toml opcode 0x264`; scope=upstream AGE opcode catalog; engine revision applicability unspecified. ABI label/argc come from Kelebek's revision-unscoped AGE table; this record makes no per-revision semantic claim.
 
 ### 0x2be `u00423140` (u00423140, argc 1)
 - **observed by:** none in recorded corpora

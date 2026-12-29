@@ -372,6 +372,102 @@ public sealed class AgercSymbolsTests
         Assert.Equal([0, 15, 0, 0, 5, 0, 0, 0, 0], Out(map, Chasing()));
     }
 
+    // ---- AGE 5.02's ----
+
+    private static readonly AgercMapRules WallEvents = AgercMapRules.WallEventSymbols;
+
+    [Fact]
+    public void OnlyAge502sDllGivesWallsAnEvent()
+    {
+        Assert.Same(WallEvents, EngineBuilds.Age502.Rules.Shell.Map);
+        Assert.Same(Symbols, EngineBuilds.Age485Q.Rules.Shell.Map);
+        Assert.True(AgercMap.HasExport("_SetMapWallEv@20", map: WallEvents));
+        Assert.False(AgercMap.HasExport("_SetMapWallEv@20", map: Symbols));
+        Assert.All(AgercMap.MapExportNames.Concat(AgercMap.SymbolExportNames),
+                   name => Assert.True(AgercMap.HasExport(name, map: WallEvents)));
+        Assert.Equal(AgercCallStatus.CellsTooShort, new AgercMap().Call("_SetMapWallEv@20", new int[999], WallEvents).Status);
+        Assert.Equal(AgercCallStatus.CellsTooShort,
+                     new AgercMap().Call("_SetMapWallThrough@20", new int[999], WallEvents).Status);
+    }
+
+    /// <summary>A move from (0, 0) to (50, 0) past three walls: 0 at x 40, 1 at x 20 and 2 at x 30. The clash's cells.
+    /// </summary>
+    private static int[] Clash(AgercMapRules rules, int first, params (int Index, int Value)[] events)
+    {
+        var map = new AgercMap();
+        void Run(string export, int[] cells) => Done(map.Call(export, cells, rules));
+        Run("_SetMapWallPX@20", Table(100_000, (0, 40), (1, 40), (100, 20), (101, 20), (200, 30), (201, 30)));
+        Run("_SetMapWallPY@20", Table(100_000, (0, -10), (1, 10), (100, -10), (101, 10), (200, -10), (201, 10)));
+        Run("_SetMapWallPN@20", Table(1_000, (0, 2), (1, 2), (2, 2)));
+        Run("_SetMapWallCr@20", Table(1_000, (0, 1), (1, 1), (2, 1)));
+        if (rules.WallEvents) Run("_SetMapWallEv@20", Table(1_000, events));
+        Run("_SetMapParams@20", [3, 0, 0]);
+        Run("_InitRect@20", []);
+        Run("_SetChParams@20", [0, 0, 50, 0, 1]);
+        int[] cells = Table(8, (0, first));
+        Assert.Equal(1, Done(map.Call("_FindClash@20", cells, rules)));
+        return cells;
+    }
+
+    [Fact]
+    public void AMoveMeetsTheWallsWithAnEventFirst()
+    {
+        Assert.Equal([0, 0, 40, 0, 40, 0, 0, 0], Clash(Symbols, 0));
+        Assert.Equal([0, 0, 40, 0, 40, 0, 0, 0], Clash(WallEvents, 0));
+        Assert.Equal([2, 0, 30, 0, 30, 0, 0, 0], Clash(WallEvents, 0, (2, 7)));
+        Assert.Equal([1, 0, 20, 0, 20, 0, 0, 0], Clash(WallEvents, 0, (1, 1), (2, 7)));
+        // A number below 1 is none, and the first wall the cells name holds for both groups.
+        Assert.Equal([0, 0, 40, 0, 40, 0, 0, 0], Clash(WallEvents, 0, (2, -1)));
+        Assert.Equal([1, 0, 20, 0, 20, 0, 0, 0], Clash(WallEvents, 1, (0, 5)));
+    }
+
+    [Fact]
+    public void ALandWithoutAnIndexHidesNoLandBehindIt()
+    {
+        static int Land(AgercMapRules rules, int firstIndex)
+        {
+            var map = new AgercMap();
+            void Run(string export, int[] cells) => Done(map.Call(export, cells, rules));
+            Run("_SetMapLandPX@20", Table(10_000, (1, 10), (2, 10), (101, 10), (102, 10)));
+            Run("_SetMapLandPY@20", Table(10_000, (2, 10), (3, 10), (102, 10), (103, 10)));
+            Run("_SetMapLandPN@20", Table(100, (0, 4), (1, 4)));
+            Run("_SetMapLandIdx@20", Table(100, (0, firstIndex), (1, 9)));
+            Run("_SetMapParams@20", [0, 2, 0]);
+            Run("_InitRect@20", []);
+            return Done(map.Call("_GetLand@20", [5, 5], rules));
+        }
+
+        Assert.Equal((0, -3, 4), (Land(Symbols, 0), Land(Symbols, -3), Land(Symbols, 4)));
+        Assert.Equal((9, 9, 4), (Land(WallEvents, 0), Land(WallEvents, -3), Land(WallEvents, 4)));
+    }
+
+    [Fact]
+    public void Age502sWallKindsLieApartFromTheLandLimits()
+    {
+        // As TheLandLimitsSetterWritesTheWallsKindsUntilTheirOwnSetterRuns: the wall's kind 3 lets scout kind 3 through.
+        static int[] Chase(Action<AgercMap> kinds)
+        {
+            var map = new AgercMap();
+            void Run(string export, int[] cells) => Done(map.Call(export, cells, WallEvents));
+            Run("_SetScoutSight@20", new int[200]);
+            Run("_SetMapWallPX@20", Table(100_000, (0, 20), (1, 20)));
+            Run("_SetMapWallPY@20", Table(100_000, (0, -10), (1, 10)));
+            Run("_SetMapWallPN@20", Table(1_000, (0, 2)));
+            Run("_SetMapWallCr@20", Table(1_000, (0, 1)));
+            Run("_SetMapParams@20", [1, 0, 0]);
+            Run("_InitRect@20", []);
+            Run("_SetScoutWallThrough@20", Table(100, (0, 3)));
+            kinds(map);
+            int[] cells = Chasing();
+            Assert.Equal(0, Done(map.Call("_CalcSymParams@20", cells, WallEvents)));
+            return cells[9..10];
+        }
+
+        int[] stopped = Chase(_ => { });
+        Assert.Equal(stopped, Chase(map => Done(map.Call("_SetLandEnMvLimit@20", Table(1000, (200, 3)), WallEvents))));
+        Assert.NotEqual(stopped, Chase(map => Done(map.Call("_SetMapWallThrough@20", Table(1000, (0, 3)), WallEvents))));
+    }
+
     // ---- ops 0x14c and 0x14d ----
 
     private sealed class Catalog(IReadOnlyDictionary<long, string> names) : IScriptProvider

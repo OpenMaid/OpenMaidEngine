@@ -21,7 +21,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Ikusa Megami 2 | `bg2` | `SYS3288` | P3 (complete) | M3 (base mod) | [the guide](bg2.md) |
 | Fuukan no Grasesta | `fuukan` | `SYS4472` | P3 (complete) | M3 (base mod) | [the guide](fuukan.md) |
 | Himegari Dungeon Meister | `himegari` | `SYS4422` | P3 (complete) | M3 (base mod) | [the guide](himegari.md) |
-| Hyakusen no Jou ni Kawatareshi Toki | `hyakusen` | `SYS5502` | P2 (boots) | none | [the guide](hyakusen.md) |
+| Hyakusen no Jou ni Kawatareshi Toki | `hyakusen` | `SYS5502` | P3 (complete) | none | [the guide](hyakusen.md) |
 | Kamidori Alchemy Meister | `kamidori` | `SYS4433` | P3 (complete) | M3 (base mod) | [the guide](kamidori.md) |
 | Madou Koukaku | `koukaku` | `SYS4443` | P3 (complete) | M3 (base mod) | [the guide](koukaku.md) |
 | Minna Daisuki Kozukuri Banchou | `kozukuri` | `SYS3335` | P3 (complete) | M3 (base mod) | [the guide](kozukuri.md) |
@@ -166,7 +166,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 |---|---|
 | Game id | `hyakusen` (`--game hyakusen`) |
 | Title | Hyakusen no Jou ni Kawatareshi Toki (百千の定にかわたれし剋) |
-| Support | play P2 (boots); modding none |
+| Support | play P3 (complete); modding none |
 | Engine build | AGE `5.02` |
 | Engine ABI | `SYS5502` |
 | Catalog revision | `S5IC502` |

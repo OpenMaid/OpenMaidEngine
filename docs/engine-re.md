@@ -6290,7 +6290,7 @@ Four facts hold for every group:
 
 | Cause | Rows | Disposition |
 |---|---|---|
-| The looping move (`0x4edb20`=`0x4ea280`) clears the object's `+0x2e0`, which op `0x264` (`scene_object_set_matrix_drift@0x4ea120`) sets: the loop then runs one way in place of there and back. The object's tick (`0x4d2b80`=`0x4d0b30`) has the channel of op `0x264` | `0x235` | real: milestone 6, with op `0x264` |
+| The looping move (`0x4edb20`=`0x4ea280`) clears the object's `+0x2e0`, which op `0x264` (`scene_object_set_matrix_drift@0x4ea120`) sets: the loop then runs one way in place of there and back. The object's tick (`0x4d2b80`=`0x4d0b30`) has the channel of op `0x264` | `0x235` | real, built: "The shell and the core loop in 5.02", below |
 | The presents and the screen's switch reach the tick, the walks (`0x4eade0`=`0x4e77d0`, `0x4eba00`=`0x4e8260`) and, for the switch, every layout's text. The window is sized by `0x43b300`=`0x437600` | `0x20c`, `0x222`, `0x2cf`, `0x353` | the tick and the text are the rows above; the rest noise. The dpi's window size is not modelled, as in 4.85Q |
 | No Live2D map in the erase (`0x4dd160`=`0x4dab40`, `0x4dd510`=`0x4daea0`), the clone (`0x4da0f0`=`0x4d75a0`) and the restart (`0x4ec9d0`=`0x4e90e0`), and the object's default | `0x72`, `0x1ce`, `0x1f7`, `0x20a`, `0x21d`, `0x229`, `0x23b`, `0x242`, `0x244`, `0x305` | built: there is no such record to reach |
 | Identity matrices and other constants read from other addresses | `0x22f`, `0x226`, `0x228`; `0x22b`, `0x22e` (no script) | noise |
@@ -6363,7 +6363,7 @@ differs there too and in the labels, which are Direct2D's (below).
   port keeps the key and does nothing with it.
 
 **The shell.** `AGERC.DLL` (file version 43.1.2.0) is packed, so it was dumped from the running game
-(`build/games/hyakusen/agerc-dump/agerc_50080000.bin`). Only dialog 10 was read; the menu bar and 設定's pages were not compared.
+(`build/games/hyakusen/agerc-dump/agerc_50080000.bin`, Ghidra `/hyakusen/5.02/agerc_50080000.bin`). Its menus and pages are below.
 
 **Port.** `Movies` has the skip, read by `Main` where the build binds the key. The save codecs take the text from the container's magic
 (`NativeSaveMagics.Text`).
@@ -6382,11 +6382,64 @@ Tests: `Sys5SavesTests`, `MoviesNativeTests.ASkippedMovieIsNotOpenedAndCompletes
 - The slot pages differ in the digits of the save's date and time alone, the resumed page in the wait indicator.
 - With `MovieSkip` set, both targets go from LOGO to the title without the movie.
 
+#### The shell and the core loop in 5.02
+
+**`AGERC.DLL`'s resources** (2026-12-29), against 4.72's file. Menus 110 and 124 and every dialog have the same bytes but for three:
+
+| Dialog | What changed | Port |
+|---|---|---|
+| 2, バージョン情報 | 15 units wider; the copyright runs to 2024 | nothing: the port's panel shows its own |
+| 103, the start-up dialog's page | No 頂点処理. The ゲームパッド combo is 4.82J's. Two checks are new: 音量ミキサーの個別設定反映 (`0x402`, `system:MovieVolSrc`) and 動画再生をスキップする (`0x403`, `system:MovieSkip`) | nothing: the port has no start-up dialog, and reads both keys from `SYS5REG.INI` |
+| 105, 動作環境 | One label, as in 4.82J | nothing |
+
+The string tables 9 to 11 are new and hold those pages' words. The DLL names 62 settings: 4.72's without `display:FullScreenWidth`,
+`FullScreenHeight` and `VertexProcessing`, with `system:LimitInactiveInput`, `MovieSkip` and `MovieVolSrc`. So the shell's rules are 4.72's.
+`tools/drive/scenarios/hyakusen-options.steps` on both targets lists the same values at every `options` and leaves byte-identical
+`SYS5REG.INI` files.
+
+**5.02's AGERC map.** `FIELD.BIN` binds 4.72's 36 functions ("AGE 4.72's AGERC map") and one more. Compared instruction by instruction with
+addresses masked, every export and helper is 4.72's code but these:
+
+| Function | 5.02 |
+|---|---|
+| `_SetMapWallEv@20` (`agerc502_SetMapWallEv@0x50089320`) | New. Copies 1,000 cells, one per wall, into `0x501b6298`: the wall's event, 0 for none |
+| `_FindClash@20` (`agerc502_FindClash@0x50088350`) | Lists the walls from the cells' first one on in two groups, those whose event is above 0 and the others, and tests the first group before the second. So a wall with an event is met before a nearer entry without one. The test of a wall is 4.72's |
+| `_GetLand@20` (`agerc502_GetLand@0x50088ad0`) | Passes a land whose index is not above 0, which then hides no land behind it |
+| `_SetMapWallThrough@20` (`0x50089420`) | Copies 1,000 cells, where 4.72's copies 200 |
+
+The walls' kinds now lie behind the walls' events (`0x501b7238`), not behind the land limits (`0x502f6f90`, still 200). What follows the limits is
+the hint counts and the hints' x, so `_SetLandEnMvLimit@20`, which still copies 1,000 cells, would write into those. FIELD binds it and never calls it.
+The port: `AgercMapRules.WallEventSymbols`. Tests: `AgercSymbolsTests`, "AGE 5.02's".
+
+**Op `0x264`** (`scene_object_set_matrix_drift@0x4ea120`) is op `0x235`'s looping move with a flag, `+0x2e0`: the loop runs one way and starts again,
+where `0x235` clears the flag and goes there and back. The flag is in the saved record (`sys4-format-notes.md`). The world map's clouds use it.
+
+**A 40x40 cursor in 32 bits.** ALLMAP installs `CURSOR11.CUR`, the first with its own alpha and the first that is not 32x32. Native loads a
+cursor with `LoadCursorFromFileW` (`cursor_cache_find_or_load@0x4f51e0`), which scales it to Windows' cursor size: 32x32 at the standard
+setting, with the hot spot moved from 6 to 5 (asked of Windows itself). `CurDecoder` does the same.
+
+**Check (2026-12-29).** Both targets driven through the game's own debug menu, which the title's 終了 leads to in
+`oms/examples/mods/example.hyakusen-debug-menu` (natively a scratch install with the same change), `rand-seed 13` on both:
+
+- **The world map.** The same, and both cloud layers move alike over their 40 seconds.
+- **A town** (コテエリル) and its workshop: the same pages, and a purchase takes the same money and adds the same item.
+- **A labyrinth** (尖晶樹の森, field 191). It draws the same, with its drifting leaves (op `0x329`'s meshes). Held clicks that run into walls stop
+  at the same coordinates to the unit. The menu's 編成, 情報 and ルートマップ are the same.
+- **A battle** (霊悔の森, field 221) on AUTO: lost in three rounds with the same 74 draws at the same sites, then won after the paid retry with the same
+  experience, level and money, and back in the labyrinth at the same place, with its fog, petals and enemy marker.
+- **Saves** in the labyrinth and on the world map differ only in times, in the ticks at which animations began and in the walking frames. Each target loads
+  the other's world map and goes on.
+- The port's unoptimized build ran the field at 50 frames a second, so it walked less far in the same time; built with `--optimize` it keeps 62, with 4 ms of work a frame.
+- The debug readout's texture memory leaves out the display background, as in Verita ("Texture memory counters").
+
+Not compared: the weather that `SETWEATHER` gives to the story's scenes, and `DRAWBF`'s use of op `0x264`.
+
 #### Where the port differs from AGE 5.02 on purpose
 
 | What | The original | The port | Why |
 |---|---|---|---|
 | The edges of Direct2D text (GAMESTART's labels) | Smooths them with ClearType, in colours | Smooths them in grey | ClearType's filter and the player's Windows settings for it are not reproduced, and the port looks the same on every system |
+| A cursor that is not 32x32 (`CURSOR11.CUR` on the world map) | Windows scales it to the player's own cursor size, with a filter of its own | Always scaled to 32x32, bilinear between pixel centres. A colour is about 1 level of 255 off Windows' picture on average, 23 at most | The port's cursors have one size on every system, and Windows' filter is not documented |
 | A half cell in op `0x82`'s redraw (`0x48c600`) and in History (`0x493a30`, `0x496140`) | Tests the character against U+0100, where the page's drawers ask for the half-width class. A half-width kana is then a whole cell wide in History, and `×` half a one | Uses the class everywhere, so a page, its redraw and History are laid out alike | Two leftovers of the byte test, which disagree with the page. In this game only `×` is affected, in 40 texts of `BIINIT`, `ITINIT` and `TUMES` |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)

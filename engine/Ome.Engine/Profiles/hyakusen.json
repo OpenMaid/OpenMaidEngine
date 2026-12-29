@@ -12,7 +12,7 @@
   "engineBuild": "5.02",
   "engineAbiId": "SYS5502",
   "naturalBootScript": "SYSTEM5.BIN",
-  "support": { "play": "P2", "modding": "none" },
+  "support": { "play": "P3", "modding": "none" },
   "textEntry": {
     "limit": "utf16-width",
     "doubleByteWidth": 18,

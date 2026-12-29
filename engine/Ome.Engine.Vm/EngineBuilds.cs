@@ -816,6 +816,9 @@ public static class EngineBuilds
             Text = Age485Q.Rules.Text with { Characters = TextCharacters.Utf16Units },
             // Op 0x19c starts fast-forward again for a held key (0x453b80).
             Auto = Age485Q.Rules.Auto with { ResumeKeepsHeldSkip = true },
+            // Its AGERC exports _SetMapWallEv@20 too, and a move meets the walls with an event first (agerc502_* in
+            // /hyakusen/5.02/agerc_50080000.bin; docs/engine-re.md, "5.02's AGERC map").
+            Shell = Age485Q.Rules.Shell with { Map = AgercMapRules.WallEventSymbols },
             Saves = new SaveRules(versionStamp: "502 ", numberedGfxRecordSize: NativeGfxSaveLayout.AlignedMatrixRecordSize,
                                   floatSectionsFromMinor: 20, numberedSoundEffects: Age472SoundEffects,
                                   bmpFormat: SaveBmpFormat.Bgra32),

@@ -3,7 +3,9 @@
 百千の定にかわたれし剋-specific facts for the generic guides. The identity block (game id, engine ABI) is generated on
 [the games page](README.md#hyakusen-no-jou-ni-kawatareshi-toki).
 
-The engine recognizes the game and reads all its files. It does not run it yet, and nothing here can be modded.
+The engine has every instruction the game's scripts use, and saves and loads. Its comparison with the original covers the first pages, the
+world map, a town, a labyrinth, a battle, the saves and the options. The story has not been played on both to the end. The game has no base
+mod yet, so nothing here can be modded.
 
 ## Install and options
 

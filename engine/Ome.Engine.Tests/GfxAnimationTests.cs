@@ -542,6 +542,40 @@ public class GfxAnimationTests
         Assert.Equal((0.0, 0.0, 0.0), o.TranslationCurrent);
     }
 
+    /// <summary>AGE 5.02's op 0x264 runs op 0x235's channel one way: it reaches the target at the period's end and starts
+    /// again. A later 0x235 on the object goes there and back again (scene_object_animation_tick@0x4d0b30).</summary>
+    [Fact]
+    public void Op0x264_LoopsTheTranslationOneWay()
+    {
+        var t = T();
+        var scene = ScriptAssembler.Assemble(t, "TRANSLATION_LOOP", new List<(int, Operand[])>
+        {
+            MovGI(1, 7), MovGI(2, 1000), MovGI(3, 100), MovGI(4, -40), MovGI(5, 0),
+            (0x264, new[] { G(1), G(2), G(3), G(4), G(5) }),
+            Exit(),
+        }, System.Array.Empty<string>());
+        var vm = new VirtualMachine(scene, t, new RecordingWaits());
+        vm.Gfx.SetSurface(1, 5, -1);
+        vm.Gfx.BindDraw(7, 1, 0, 0, 64, 64, 12, 34);
+
+        vm.Run();
+
+        (double, double) At(long now)
+        {
+            TranslationCycleState cycle = vm.Gfx.SnapshotVisibleObjects(now).Single().TranslationCycle;
+            return (cycle.TranslateX, cycle.TranslateY);
+        }
+        Assert.Equal((0.0, 0.0), At(5000));    // the first tick is the start
+        Assert.Equal((25.0, -10.0), At(5250));
+        Assert.Equal((75.0, -30.0), At(5750));
+        Assert.Equal((0.0, 0.0), At(6000));
+        Assert.Equal((25.0, -10.0), At(6250));
+
+        vm.Gfx.SetTranslationCycle(7, 1000, (100, -40, 0));
+        Assert.Equal((0.0, 0.0), At(7000));
+        Assert.Equal((50.0, -20.0), At(7750));
+    }
+
     [Fact]
     public void ResetCyclicAnimationChannels_StopsEveryLoopAndPreservesBaseAndOneShotState()
     {
