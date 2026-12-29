@@ -89,8 +89,10 @@ public static class NativeSaveDiff
         try
         {
             if (soundEffects == 0) throw new InvalidDataException("the build's saves hold no scene");
-            left = NativeNumberedSaveCodec.Decode(a.Payload, soundEffects: soundEffects, saveLayout: a.Metadata.SaveVersion1);
-            right = NativeNumberedSaveCodec.Decode(b.Payload, soundEffects: soundEffects, saveLayout: b.Metadata.SaveVersion1);
+            left = NativeNumberedSaveCodec.Decode(a.Payload, soundEffects: soundEffects, saveLayout: a.Metadata.SaveVersion1,
+                                                  text: a.Metadata.Text);
+            right = NativeNumberedSaveCodec.Decode(b.Payload, soundEffects: soundEffects, saveLayout: b.Metadata.SaveVersion1,
+                                                   text: b.Metadata.Text);
         }
         catch (InvalidDataException exception)
         {

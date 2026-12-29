@@ -16,6 +16,11 @@ public enum TextEntryLimit
     /// <summary>The longest prefix whose width fits <see cref="GameTextEntry.MaxWidth"/>, kept without an error.</summary>
     Width,
 
+    /// <summary><see cref="Width"/> over UTF-16 text (AGE 5.02's AGERC.DLL, <c>+0xa380</c>): an ASCII character counts
+    /// <see cref="GameTextEntry.SingleByteWidth"/> and any other <see cref="GameTextEntry.DoubleByteWidth"/>, half-width
+    /// katakana too; a surrogate pair is one character.</summary>
+    Utf16Width,
+
     /// <summary>Two strings of at most <see cref="GameTextEntry.MaxBytes"/> CP932 bytes each, which the editor shows as one
     /// text: the first gets as many whole characters as fit, the second the rest; one error (峰深き瀬にたゆたう唄's save
     /// comment, AGERC.DLL <c>0x100016d0</c>).</summary>
@@ -40,8 +45,8 @@ public sealed record GameTextEntry
     {
         if (limit is TextEntryLimit.FullwidthBytes or TextEntryLimit.Bytes or TextEntryLimit.TwoStrings && maxBytes < 1)
             throw new ArgumentException($"textEntry: limit {limit} needs maxBytes of 1 or more", nameof(maxBytes));
-        if (limit == TextEntryLimit.Width && (doubleByteWidth < 1 || singleByteWidth < 1 || maxWidth < 1))
-            throw new ArgumentException("textEntry: limit Width needs doubleByteWidth, singleByteWidth and maxWidth of 1 or more",
+        if (IsWidth(limit) && (doubleByteWidth < 1 || singleByteWidth < 1 || maxWidth < 1))
+            throw new ArgumentException("textEntry: a width limit needs doubleByteWidth, singleByteWidth and maxWidth of 1 or more",
                                         nameof(maxWidth));
         Limit = limit;
         MaxBytes = maxBytes;
@@ -57,6 +62,8 @@ public sealed record GameTextEntry
     public static GameTextEntry NameEntry { get; } = new(TextEntryLimit.FullwidthBytes, maxBytes: Cp932Text.NativeNameByteLimit);
 
     public TextEntryLimit Limit { get; }
+    private static bool IsWidth(TextEntryLimit limit) => limit is TextEntryLimit.Width or TextEntryLimit.Utf16Width;
+
     public int MaxBytes { get; }
     public int DoubleByteWidth { get; }
     public int SingleByteWidth { get; }
@@ -68,7 +75,7 @@ public sealed record GameTextEntry
     /// by 18 in 32 bits; nothing fits under a value of 0 or less. The other limits do not change.</summary>
     public GameTextEntry WithMaxCharacters(int? maxCharacters)
     {
-        if (maxCharacters is not int characters || Limit != TextEntryLimit.Width) return this;
+        if (maxCharacters is not int characters || !IsWidth(Limit)) return this;
         return new GameTextEntry(this, characters);
     }
 
@@ -88,7 +95,7 @@ public sealed record GameTextEntry
     /// <summary>The characters a width limit holds, which the dialog's prompt names where its words have
     /// <c>{max}</c>: what <see cref="WithMaxCharacters"/> was given, else <see cref="MaxWidth"/> over
     /// <see cref="DoubleByteWidth"/>; 0 for another limit.</summary>
-    public int MaxCharacters => Limit != TextEntryLimit.Width ? 0 : _maxCharacters ?? MaxWidth / DoubleByteWidth;
+    public int MaxCharacters => !IsWidth(Limit) ? 0 : _maxCharacters ?? MaxWidth / DoubleByteWidth;
 
     /// <summary>The dialog's prompt with <c>{max}</c> replaced by <see cref="MaxCharacters"/>.</summary>
     public string Prompt(string words)
@@ -105,8 +112,21 @@ public sealed record GameTextEntry
         TextEntryLimit.FullwidthBytes => new(Cp932Text.ValidateFullwidthName(text, MaxBytes), text),
         TextEntryLimit.Bytes => new(Cp932Text.ValidateByteLength(text, MaxBytes), text),
         TextEntryLimit.TwoStrings => CheckTwoStrings(text),
+        TextEntryLimit.Utf16Width => new(FullwidthTextValidationError.None, Utf16Prefix(text)),
         _ => new(FullwidthTextValidationError.None, Cp932Text.WidthPrefix(text, DoubleByteWidth, SingleByteWidth, MaxWidth)),
     };
+
+    private string Utf16Prefix(string text)
+    {
+        int width = 0, length = 0;
+        while (length < text.Length)
+        {
+            width += text[length] < 0x80 ? SingleByteWidth : DoubleByteWidth;
+            if (width > MaxWidth) break;
+            length += char.IsSurrogatePair(text, length) ? 2 : 1;
+        }
+        return text[..length];
+    }
 
     private TextEntryCheck CheckTwoStrings(string text)
     {

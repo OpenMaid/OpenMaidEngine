@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
+using Ome.Engine.Sys4;
 
 namespace Ome.Engine.Persistence;
 
@@ -53,8 +54,9 @@ public sealed class SharedProfilePayload
 }
 
 /// <summary>
-/// Codec for the logical payload inside shared SAVE.DAT's common S3SD/S4SD container.
-/// Keys use a raw one-byte AGE type tag followed by eight lowercase ASCII hex digits.
+/// Codec for the logical payload inside shared SAVE.DAT's common container.
+/// Keys use a raw one-character AGE type tag followed by eight lowercase hex digits, and are text as the strings are:
+/// UTF-16 in SYS5.
 /// </summary>
 public static class SharedProfilePayloadCodec
 {
@@ -65,9 +67,7 @@ public static class SharedProfilePayloadCodec
 
     private const byte IntegerTypeTag = 0x03;
     private const byte StringTypeTag = 0x05;
-    private const int FixedIntegerEntrySize = 0x10;
-    private const int FixedKeyFieldSize = 0x0c;
-    private static readonly Encoding ShiftJis = CreateShiftJis();
+    private const int FixedKeyCharacters = 0x0c;
 
     public static byte[] Encode(SharedProfilePayload payload, NativeSaveMetadata metadata)
     {
@@ -85,12 +85,14 @@ public static class SharedProfilePayloadCodec
             .OrderBy(entry => entry.Key)
             .ToArray();
         writer.Write(checked((uint)integers.Length));
-        Span<byte> entryBuffer = stackalloc byte[FixedIntegerEntrySize];
+        FileText text = metadata.Text;
+        int keySize = FixedKeyCharacters * text.CharacterSize;
+        Span<byte> entryBuffer = stackalloc byte[keySize + 4];
         foreach (var (address, value) in integers)
         {
             entryBuffer.Clear();
-            WriteTypedKey(entryBuffer[..FixedKeyFieldSize], IntegerTypeTag, address);
-            BinaryPrimitives.WriteUInt32LittleEndian(entryBuffer[FixedKeyFieldSize..], value);
+            TypedKey(text, IntegerTypeTag, address).CopyTo(entryBuffer);
+            BinaryPrimitives.WriteUInt32LittleEndian(entryBuffer[keySize..], value);
             writer.Write(entryBuffer);
         }
 
@@ -98,7 +100,7 @@ public static class SharedProfilePayloadCodec
             .OrderBy(entry => entry.Key)
             .ToArray();
         writer.Write(checked((uint)strings.Length));
-        byte[] stringBlob = BuildStringBlob(strings);
+        byte[] stringBlob = BuildStringBlob(strings, text);
         writer.Write(checked((uint)(stringBlob.Length / 4)));
         writer.Write(stringBlob);
 
@@ -127,18 +129,20 @@ public static class SharedProfilePayloadCodec
         uint[] catalog = reader.ReadDwordArray("catalog compatibility");
         if (!HasEncryptedCatalog(metadata)) catalog = CatalogUnlockTable.FromMarks(catalog);
 
-        int integerCount = reader.ReadCount("integer entry", FixedIntegerEntrySize);
+        FileText text = metadata.Text;
+        int keySize = FixedKeyCharacters * text.CharacterSize, entrySize = keySize + 4;
+        int integerCount = reader.ReadCount("integer entry", entrySize);
         var integers = new Dictionary<int, uint>(integerCount);
         for (int i = 0; i < integerCount; i++)
         {
-            ReadOnlySpan<byte> entry = reader.ReadBytes(FixedIntegerEntrySize, "integer entry");
-            int address = ReadTypedKey(entry[..FixedKeyFieldSize], IntegerTypeTag);
-            uint value = BinaryPrimitives.ReadUInt32LittleEndian(entry[FixedKeyFieldSize..]);
+            ReadOnlySpan<byte> entry = reader.ReadBytes(entrySize, "integer entry");
+            int address = ReadTypedKey(text.ReadField(entry[..keySize]), IntegerTypeTag);
+            uint value = BinaryPrimitives.ReadUInt32LittleEndian(entry[keySize..]);
             if (!integers.TryAdd(address, value))
                 throw new InvalidDataException($"Shared SAVE.DAT repeats integer cell 0x{address:x8}.");
         }
 
-        int stringCount = reader.ReadCount("string entry", minimumBytesPerEntry: 2);
+        int stringCount = reader.ReadCount("string entry", minimumBytesPerEntry: 2 * text.CharacterSize);
         uint stringBlobDwords = reader.ReadUInt32("string blob DWORD count");
         if (stringBlobDwords > int.MaxValue / 4)
             throw new InvalidDataException("Shared SAVE.DAT string blob is too large.");
@@ -148,19 +152,8 @@ public static class SharedProfilePayloadCodec
         int stringPosition = 0;
         for (int i = 0; i < stringCount; i++)
         {
-            ReadOnlySpan<byte> key = ReadCString(stringBlob, ref stringPosition, "string key");
-            int address = ReadTypedKey(key, StringTypeTag);
-            ReadOnlySpan<byte> value = ReadCString(stringBlob, ref stringPosition, "string value");
-            string decoded;
-            try
-            {
-                decoded = ShiftJis.GetString(value);
-            }
-            catch (DecoderFallbackException error)
-            {
-                throw new InvalidDataException(
-                    $"Shared SAVE.DAT string cell 0x{address:x8} is not valid CP932.", error);
-            }
+            int address = ReadTypedKey(ReadString(text, stringBlob, ref stringPosition, "string key"), StringTypeTag);
+            string decoded = ReadString(text, stringBlob, ref stringPosition, "string value");
             if (!strings.TryAdd(address, decoded))
                 throw new InvalidDataException($"Shared SAVE.DAT repeats string cell 0x{address:x8}.");
         }
@@ -183,19 +176,13 @@ public static class SharedProfilePayloadCodec
         return new SharedProfilePayload(catalog, integers, strings, selectors, extended, tail);
     }
 
-    private static byte[] BuildStringBlob(IReadOnlyList<KeyValuePair<int, string>> entries)
+    private static byte[] BuildStringBlob(IReadOnlyList<KeyValuePair<int, string>> entries, FileText text)
     {
         using var stream = new MemoryStream();
-        Span<byte> key = stackalloc byte[10];
         foreach (var (address, rawValue) in entries)
         {
-            WriteTypedKey(key, StringTypeTag, address);
-            stream.Write(key);
-
-            string value = TruncateAtNul(rawValue ?? string.Empty);
-            byte[] encodedValue = ShiftJis.GetBytes(value);
-            stream.Write(encodedValue);
-            stream.WriteByte(0);
+            stream.Write(TypedKey(text, StringTypeTag, address));
+            stream.Write(text.TerminatedBytes(TruncateAtNul(rawValue ?? string.Empty)));
         }
 
         // Native stores a DWORD count and rounds up with `(byte_length / 4) + 1`, which deliberately
@@ -205,59 +192,29 @@ public static class SharedProfilePayloadCodec
         return stream.ToArray();
     }
 
-    private static void WriteTypedKey(Span<byte> destination, byte typeTag, int address)
+    /// <summary>A cell's key and its NUL.</summary>
+    private static byte[] TypedKey(FileText text, byte typeTag, int address)
     {
         if (address < 0)
             throw new InvalidDataException("Shared profile cell addresses cannot be negative.");
-        if (destination.Length < 10)
-            throw new ArgumentException("Typed-key destination is too short.", nameof(destination));
-
-        destination[0] = typeTag;
-        bool written = address.TryFormat(
-            destination[1..9], out int charsWritten, "x8", CultureInfo.InvariantCulture);
-        if (!written || charsWritten != 8)
-            throw new InvalidDataException($"Shared profile cell address 0x{address:x} does not fit its key.");
-        destination[9] = 0;
+        return text.TerminatedBytes((char)typeTag + address.ToString("x8", CultureInfo.InvariantCulture));
     }
 
-    private static int ReadTypedKey(ReadOnlySpan<byte> source, byte expectedTypeTag)
+    private static int ReadTypedKey(string key, byte expectedTypeTag)
     {
-        bool hasTerminator = source.Length >= 10;
-        if (source.Length < 9 || source[0] != expectedTypeTag
-            || hasTerminator && source[9] != 0)
+        if (key.Length != 9 || key[0] != expectedTypeTag)
             throw new InvalidDataException(
                 $"Shared SAVE.DAT key does not have type tag 0x{expectedTypeTag:x2} and eight hex digits.");
-        uint address = 0;
-        for (int i = 1; i <= 8; i++)
-        {
-            int digit = source[i] switch
-            {
-                >= (byte)'0' and <= (byte)'9' => source[i] - '0',
-                >= (byte)'a' and <= (byte)'f' => source[i] - 'a' + 10,
-                >= (byte)'A' and <= (byte)'F' => source[i] - 'A' + 10,
-                _ => -1,
-            };
-            if (digit < 0)
-                throw new InvalidDataException("Shared SAVE.DAT typed key contains a non-hex digit.");
-            address = address * 16 + (uint)digit;
-        }
+        if (!uint.TryParse(key.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint address))
+            throw new InvalidDataException("Shared SAVE.DAT typed key contains a non-hex digit.");
         if (address > int.MaxValue)
             throw new InvalidDataException("Shared SAVE.DAT cell address exceeds the VM global-bank range.");
         return (int)address;
     }
 
-    private static ReadOnlySpan<byte> ReadCString(
-        ReadOnlySpan<byte> source, ref int position, string field)
-    {
-        if ((uint)position > (uint)source.Length)
-            throw new InvalidDataException($"Shared SAVE.DAT {field} starts outside its string blob.");
-        int relativeEnd = source[position..].IndexOf((byte)0);
-        if (relativeEnd < 0)
-            throw new InvalidDataException($"Shared SAVE.DAT {field} is not NUL-terminated.");
-        ReadOnlySpan<byte> value = source.Slice(position, relativeEnd);
-        position = checked(position + relativeEnd + 1);
-        return value;
-    }
+    private static string ReadString(FileText text, ReadOnlySpan<byte> source, ref int position, string field)
+        => text.ReadTerminated(source, ref position)
+           ?? throw new InvalidDataException($"Shared SAVE.DAT {field} is not NUL-terminated.");
 
     private static void WriteDwordArray(BinaryWriter writer, IReadOnlyList<uint> values)
     {
@@ -279,11 +236,6 @@ public static class SharedProfilePayloadCodec
         int nul = value.IndexOf('\0');
         return nul < 0 ? value : value[..nul];
     }
-
-    /// <summary>CP932 that rejects bytes it cannot decode (a damaged file) but writes an unencodable character as the
-    /// other save codecs do, by the code page's standard fallback, rather than failing the save (a name typed into the
-    /// port can hold one).</summary>
-    private static Encoding CreateShiftJis() => Sys4.Sys4TextEncoding.Replacing;
 
     private ref struct PayloadReader
     {

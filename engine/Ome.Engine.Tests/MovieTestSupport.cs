@@ -175,13 +175,14 @@ internal sealed class MovieRig
     /// <param name="dependMovieSound">SYS4INI DEPENDMOVIESOUND.</param>
     /// <param name="pixelArrays">The graphics native's pool of pixel arrays; its own by default.</param>
     /// <param name="pictures">The rules of a build whose screen is a surface.</param>
+    /// <param name="skip">system:MovieSkip.</param>
     public MovieRig(Func<string, FakeMovieDecoder>? decoder = null, int dependMovieSound = 0,
-                    PixelArrayPool? pixelArrays = null, PictureSurfaceRules? pictures = null)
+                    PixelArrayPool? pixelArrays = null, PictureSurfaceRules? pictures = null, bool skip = false)
     {
         Decoders = new FakeMovieDecoderFactory(decoder ?? (_ => new FakeMovieDecoder { StopTimeMs = 1000 }));
         Graphics = new Graphics(null, new FrameClock(), new Sys4LogicalCanvas(800, 600), pixelArrays: pixelArrays,
                                 pictures: pictures);
-        Movies = new Movies(Graphics, Assets, Decoders, Sound, dependMovieSound, Time, print: Log.Add);
+        Movies = new Movies(Graphics, Assets, Decoders, Sound, dependMovieSound, Time, print: Log.Add, skip: skip);
         Movies.WakeWaitsWith(() => Wakes++);
         // The binding exists before the decoder opens (Movies.StartMovie), so the newest one is this open's.
         Decoders.OnOpen = (_, positionMs) =>

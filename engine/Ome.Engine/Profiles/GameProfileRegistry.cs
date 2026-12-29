@@ -148,9 +148,10 @@ public sealed partial class GameProfileRegistry
                 "fullwidth-bytes" => TextEntryLimit.FullwidthBytes,
                 "bytes" => TextEntryLimit.Bytes,
                 "width" => TextEntryLimit.Width,
+                "utf16-width" => TextEntryLimit.Utf16Width,
                 "two-strings" => TextEntryLimit.TwoStrings,
                 _ => throw new InvalidOperationException(
-                    $"textEntry.limit is '{Limit}'; it is fullwidth-bytes, bytes, width or two-strings"),
+                    $"textEntry.limit is '{Limit}'; it is fullwidth-bytes, bytes, width, utf16-width or two-strings"),
             };
             return new GameTextEntry(limit, MaxBytes, DoubleByteWidth, SingleByteWidth, MaxWidth,
                 (Text ?? []).ToDictionary(pair => pair.Key,

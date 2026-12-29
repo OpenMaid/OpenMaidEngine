@@ -323,6 +323,8 @@ without decoding every numbered body.
 
 ### Common `S3SD` / `S4SD` `.DAT` container — CONFIRMED
 
+SYS5's `S5SD` is this container with its text in UTF-16 ("SYS5's save files", below).
+
 Shared `SAVE.DAT` and numbered `SAVE%02d.DAT` use the same wrapper. `RT.DAT` does not: it has the
 standalone `S3RT` layout documented below. The fixed `.DAT` header is `0x124` bytes:
 
@@ -1358,8 +1360,51 @@ so everything after it lies further on. `CatalogHeaderLayout` and `ScriptHeaderL
 script encodes back to the same bytes from the intermediate form and from its Open Maid Script source, every header has three
 tables, and T1 to T3 are the lists SYS4's compiler writes.
 
-What the engine does with the text is in the SYS5 design (`superpowers/specs/2026-12-28-sys5-design.md`, §5) until 5.02 has its section in
-`engine-re.md`. Its saves are not read yet.
+What the engine does with the text is in `engine-re.md`, "Characters in 5.02" and "Glyphs in 5.02".
+
+### SYS5's save files — OBSERVED (2026-12-29)
+
+Read in AGE 5.02's code and in native saves of 百千の定にかわたれし剋. They are SYS4's files ("Native persistence files", above) with text
+in UTF-16: the same payloads, checks, transform and LZSS stream. Only the fields that hold text are wider, and what follows them lies
+further on. A save's text follows from its magic (`NativeSaveMagic.Text()`).
+
+**The container** (`SAVE.DAT`, `SAVE%02d.DAT`), whose header is `0x214` bytes (`save_container_read_header@0x46f390`,
+`save_container_write@0x46f600`):
+
+| Field | `S3SD`, `S4SD` | `S5SD` |
+|---|---|---|
+| Magic and the engine's stamp, 8 characters (`S5SD502 `) | `0x0` | `0x0` |
+| Game id, `0xe8` characters | `0x8` | `0x10` |
+| Checked logical length | `0xf0` | `0x1e0` |
+| `SYSTEMTIME` | `0x108` | `0x1f8` |
+| Play time in seconds | `0x118` | `0x208` |
+| Major and minor version | `0x11c`, `0x120` | `0x20c`, `0x210` |
+| Codec frame, then the body | `0x124`, `0x138` | `0x214`, `0x228` |
+
+The reader wants `S5SD` where the catalog is SYS5's, and `S4SD` in UTF-16 otherwise. It does not check the stamp.
+
+- **`SAVE.DAT`'s payload** (`shared_profile_payload_write@0x46fdf0`): a typed key is 12 characters, so an integer entry is `0x1c` bytes.
+  The string blob is UTF-16 and its length is still a count of dwords, half the characters plus one.
+- **A numbered save's payload** (`context_state_serialize@0x440390`): the string bank's blob is UTF-16, with four NUL characters after the
+  last string, where SYS4 has four NUL bytes.
+- **A graphics record** is `0x300` bytes, as in 4.82J and 4.85Q, with one dword put in at `+0x2e0`: op `0x264`'s one-way flag. What stood
+  there moved on by 4 bytes, the detached-animation flag to `+0x2e4` and the evaluated rotation to `+0x2e8`, so the padding at the end
+  is two dwords (`gfx_object_init_default@0x4ddc20`).
+- **The text history** behind it (`text_history_load_from_save@0x4874d0`): SYS4's layout, its strings UTF-16.
+- **`RT.DAT`** (`read_text_database_write@0x4b7e10`), whose header is `0x21c` bytes:
+
+| Field | `S3RT` in SYS4 | In SYS5 |
+|---|---|---|
+| Magic and stamp | `0x0`, `S3RT` and four characters | `0x0`, `S3RT50` and two NULs: the engine copies one dword of its stamp, which is two characters here |
+| Game id, `0x100` characters | `0x8` | `0x10` |
+| Major and minor version | `0x108`, `0x10c` | `0x210`, `0x214` |
+| Record count, then the records | `0x110`, `0x114` | `0x218`, `0x21c` |
+
+- **`SAVE%02d.STH`** has no text and is the same file.
+
+**Checked.** Native's numbered save encodes back to the same decoded bytes, and its shared profile to the same cells. A save made on the
+same page by each target differs only in its time stamp and play time, `SYS5REG.INI` is byte for byte the same, and `RT.DAT` differs
+only in the pointer residue. Each target loads the other's save (`engine-re.md`, "Saves and settings in 5.02").
 
 ## Patch-override caveat (re-confirmed)
 

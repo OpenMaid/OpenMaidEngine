@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.RegularExpressions;
 using Ome.Engine.Persistence;
 using Ome.Engine.Profiles;
@@ -188,10 +187,10 @@ public static partial class ProfileSaves
     private static bool IsNamedSave(FileInfo file)
     {
         if (!file.Extension.Equals(".DAT", StringComparison.OrdinalIgnoreCase) || UnitOf(file.Name) != null) return false;
-        Span<byte> magic = stackalloc byte[4];
+        Span<byte> magic = stackalloc byte[8];
         using FileStream stream = file.Open(FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        return stream.ReadAtLeast(magic, magic.Length, throwOnEndOfStream: false) == magic.Length
-               && Enum.TryParse<NativeSaveMagic>(Encoding.ASCII.GetString(magic), out _);
+        int read = stream.ReadAtLeast(magic, magic.Length, throwOnEndOfStream: false);
+        return NativeSaveMagics.Of(magic[..read]) != null;
     }
 
     [GeneratedRegex(@"^SAVE([0-9]+)\.", RegexOptions.CultureInvariant)]

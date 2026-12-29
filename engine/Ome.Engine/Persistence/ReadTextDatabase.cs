@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 using System.Collections.ObjectModel;
-using System.Text;
+using Ome.Engine.Sys4;
 
 namespace Ome.Engine.Persistence;
 
@@ -28,18 +28,22 @@ public sealed class ReadTextDatabaseSnapshot
 }
 
 /// <summary>
-/// Codec for AGE's native S3RT file: a fixed 0x114-byte identity header, all 12-byte script
+/// Codec for AGE's native S3RT file: a fixed identity header (0x114 bytes; 0x21c in SYS5, whose magic and game id are
+/// UTF-16), all 12-byte script
 /// records, then each record's DWORD flag array. The record's third word is an ignored serialized
 /// process pointer; portable writers emit zero and native AGE replaces it while loading.
 /// </summary>
 public static class ReadTextDatabaseCodec
 {
-    public const int HeaderSize = 0x114;
+    private const int GameIdCharacters = 0x100;
+    /// <summary>The header holds the magic, the writing engine's version, the game id in 0x100 characters and three
+    /// DWORDs.</summary>
+    public static int HeaderSize(FileText text) => VersionAt(text) + 12;
+    private static int VersionAt(FileText text) => text.MagicSize + GameIdCharacters * text.CharacterSize;
     public const int RecordSize = 0x0c;
     public const int VersionMajor = 1;
     public const int VersionMinor = 0;
-    private const uint Magic = 0x54523353; // S3RT
-    private static readonly Encoding ShiftJis = CreateShiftJis();
+    private const string Magic = "S3RT"; // of every generation, SYS5 included
 
     public static byte[] Encode(ReadTextDatabaseSnapshot snapshot, NativeSaveIdentity identity)
     {
@@ -48,21 +52,26 @@ public static class ReadTextDatabaseCodec
 
         KeyValuePair<uint, IReadOnlyList<uint>>[] records =
             snapshot.Records.OrderBy(record => record.Key).ToArray();
-        long length = HeaderSize + checked((long)records.Length * RecordSize);
+        FileText text = identity.Text;
+        int headerSize = HeaderSize(text), versionAt = VersionAt(text);
+        long length = headerSize + checked((long)records.Length * RecordSize);
         foreach (var record in records)
             length = checked(length + (long)record.Value.Count * sizeof(uint));
         if (length > int.MaxValue)
             throw new InvalidDataException("RT.DAT is too large.");
 
         byte[] result = new byte[(int)length];
-        BinaryPrimitives.WriteUInt32LittleEndian(result.AsSpan(0, 4), Magic);
-        BinaryPrimitives.WriteUInt32LittleEndian(result.AsSpan(4, 4), identity.CompatibilityId);
-        WriteGameId(result.AsSpan(8, 0x100), identity.GameId);
-        BinaryPrimitives.WriteUInt32LittleEndian(result.AsSpan(0x108, 4), VersionMajor);
-        BinaryPrimitives.WriteUInt32LittleEndian(result.AsSpan(0x10c, 4), VersionMinor);
-        BinaryPrimitives.WriteUInt32LittleEndian(result.AsSpan(0x110, 4), checked((uint)records.Length));
+        text.MagicBytes(Magic).AsSpan(0, Magic.Length * text.CharacterSize).CopyTo(result);
+        // AGE copies one DWORD of its version in either text, so SYS5's file holds two of the four characters ("50") and
+        // two NULs.
+        for (int i = 0; i < 4 / text.CharacterSize; i++)
+            result[(Magic.Length + i) * text.CharacterSize] = (byte)(identity.CompatibilityId >> i * 8);
+        WriteGameId(result.AsSpan(text.MagicSize, versionAt - text.MagicSize), identity.GameId, text);
+        BinaryPrimitives.WriteUInt32LittleEndian(result.AsSpan(versionAt, 4), VersionMajor);
+        BinaryPrimitives.WriteUInt32LittleEndian(result.AsSpan(versionAt + 4, 4), VersionMinor);
+        BinaryPrimitives.WriteUInt32LittleEndian(result.AsSpan(versionAt + 8, 4), checked((uint)records.Length));
 
-        int position = HeaderSize;
+        int position = headerSize;
         foreach (var record in records)
         {
             BinaryPrimitives.WriteUInt32LittleEndian(result.AsSpan(position, 4), record.Key);
@@ -85,30 +94,32 @@ public static class ReadTextDatabaseCodec
         NativeSaveIdentity identity)
     {
         ArgumentNullException.ThrowIfNull(identity);
-        if (source.Length < HeaderSize)
+        FileText text = identity.Text;
+        int headerSize = HeaderSize(text), versionAt = VersionAt(text);
+        if (source.Length < headerSize)
             throw new InvalidDataException("RT.DAT header is truncated.");
-        if (BinaryPrimitives.ReadUInt32LittleEndian(source) != Magic)
+        if (!text.StartsWith(source, Magic))
             throw new InvalidDataException("RT.DAT magic is not S3RT.");
         // +0x04 is the writing engine's version (NativeSaveIdentity.CompatibilityId); AGE does not check it
         // (read_text_db_read_file).
-        if (!identity.AcceptsGameId(ReadGameId(source.Slice(8, 0x100))))
+        if (!identity.AcceptsGameId(ReadGameId(source[text.MagicSize..versionAt], text)))
             throw new InvalidDataException("RT.DAT game id mismatch.");
-        uint major = BinaryPrimitives.ReadUInt32LittleEndian(source[0x108..]);
-        uint minor = BinaryPrimitives.ReadUInt32LittleEndian(source[0x10c..]);
+        uint major = BinaryPrimitives.ReadUInt32LittleEndian(source[versionAt..]);
+        uint minor = BinaryPrimitives.ReadUInt32LittleEndian(source[(versionAt + 4)..]);
         if (major != VersionMajor || minor != VersionMinor)
             throw new InvalidDataException(
                 $"RT.DAT version mismatch: expected {VersionMajor}.{VersionMinor}, got {major}.{minor}.");
 
-        uint rawCount = BinaryPrimitives.ReadUInt32LittleEndian(source[0x110..]);
-        if (rawCount > int.MaxValue || rawCount > (uint)((source.Length - HeaderSize) / RecordSize))
+        uint rawCount = BinaryPrimitives.ReadUInt32LittleEndian(source[(versionAt + 8)..]);
+        if (rawCount > int.MaxValue || rawCount > (uint)((source.Length - headerSize) / RecordSize))
             throw new InvalidDataException("RT.DAT script-record count is too large.");
         int count = (int)rawCount;
-        int flagsPosition = checked(HeaderSize + count * RecordSize);
+        int flagsPosition = checked(headerSize + count * RecordSize);
         var records = new List<ReadTextScriptRecord>(count);
         var seen = new HashSet<uint>();
         for (int i = 0; i < count; i++)
         {
-            int recordPosition = HeaderSize + i * RecordSize;
+            int recordPosition = headerSize + i * RecordSize;
             uint scriptId = BinaryPrimitives.ReadUInt32LittleEndian(source[recordPosition..]);
             uint rawMessageCount =
                 BinaryPrimitives.ReadUInt32LittleEndian(source[(recordPosition + 4)..]);
@@ -134,44 +145,26 @@ public static class ReadTextDatabaseCodec
         return new ReadTextDatabaseSnapshot(records);
     }
 
-    private static void WriteGameId(Span<byte> destination, string gameId)
+    private static void WriteGameId(Span<byte> destination, string gameId, FileText text)
     {
         destination.Clear();
-        byte[] encoded = ShiftJis.GetBytes(TruncateAtNul(gameId));
-        if (encoded.Length >= destination.Length)
-            throw new InvalidDataException("RT.DAT game id does not fit its 256-byte field.");
+        byte[] encoded = text.TerminatedBytes(TruncateAtNul(gameId));
+        if (encoded.Length > destination.Length)
+            throw new InvalidDataException($"RT.DAT game id does not fit its {destination.Length}-byte field.");
         encoded.CopyTo(destination);
     }
 
-    private static string ReadGameId(ReadOnlySpan<byte> source)
+    private static string ReadGameId(ReadOnlySpan<byte> source, FileText text)
     {
-        int terminator = source.IndexOf((byte)0);
-        if (terminator < 0)
-            throw new InvalidDataException("RT.DAT game id is not NUL-terminated.");
-        try
-        {
-            return ShiftJis.GetString(source[..terminator]);
-        }
-        catch (DecoderFallbackException error)
-        {
-            throw new InvalidDataException("RT.DAT game id is not valid CP932.", error);
-        }
+        int at = 0;
+        return text.ReadTerminated(source, ref at)
+               ?? throw new InvalidDataException("RT.DAT game id is not NUL-terminated.");
     }
 
     private static string TruncateAtNul(string value)
     {
         int nul = value.IndexOf('\0');
         return nul < 0 ? value : value[..nul];
-    }
-
-    /// <summary>CP932 that rejects bytes it cannot decode (a damaged file) but writes an unencodable character as the
-    /// other save codecs do, by the code page's standard fallback, rather than failing the save (a name typed into the
-    /// port can hold one).</summary>
-    private static Encoding CreateShiftJis()
-    {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        return Encoding.GetEncoding(
-            932, Encoding.GetEncoding(932).EncoderFallback, DecoderFallback.ExceptionFallback);
     }
 }
 

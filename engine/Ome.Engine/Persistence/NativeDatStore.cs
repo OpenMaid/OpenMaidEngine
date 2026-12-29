@@ -21,6 +21,9 @@ public sealed record NativeSaveIdentity(
     int NumberedSoundEffects = NativeNumberedSaveState.ClassicSoundEffectCount,
     SaveBmpFormat BmpFormat = SaveBmpFormat.Bgr24)
 {
+    /// <summary>How the files hold their text.</summary>
+    public Sys4.FileText Text => Magic.Text();
+
     public NativeSaveMetadata CreateMetadata(NativeSystemTime timestamp, uint accumulatedPlaySeconds)
         => new(Magic, CompatibilityId, GameId, timestamp, accumulatedPlaySeconds, SaveVersion1, SaveVersion2);
 
@@ -294,11 +297,11 @@ public sealed class DirectoryNativeDatStore : INativeDatStore
         string path = Path.Combine(_root, name);
         if (!File.Exists(path)) return null;
         using var stream = new FileStream(
-            path, FileMode.Open, FileAccess.Read, FileShare.Read, NativeSaveContainerCodec.HeaderSize,
+            path, FileMode.Open, FileAccess.Read, FileShare.Read, NativeSaveContainerCodec.LongestHeaderSize,
             FileOptions.SequentialScan);
-        byte[] header = new byte[NativeSaveContainerCodec.HeaderSize];
-        stream.ReadExactly(header);
-        return NativeSaveContainerCodec.ReadMetadata(header);
+        byte[] header = new byte[NativeSaveContainerCodec.LongestHeaderSize];
+        int read = stream.ReadAtLeast(header, header.Length, throwOnEndOfStream: false);
+        return NativeSaveContainerCodec.ReadMetadata(header.AsSpan(0, read));
     }
 
     public void SaveNumbered(

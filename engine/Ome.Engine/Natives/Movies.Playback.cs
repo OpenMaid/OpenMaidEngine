@@ -35,7 +35,7 @@ public sealed partial class Movies
                          out long? stopTimeMs, bool restart = false)
     {
         stopTimeMs = null;
-        if (_decoders == null) return false;
+        if (_decoders == null || _skip) return false;
         try
         {
             MovieRuntime runtime = MovieRuntime.Open(

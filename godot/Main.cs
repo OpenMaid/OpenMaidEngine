@@ -713,7 +713,9 @@ public partial class Main : Godot.Control
                              new FfmpegMovieDecoderFactory(_graphics.PixelArrays),   // its frames' arrays are pooled
                              new GodotAudioStreamDevice(this, _audioOutputLatencySeconds),
                              _catalog.StartupSettings.DependMovieSound, timeline: _timeline,
-                             print: message => GD.Print(message), streamVolumeDb: _audio.MovieStreamVolumeDb);
+                             print: message => GD.Print(message), streamVolumeDb: _audio.MovieStreamVolumeDb,
+                             skip: SettingsStore is { } movieSettings && movieSettings.Binds("system", "MovieSkip")
+                                   && movieSettings.LoadInt("system", "MovieSkip", 0) > 0);
         // The text native (milestone 10) draws with the selected gameplay rasterizer, and with the Unicode one while a
         // language is active; it reads its message settings from SYS4REG.INI.
         int glyphCacheCapacity = portableTextPolicy?.GlyphMaskCacheCapacity ?? 2048;

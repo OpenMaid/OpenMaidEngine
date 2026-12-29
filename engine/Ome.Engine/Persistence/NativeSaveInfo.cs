@@ -67,8 +67,9 @@ public sealed record NativeSaveInfo(
         {
             if (soundEffects == 0) throw new InvalidDataException("the build's saves hold no scene");
             numbered = NativeNumberedSaveCodec.Decode(document.Payload, soundEffects: soundEffects,
-                                                      saveLayout: document.Metadata.SaveVersion1);
-            byte[] reencoded = NativeNumberedSaveCodec.Encode(numbered);
+                                                      saveLayout: document.Metadata.SaveVersion1,
+                                                      text: document.Metadata.Text);
+            byte[] reencoded = NativeNumberedSaveCodec.Encode(numbered, document.Metadata.Text);
             bytesAgree = reencoded.AsSpan().SequenceEqual(document.Payload);
             sectionsAgree = NativeSaveDiff.Compare(document, document with { Payload = reencoded }).Differences.Count == 0;
         }
