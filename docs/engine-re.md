@@ -1184,6 +1184,7 @@ Each target loads the other's save onto the same page, and the saves made there 
 | What | 4.14A | The port | Why |
 |---|---|---|---|
 | The width of a record in 履歴 | Text after a ruby word, and the ruby itself, start where the record before ends, and that end is `tmMaxCharWidth * bytes / 2`. With the ＭＳ 明朝 of the Windows 10 it was read on, `tmMaxCharWidth` is twice the font's size (39 at 20 pixels), so a line with ruby has gaps of a record's own width before and after the word (`HISTORY`, the line of `SC0100@0x4394`) | Each record ends where its text ends, as in 4.15D | The gap is no property of the game: it is the widest glyph of the font file that Windows has. A font whose widest character is as wide as its size gives native the port's even line |
+| The first script of an append catalog | Op `0x143` runs it (`0x416050`), and no script of the game has that op, so none ever runs. A catalog that is only put beside the game does nothing at the start | The same, but when a mod of the stack has a startup script, the link puts op `0x143` into `INIT2`, after the tables (patch point `soukai.boot.data_layered`), which runs at a boot and at a load. An export has the changed `INIT2` too | As for the SYS3 games (3.37C's row): mods for the other games can change the tables at the start, and this game's should be able to. The engine itself is unchanged |
 
 ### 蒼海のヴァルキュリア on Himegari's engine (2026-12-28)
 
@@ -1205,6 +1206,7 @@ byte for byte. History's text after a full-width space was a pixel right on the 
 | Op `0x2f` with no wipe earlier in the session | It divides by a field only a wipe writes, and the game crashes (`INT_DIVIDE_BY_ZERO` at `0x440de4`) | The spiral plays | A crash is no behaviour a script can want. Where a wipe ran before, the two are the same |
 | The random draws of op `0x30`'s slides | The tick that starts a band draws it | All of them are drawn as the transition begins, as for op `0x2b` | The frames can then be computed from the period alone. The bands come in the same order; only another effect drawing from the generator meanwhile gets other numbers |
 | A slide's ticks when periods are missed | One tick, so a slow machine makes the slide longer | One tick for each period | The port's frames follow its clock; a slide keeps the length its script gives it |
+| The first script of an append catalog | Op `0x143` runs it (`0x4172f0`), and no script of the game has that op, so none ever runs. A catalog that is only put beside the game does nothing at the start | The same, but when a mod of the stack has a startup script, the link puts op `0x143` into `INIT2`, after the tables (patch point `soukaiv.boot.data_layered`), which runs at a boot and at a load. An export has the changed `INIT2` too | As for the SYS3 games (3.37C's row): mods for the other games can change the tables at the start, and this game's should be able to. The engine itself is unchanged |
 
 ### Arterial against 魔導巧殻, triaged (2026-11-26)
 

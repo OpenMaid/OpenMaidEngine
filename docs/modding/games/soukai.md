@@ -92,13 +92,12 @@ The [module's source](../../../mods/soukai-base/oms/adv.oms) says what each does
 Scenes have numbers, and flag n of `story_flags` says that scene n was shown. The table `scene` gives each number its script, place, date
 and time. The story's numbers end at 813 and those of the battles begin at 1040, so 814 to 999 are free.
 [example.soukai-new-scene](../../../oms/examples/mods/example.soukai-new-scene/) adds scene 900, which a new game shows before the story's
-first one. It has four parts:
+first one. It has three parts:
 
 - **The scene**, `SCENE`, a new script with the header the game's scenes have, its pages and an `exit`. It sets its own flag first, so that
   the search does not find it again.
 - **The startup script**, `AUTO`, writes `scene[900].script = asset "SCENE"` with the place, date and time, and names speaker 200. A data
   file cannot name a mod's script.
-- **A fragment in INIT2** that runs `AUTO` ("Startup scripts", below).
 - **A fragment at `soukai.story.searched`**, SCJUMP's exit. SCJUMP looks for the story's next scene, and its conditions are in its code.
   The fragment puts scene 900 in the place of the one it found.
 
@@ -121,24 +120,17 @@ end
 
 ## Startup scripts
 
-The first name in `[scripts].names` is a startup script ([new scripts](../new-scenes.md), "Data edits at boot"). **This game does not
-run it by itself**: it has no append catalogs, and its scripts lack the instruction that runs their startup scripts. So a mod
-runs its own, with one fragment:
+The first name in `[scripts].names` is a startup script ([new scripts](../new-scenes.md), "Data edits at boot"). The game has no
+append catalogs and runs none by itself. When a mod of your stack has one, the link adds the call to `INIT2.BIN`, at the
+patch point `soukai.boot.data_layered`, and the report says so. An export has the changed `INIT2.BIN` too.
 
-```text
-oms 1
-patch "INIT2.BIN" fingerprint "sha256:b1d4ccac263e6ada04b2afb0dd8dbd06bc0ba6880452b948cac270d8410ed775"
-
-before site soukai.boot.data_layered {
-    run asset "AUTO"
-}
-```
-
-- **What it can change:** the tables, such as `scene[101].place` or `speaker[6].name`. They are complete by then, and nothing has used
-  them. It runs at every start of the game, when a play ends, and at every load.
+- **When it runs:** at every start of the game, when a play ends, and at every load, after the four table scripts `INIT2` runs,
+  and before anything a mod inserts at the same point.
+- **What it can change:** the tables, such as `scene[101].place` or `speaker[6].name`. They are complete by then, and nothing has used them.
 - **Write no saved cell there.** At a load the save's values are back before it runs, so one that writes `affection_stia` sets it again
   at each load. [The data tables](../../soukai-data-tables.md), "Saved state", say what a save holds.
-- Two mods may each have this fragment. Both startup scripts run, in the mods' load order.
+- **What stands in its way:** a mod that replaces `INIT2.BIN` whole, or the instruction at that point. The link stops and
+  names that mod, since your startup script would not run. Insert before or after the instruction instead.
 
 ## Fragments and old saves
 

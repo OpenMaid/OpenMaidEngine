@@ -49,7 +49,9 @@ BTL's first instruction: a step of a battle begins, after the scene that began i
 
 Script: `INIT2.BIN`
 
-INIT2's exit: the four table scripts have written the scenes, the speakers and the gallery, and INIT2 itself the layers' objects and the voice groups. Nothing has used them yet. SYSTEM4 runs INIT2 at every start of the game, when a play ends and the title comes back, and at every load, before the op that takes the load back into its scene. The tables lie above the saved prefix (0x18ac), so a save holds none of them. The game has no append catalogs and does not run op 0x143, so a mod's startup script runs only where a fragment runs it, and this is the place: no save has INIT2 on its stack.
+INIT2's exit: the four table scripts have written the scenes, the speakers and the gallery, and INIT2 itself the layers' objects and the voice groups. Nothing has used them yet. SYSTEM4 runs INIT2 at every start of the game, when a play ends and the title comes back, and at every load, before the op that takes the load back into its scene. The tables lie above the saved prefix (0x18ac), so a save holds none of them. The game has no append catalogs and does not run op 0x143, so the link puts the call that runs the mods' startup scripts here: no save has INIT2 on its stack.
+
+Role `startup-scripts`: the link puts the call that runs the mods' startup scripts here.
 
 | Revision | Site |
 |---|---|

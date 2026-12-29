@@ -1085,8 +1085,8 @@ composes = []
 observation_profile_ids = ["soukai"]
 evidence_method = "catalog-corpus"
 evidence_artifact = "build/games/soukai/catalog-opcode-coverage.json"
-evidence_scope = "S4IC413 / SYS4413 complete decoded corpus snapshot"
-members = []
+evidence_scope = "S4IC413 / SYS4413 complete decoded corpus snapshot, and op 0x143, which no script of the game uses and AGE.EXE 4.14A's dispatch table handles (0x416050)"
+members = [0x143]
 contracts = []
 removes = []
 
@@ -4742,6 +4742,7 @@ evidence = [
   { method = "native-re", artifact = "冥色の隷姫 AGE.EXE Ghidra /reiki/3.30D", scope = "SYS3324 handler, which no script of the game uses", profile_ids = ["reiki"], engine_revisions = ["SYS3324"], confidence = "high", text = "op_0x143_run_mounted_append_autoruns@0x40f7e0 is the same code: it scans the mounted catalogs 1 to 255 at ctx+0x65ce4, enqueues selector<<24 for each with dispatch held (ctx+0x48104), advances the caller's pc by one instruction and dispatches the queue through script_launch_queue_dispatch_next@0x408760. Neither the installed game nor Ver 2.0 has a site; the mod linker adds the op to its boot script (SYS3 mods design, section 6)." },
   { method = "native-re", artifact = "峰深き瀬にたゆたう唄 AGE.EXE Ghidra /tayuuta/3.32I", scope = "SYS3324 handler, which no script of the game uses", profile_ids = ["tayuuta"], engine_revisions = ["SYS3324"], confidence = "high", text = "op_0x143_run_mounted_append_autoruns@0x40fb00 is the same code: it scans the mounted catalogs 1 to 255 from ctx+0x65cf0, enqueues selector<<24 for each with dispatch held (ctx+0x48110), advances the caller's pc by one instruction and dispatches the queue through script_launch_queue_dispatch_next@0x4086d0. The install has no append and the game no site; the mod linker adds the op to its boot script (SYS3 mods design, section 6), and native AGE ran a startup script so (tools/drive/scenarios/tayuuta-new-scene.steps, 2026-12-27)." },
   { method = "native-re", artifact = "魔法が世界を救います！ AGE.EXE Ghidra /mahosuku/3.32A", scope = "SYS3324 handler, which no script of the game uses", profile_ids = ["mahosuku"], engine_revisions = ["SYS3324"], confidence = "high", text = "op_0x143_run_mounted_append_autoruns@0x410790 is the same code: it scans the mounted catalogs 1 to 255 from ctx+0x65cec, enqueues selector<<24 for each with dispatch held (ctx+0x4810c), advances the caller's pc by one instruction and dispatches the queue through script_launch_queue_dispatch_next@0x408d00. The install has no append and the game no site; the mod linker adds the op to its boot script (SYS3 mods design, section 6), and native AGE ran a startup script so (tools/drive/scenarios/mahosuku-new-scene.steps, 2026-12-28)." },
+  { method = "native-re", artifact = "蒼海の皇女たち AGE.EXE 4.14A engine dump", scope = "SYS4413 handler, which no script of the game uses", profile_ids = ["soukai"], engine_revisions = ["SYS4413"], confidence = "high", text = "The handler at 0x416050 is the same code: it scans the mounted catalogs 1 to 255 from ctx+0xab240, enqueues selector<<24 for each (0x40a590) with dispatch held (ctx+0x7b880), advances the caller's pc by one instruction and dispatches the queue (0x40a460). The install has no append and the game no site; the mod linker adds the op to its boot script (SYS3 mods design, section 6)." },
 ]
 details = """
 The opcode does not look up an AUTORUN filename. For each non-null mounted catalog pointer in selector

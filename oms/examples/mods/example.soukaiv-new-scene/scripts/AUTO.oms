@@ -1,5 +1,5 @@
 oms 1
-// The mod's startup script. INIT2 runs it at every start of the game and at every load (patches/boot.oms), since the tables are in
+// The mod's startup script. The link has INIT2 run it at every start of the game and at every load, since the tables are in
 // no save.
 script "AUTO"
 use soukaiv.globals

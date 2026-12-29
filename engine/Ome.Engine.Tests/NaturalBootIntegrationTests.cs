@@ -1809,7 +1809,7 @@ public class NaturalBootIntegrationTests
     }
 
     /// <summary>A scene of a mod's own in 蒼海の皇女たち (docs/modding/games/soukai.md, "A scene of its own"). The install has no
-    /// append catalogs and runs no op 0x143, so the mod's is the first, and its own fragment in INIT2 runs its startup
+    /// append catalogs and runs no op 0x143, so the mod's is the first, and the link puts that op into INIT2 to run its startup
     /// script. SCJUMP's end then has the story begin with the mod's scene.</summary>
     [Fact]
     [Trait("Profile", "soukai")]
@@ -1857,7 +1857,7 @@ public class NaturalBootIntegrationTests
     }
 
     /// <summary>A scene of a mod's own in 蒼海のヴァルキュリア (docs/modding/games/soukaiv.md, "A scene of its own"), as 蒼海の皇女たち's:
-    /// no append catalogs and no op 0x143, so the mod's own fragment in INIT2 runs its startup script.</summary>
+    /// no append catalogs and no op 0x143, so the link puts that op into INIT2 to run its startup script.</summary>
     [Fact]
     [Trait("Profile", "soukaiv")]
     public void SoukaivNewSceneModPlaysItsSceneBeforeTheStorysFirst()

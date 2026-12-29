@@ -2,7 +2,7 @@ omp = 1
 id = "example.soukai-new-scene"
 name = "A scene of its own (蒼海の皇女たち)"
 version = "1.0.0"
-description = "Adds a scene from the mod's own append catalog, which a new game shows before the story's first one, and gives it a place, a date and a name at boot: new scripts, a startup script and two patches, on native AGE and in the port."
+description = "Adds a scene from the mod's own append catalog, which a new game shows before the story's first one, and gives it a place, a date and a name at boot: new scripts, a startup script and a patch, on native AGE and in the port."
 
 [game]
 profile = "soukai"

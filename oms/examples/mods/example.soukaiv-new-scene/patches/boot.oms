@@ -1,8 +1,0 @@
-oms 1
-// The game does not run the mods' startup scripts by itself (docs/modding/games/soukaiv.md, "Startup scripts"). INIT2 ends here at
-// every start and every load, with the tables written.
-patch "INIT2.BIN" fingerprint "sha256:d2fe90ab051314b2d2c142711538186e504185a22927d965365bcb189c12441e"
-
-before site soukaiv.boot.data_layered {
-    run asset "AUTO"
-}

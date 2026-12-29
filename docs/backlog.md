@@ -987,9 +987,6 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     points, two helpers and the kind `soukaiv.tables`; the guide is `modding/games/soukaiv.md`. All 86 scripts rebuild from
     Open Maid Script. Its examples: the prologue line and the new scene played on both targets, and the event log and the
     data file in the port.
-  - **Open: the startup scripts' role, once SYS3 is merged**, as for 蒼海の皇女たち below: this game's scripts never run op `0x143`
-    either. Done when `soukaiv.boot.data_layered` has the role, and `example.soukaiv-new-scene` and the guide drop the
-    fragment.
   - **Open: P4**, the play to the endings on both targets. Compared so far: some seventy pages of `SC0000`, the opening movie,
     the screens and a save. Not yet: a choice, a scene after the first script, the information pages with much seen.
 
@@ -1014,10 +1011,6 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     patch points, three helpers and the kind `soukai.tables`; the guide is `modding/games/soukai.md`. All 174 scripts rebuild
     from Open Maid Script. Five examples: the prologue line, the new scene and the debug menu played on both targets, and
     the event log and the data file in the port.
-  - **Open: the startup scripts' role, once SYS3 is merged.** 4.14A's scripts never run op `0x143`, so a mod's startup script runs
-    only through a fragment of the mod's own at `soukai.boot.data_layered`. `feature/sys3` has a patch point role for this
-    (`role = "startup-scripts"`), with which the link adds the call itself. Done when that point has the role, and
-    `example.soukai-new-scene` and the guide drop the fragment (with both, AUTO would run twice).
   - **Open: P4**, the play to the endings on both targets. Compared so far: some fifty pages of `SC0100`, its screens
     and a save. And, through
     the debug menu, the map on board and battle 110 to its first command. Not yet: a battle played through, a patrol's visits,
