@@ -639,6 +639,36 @@ def test_sys3_profile():
                  contains="places X twice"), "a value has one section")
 
 
+def test_sys5_profile():
+    """SYS5's engine calls the W functions: its settings file, its boxes' texts and its append catalogs are UTF-16."""
+    game = core.parse_profile('[sandbox]\nsettings_file = "SYS5REG.INI"\n[sandbox.settings]\n"display.ScreenMode" = 1\n'
+                              '[[native.dialog]]\nmatch = "前回"\nanswer = "no"\nreason = "r"\n')
+    config = native.agent_config(game, {}, None)
+    check(config["wide"] is True and bytes(config["dialogs"][0]["match"]) == "前回".encode("utf-16-le"),
+          "the agent hooks the wide functions and matches a box's UTF-16")
+    check(native.agent_config(core.Profile(settings_file="SYS4REG.INI"), {}, None)["wide"] is False,
+          "SYS4's engines keep the A functions")
+    beside = core.Profile(settings_file="SYS5REG.INI", unsmoothed_text=True)
+    check(raises(native.agent_config, beside, {}, None, contains="wide"), "a hook without a wide form is refused")
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        context = paths.ToolContext("himegari", root / "game", root / "x", shared_build=root / "build")
+        _, folder = core.prepare_sandbox("port", "wide", None, False, game, context)
+        ini = folder / "SYS5REG.INI"
+        check(ini.read_bytes() == "[display]\r\nScreenMode=1\r\n".encode("utf-16-le"), "its settings are written as UTF-16")
+        ini.write_bytes("\ufeff[display]\r\nScreenMode=0\r\nFont=メイリオ\r\n".encode("utf-16-le"))
+        core.prepare_sandbox("port", "wide", None, False, game, context)
+        check(game.read_settings(ini) == "[display]\r\nScreenMode=1\r\nFont=メイリオ\r\n",
+              "a file with a byte order mark is read, and its texts are kept")
+        for name, text in (("A4.AAI", sys_generation.CP932), ("A5.AAI", sys_generation.UTF16)):
+            magic = "S4AC101 " if text is sys_generation.CP932 else "S5AC101 "
+            at = sys_generation.append_header(text).selector_at
+            (root / name).write_bytes(magic.encode(text.encoding).ljust(at, b"\0") + struct.pack("<I", int(name[1])))
+        with mock.patch.object(parse_sys4ini, "parse", return_value={"files": [{"raw_index": 1, "name": "X.BIN"}]}):
+            check(set(native.catalog_record_names(root)) == {str(4 << 24 | 1), str(5 << 24 | 1)},
+                  "an append's selector is read where its generation has it")
+
+
 def test_native_disc():
     """A game that asks for its disc is refused without it, before anything starts."""
     bunny = core.Profile(exe="MAIN.EXE", needs_disc=True)
@@ -1188,6 +1218,7 @@ def main():
     test_port_sandboxes()
     test_profiles()
     test_sys3_profile()
+    test_sys5_profile()
     test_native_disc()
     test_client_and_executor()
     test_window_step()
