@@ -472,27 +472,28 @@ def _not_offered(why: str) -> dict:
     return {"description": why, "type": "null"}
 
 
-def _cell(kind: str, description: str) -> dict:
+def _cell(kind: str, description: str, any_text: bool = False) -> dict:
     if kind == "integer":
         return {"description": f"{description}, a whole number", "type": "integer",
                 "minimum": INTEGER_RANGE[0], "maximum": INTEGER_RANGE[1]}
     if kind == "float":
         return {"description": f"{description}, a number", "type": "number"}
-    return {"description": f"{description}, text the save's code page (932) can encode", "type": "string"}
+    bound = "in any characters" if any_text else "the save's code page (932) can encode"
+    return {"description": f"{description}, text {bound}", "type": "string"}
 
 
 def _saved_state(name: str) -> dict:
     return _not_offered(f"{name} is saved state: a load brings the saved value back, so a file does not set it")
 
 
-def _field_shape(table: str, field: str, entry: dict) -> dict:
+def _field_shape(table: str, field: str, entry: dict, any_text: bool = False) -> dict:
     """A field's schema: a value, or a row by its column numbers, or a row by its column names and the numbers of
     the columns that have none."""
     name, global_name = f"{table}.{field}", entry["global"]
     if entry.get("state"):
         return _saved_state(name)
     if "width" not in entry:
-        return _cell(entry["kind"], f"{name}: {global_name}")
+        return _cell(entry["kind"], f"{name}: {global_name}", any_text)
     width = entry["width"]
     columns = entry.get("columns") or {}
     # A row's description says what to write: the checker quotes it when a file gives the row another kind of value
@@ -501,15 +502,15 @@ def _field_shape(table: str, field: str, entry: dict) -> dict:
         return {"description": f"{name}: {global_name}, a row of {width} columns by number, 0 to {width - 1}; "
                                f"write {field}.<number> = ...",
                 "type": "object", DECIMAL_KEYS: {"minimum": 0, "maximum": width - 1},
-                "additionalProperties": _cell(entry["kind"], f"{name}.<column>: a column of {global_name}")}
+                "additionalProperties": _cell(entry["kind"], f"{name}.<column>: a column of {global_name}", any_text)}
     by_index = {index: column for column, index in columns.items()}
     properties: dict[str, dict] = {}
     for index in range(width):
         column = by_index.get(index)
         if column is None:
-            properties[str(index)] = _cell(entry["kind"], f"{name}.{index}: column {index} of {global_name}")
+            properties[str(index)] = _cell(entry["kind"], f"{name}.{index}: column {index} of {global_name}", any_text)
         else:
-            properties[column] = _cell(entry["kind"], f"{name}.{column}: column {index} of {global_name}")
+            properties[column] = _cell(entry["kind"], f"{name}.{column}: column {index} of {global_name}", any_text)
             properties[str(index)] = _not_offered(f"column {index} is named: write {column}")
     spelling = ("by name" if len(by_index) == width
                 else "by name where a column has one and by number where it has none")
@@ -535,10 +536,11 @@ def format_labels(root: Path) -> tuple[list[str] | None, str | None]:
 
 
 def render_shape(profile_id: str, tables: list[dict], source: str, manifest: str, scopes: list[dict] = (),
-                 labels: list[str] | None = None) -> str:
+                 labels: list[str] | None = None, any_text: bool = False) -> str:
     """The shape of the kind <game>.tables (data patches spec §7, plan §6.2), as JSON in the shape subset: what
     ome-records' applier takes, in the terms a shape can say. A table built by a label the format's handlers do not
-    apply (`labels`; all of them when None) takes no value, as the applier refuses it. Each schema's keywords come in
+    apply (`labels`; all of them when None) takes no value, as the applier refuses it. `any_text` says that the game's
+    text is UTF-16 (SYS5), so a string takes any character. Each schema's keywords come in
     one order, with its description first; names in `properties` and `definitions` are sorted, so a registry change
     is a small diff."""
     scoped = {table_name: (scope["name"], short) for scope in scopes for short, table_name in scope["tables"].items()}
@@ -551,7 +553,7 @@ def render_shape(profile_id: str, tables: list[dict], source: str, manifest: str
                 top[spelling] = _not_offered(f"{name} is built by {table['built_by']}, which {profile_id}.tables "
                                              f"does not edit")
             continue
-        fields = {field: _field_shape(name, field, entry) for field, entry in table["fields"].items()}
+        fields = {field: _field_shape(name, field, entry, any_text) for field, entry in table["fields"].items()}
         for old, current in (table.get("old_fields") or {}).items():
             if table["fields"][current].get("state"):
                 fields[old] = _saved_state(f"{name}.{old}")
@@ -593,6 +595,7 @@ def render_shape(profile_id: str, tables: list[dict], source: str, manifest: str
                                      "type": "object", "properties": dict(sorted(parts.items())),
                                      "additionalProperties": False}}
         top[scope_name] = {"$ref": f"#/definitions/scope.{scope_name}"}
+    unencodable = "text the save's code page cannot encode, "
     shape = {
         "$schema": SHAPE_DRAFT,
         "description": (f"DO NOT EDIT -- generated from {source} and {manifest} by tools/base_mod_build.py --build. "
@@ -601,8 +604,8 @@ def render_shape(profile_id: str, tables: list[dict], source: str, manifest: str
                         f"name, and each scope's tables by its id and their short names. A field the save holds, a "
                         f"scoped table's own name, a table the format does not edit and a named column's number take "
                         f"no value, and say why. The base "
-                        f"mod still checks, at a file's first delivery, what a shape cannot say: text the save's code "
-                        f"page cannot encode, one cell named twice through an old name, and a part at an event this "
+                        f"mod still checks, at a file's first delivery, what a shape cannot say: "
+                        f"{'' if any_text else unencodable}one cell named twice through an old name, and a part at an event this "
                         f"install does not raise."),
         "type": "object",
         "properties": dict(sorted(top.items())),
@@ -814,6 +817,12 @@ def rename_errors(profile_id: str, released: tuple[int | None, set[str]] | None,
     return errors
 
 
+def utf16_text(manifest: Path) -> bool:
+    """Whether a string cell takes any character. The engine asks the build (`TextRules.Characters`), which a manifest
+    does not say; SYS5's only build counts UTF-16 units, and no build of an older generation does."""
+    return json.loads(manifest.read_text(encoding="utf-8")).get("sysGenerationId") == "SYS5"
+
+
 def generate(profile_id: str, mods: Path = MODS, registry: Path | None = None,
              points_registry: Path | None = None, manifest: Path | None = None) -> tuple[dict[Path, str], list[str]]:
     """The files a base mod's layout, record map, shape and oms/globals.json should hold, and the errors that block
@@ -870,7 +879,8 @@ def generate(profile_id: str, mods: Path = MODS, registry: Path | None = None,
         files[root / "lua" / "generated" / "tables.lua"] = render_record_map(
             profile_id, record_map, source, _shown(manifest), scopes if not table_errors else [])
         files[root / "shapes" / SHAPE_FILE] = render_shape(profile_id, record_map, source, _shown(manifest),
-                                                           scopes if not table_errors else [], labels)
+                                                           scopes if not table_errors else [], labels,
+                                                           utf16_text(manifest))
     else:
         for stale in (root / "lua" / "generated" / "tables.lua", root / "shapes" / SHAPE_FILE):
             if stale.is_file():

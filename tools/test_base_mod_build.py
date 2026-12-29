@@ -788,6 +788,9 @@ def test_table_shape():
               "an integer field takes the applier's range and names its global")
         check(fields["speed"]["type"] == "number" and fields["name"]["type"] == "string"
               and "code page (932)" in fields["name"]["description"], "a float field is a number, a string field text")
+        entry = {"global": "hero_names", "kind": "string"}
+        check(build._field_shape("hero", "name", entry, any_text=True)["description"]
+              == "hero.name: hero_names, text in any characters", "a game whose text is UTF-16 names no code page")
         state = "hero.seen_flag is saved state: a load brings the saved value back, so a file does not set it"
         check(fields["seen_flag"] == {"description": state, "type": "null"}
               and fields["seen"]["description"] == state.replace("seen_flag", "seen") and fields["seen"]["type"] == "null",
