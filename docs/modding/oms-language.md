@@ -205,10 +205,11 @@ their id instead: `speaker_0x10`. Copy a speaker name from the decompiled scene 
 in the enum. **Voice ids** come from the decompiled scene as well: a voiced line prints its
 `voice:`.
 
-Text may be in any language, provided every character is in CP932, the games' text encoding. A character outside CP932 is a
-compile error that names it. A decompiled string can also hold a private-use character from U+F0000 to U+FFFFF: bytes
-the script holds that CP932 has no character for, kept as U+F0000 plus their code (U+FED40 for the bytes `ED 40`).
-They compile back to the same bytes, so leave them as they are. Pages that interpolate a string cell, carry furigana, or span rows in an unusual way
+Text may be in any language, provided every character is in the game's text encoding, which is CP932 in most games. A
+character outside CP932 is a compile error that names it there; a game whose text is UTF-16 takes any character. A
+decompiled string can also hold a private-use character from U+F0000 to U+FFFFF: bytes the script holds that CP932 has
+no character for, kept as U+F0000 plus their code (U+FED40 for the bytes `ED 40`). They compile back to the same bytes,
+so leave them as they are. Pages that interpolate a string cell, carry furigana, or span rows in an unusual way
 decompile as plain statements rather than dialogue lines. Copy those as they are.
 
 ## Calling scripts and naming resources
@@ -229,7 +230,7 @@ The compiler reports `file:line:col` and a message. The common ones:
 
 - an operand that must be a cell, a sub or a constant is something else (the contract check);
 - a name that does not resolve (check the `use` lines);
-- a character not in CP932;
+- a character not in CP932, in a game whose text is CP932;
 - `goto` into or out of an `atomic` block;
 - an opcode the target game's engine does not dispatch.
 
