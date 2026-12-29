@@ -1,0 +1,30 @@
+# 百千の定にかわたれし剋's opening: the boot through LOGO to the title, Game Start, GAMESTART's 初期設定 and its
+# ゲームを開始する, and the first pages of SN0000, the prologue's narration through NOVEL. It is the scenario of the game's
+# P2 gate (docs/adding-a-game.md, step 6).
+#   py -3.11 -X utf8 tools/drive.py --game hyakusen native|port start
+#   py -3.11 -X utf8 tools/drive.py --game hyakusen native|port run tools/drive/scenarios/hyakusen-opening.steps
+#   py -3.11 -X utf8 tools/drive.py --game hyakusen native|port stop
+# The seed is set so that an op 0x60 draw would be the same on both targets.
+
+rand-seed 13
+wait-state script=TITLE timeout=120 click=adv.next every=3
+wait 5
+shot hyakusen-opening-title
+# Game Start is clicked until GAMESTART runs, since the title takes input only once its intro has played.
+wait-state script=GAMESTART timeout=90 click=title.start every=3
+wait 3
+shot hyakusen-opening-settings
+click start.begin
+wait-state top=SN0000@0x88b timeout=120   # page 1: ラウルバーシュ大陸南方、絹の海に面するセテトリ地方――
+wait 2
+shot hyakusen-opening-page1
+click adv.next
+wait-state top=SN0000@0x940 timeout=30   # page 2
+click adv.next
+wait-state top=SN0000@0xa08 timeout=30   # page 3, with furigana
+wait 2
+shot hyakusen-opening-page3
+click adv.next
+wait-state top=SN0000@0xabd timeout=30   # page 4
+wait 2
+shot hyakusen-opening-page4

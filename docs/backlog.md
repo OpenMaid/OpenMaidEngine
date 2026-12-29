@@ -978,7 +978,10 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     (`../extracted-hyakusen/`). The compiler's shapes are ones Open Maid Script knows.
   - **Milestone 2 is done (2026-12-29).** The opcodes that count characters count UTF-16 units, op `0x19c` keeps a held skip
     key's fast-forward, and every row of the diff against 4.85Q has a disposition (`engine-re.md`).
-  - **Next is milestone 3:** the native driver on 5.02.
+  - **Milestone 3 is done (2026-12-29).** `drive.py native` drives 5.02 from the title through the first pages and a save
+    (`engine-re.md`, "Driving native AGE"). No activation was asked for.
+  - **Next is milestone 4:** the port to the title and the first pages, P2's gate
+    (`tools/drive/scenarios/hyakusen-opening.steps`, which native passes).
   - **To look at again:** the install's `AGE.exe` is identified by its hash for now; the user will take another look at it.
 
   Done when it is P3 and M3 by `adding-a-game.md`.

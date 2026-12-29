@@ -14166,6 +14166,22 @@ The sandbox's `SYS4REG.INI` is 4.82J's. A driven native run confirmed the values
   がありました。」 with 精域神戦争's furigana; pages 2 to 4 wait at `0x10d1`, `0x1325` and `0x1584`.
 - Neither the recovery question nor a registration box appeared; `labyrinth.toml` keeps 4.82J's answers to both.
 
+**百千の定にかわたれし剋 (SYS5502, AGE 5.02, 2026-12-29).** `tools/drive/hyakusen.toml` names its own values, each found
+from 天結いラビリンスマイスター's by its code in `/hyakusen/5.02`: `g_pEngineCtx` is `0x737b3c`, `cur_ctx_index`
+`ctx+0x70194` with the other builds' frame layout and 40 records, `input_set_polling_enabled` `0x4a5a70` with its gate at
+`ctx+0x2668`, and op `0x60`'s draw returns to `0x456c3f`. The executable is linked for `0x10c0000`, so the agent adds what the
+module's base differs by. SYS5's engine calls the `W` functions, which the agent hooks in place of the `A` ones
+(`tools-reference.md`, "What the native hooks do inside AGE"). A driven native run confirmed the values the same day
+(`tools/drive/scenarios/hyakusen-opening.steps`), and the install and the user's saves checked unchanged:
+- It starts without asking for an activation or showing any box. The boot goes from `SYSTEM5` through LOGO to TITLE, which
+  shows "Version 1.03.0018", the two appends' badges and six entries, 70 px apart from y 440.
+- Game Start goes to GAMESTART, 初期設定, and ゲームを開始する (1160, 760) starts `SYSTEM5@0x7d8 > NOVEL@0x243 > SN0000`. Its
+  first four pages wait at `0x88b`, `0x940`, `0xa08` and `0xabd`; the third has furigana.
+- A page's right click opens MENU, whose SAVE writes `SAVE01.DAT` (`S5SD502 `), its picture `SAVE01.STH`, a 400x225 32-bit
+  bitmap, `SAVE.DAT` and `RT.DAT` (`S3RT50`), each magic in UTF-16 as the engine's code has it. AGE writes
+  `SYS5REG.INI` as UTF-16 without a byte order mark.
+- The 終了 dialog offers プログラムを終了する, タイトルに戻る, OK and キャンセル.
+
 **戦女神2 (SYS3288, AGE 3.37C, 2026-12-26).** `tools/drive/bg2.toml` names its own values, each found from 戦女神ZERO's by
 its code in the unpacked image (`/bg2/3.37C`; the file's comments give each instruction): the context pointer `0x498df8`,
 the frame record of 4.15D with `cur_ctx_index` at `ctx+0x2d2a0`, `input_set_polling_enabled@0x442ca0` with its gate at

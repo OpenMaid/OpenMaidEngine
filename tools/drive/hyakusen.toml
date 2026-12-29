@@ -1,0 +1,75 @@
+# Driving facts for 百千の定にかわたれし剋, read by tools/drive.py for both targets (native AGE and the port).
+# Points are native client pixels of the 1600x900 canvas (SYS5INI SCREENX, SCREENY). Its engine is AGE 5.02 (SYS5502),
+# whose EngineCtx is laid out differently from Himegari's (vm-map/engine-ctx.toml describes Himegari's), so the native
+# field offsets are given here. Evidence: docs/engine-re.md, "Driving native AGE".
+
+[advance]
+point = "adv.next"        # where `advance` clicks: the middle of the canvas
+
+# The title's entries, read from native on 2026-12-29 (the title shows "Version 1.03.0018" and the two appends'
+# badges, AP01 and AP02): six rows 70 px apart.
+[points]
+"adv.next" = [800, 450]
+"title.start" = [300, 440]       # Game Start
+"title.load" = [300, 510]        # Load Data
+"title.room" = [300, 580]        # Eushully-chan Room (回想): its scenes are never run
+"title.info" = [300, 650]        # Information
+"title.option" = [265, 720]      # Option
+"title.quit" = [245, 790]        # Quit
+# GAMESTART: 初期設定, the new game's settings, with ゲームを開始する at the right of them.
+"start.begin" = [1160, 760]      # ゲームを開始する
+"start.return" = [1530, 60]
+# MENU, a page's right click: a ring of medallions round 編成.
+"menu.save" = [600, 400]
+"menu.load" = [1000, 400]
+"menu.option" = [800, 600]       # 環境設定
+"menu.title" = [660, 540]        # タイトルへ戻る
+# SAVE: ten slots a page, 60 px apart from SAVE 000 at y 197. SBUNKI asks セーブしますか？ with はい above いいえ.
+"slot.1" = [1000, 257]           # SAVE 001, SAVE01.DAT
+"confirm.yes" = [800, 425]       # はい
+
+# Settings written into a sandbox profile's SYS5REG.INI (UTF-16) before every sandboxed launch, as
+# 天結いラビリンスマイスター's.
+[sandbox]
+settings_file = "SYS5REG.INI"
+
+[sandbox.settings]
+"display.ScreenMode" = 1
+"display.VirtualFullScreen" = 1
+"display.WinWidth" = 1600
+"display.WinHeight" = 900
+"display.WindowFlexible" = 1
+
+[sandbox.quiet]
+"sound.Volume0" = 0
+
+# Native AGE only. The [native.*] tables are for the install's AGE.exe, AGE 5.02. It is not packed; its image is
+# build/games/hyakusen/engine-dump (Ghidra /hyakusen/5.02), written as if it were loaded at 0x400000, and the agent adds
+# what the running module's base differs by. Each value was found on 2026-12-29 from 天結いラビリンスマイスター's by its code:
+# - g_pEngineCtx is 0x737b3c: age_win_main@0x4f8ed0 stores the constructor's result there at 0x4f908d.
+# - cur_ctx_index is ctx+0x70194, and the frame keeps the other builds' layout (codebase +0x14, pc +0x18, resource id
+#   +0x50).
+# - frame_count is the array's 40 records: op 0x3's handler (0x448fb0) refuses a call once cur_ctx_index is 0x27.
+[native.engine]
+ctx_global = 0x737b3c
+frame_stride = 0x78
+frame_count = 40
+cur_ctx_index = 0x70194
+frame_codebase = 0x701a8
+frame_pc = 0x701ac
+frame_script_resource_id = 0x701e4
+
+# input_set_polling_enabled is 0x4a5a70 (input manager +0x1e60, the manager at ctx+0x808, so the gate is ctx+0x2668).
+# The window procedure's (0x4f7300) WM_ACTIVATE case calls it and is returned to at 0x4f7604.
+[native.keep_polling]
+setter = 0x4a5a70
+activate_return = 0x4f7604
+gate = 0x2668
+
+# The drive step rand-seed replaces op 0x60's rand() draw at the instruction its call returns to; the bytes there are
+# the ones the agent checks (push 2; mov ecx, esi; mov [draw], eax).
+[native.rand]
+op60_rand_return = 0x456c3f
+
+[native.build."5.02"]
+sha256 = "e587263d9f6915c52e3070ca38bcefecb8cc2b09b0e432065c2cb4fece1e8e0c"
