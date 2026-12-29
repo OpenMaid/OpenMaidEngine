@@ -34,12 +34,12 @@ public sealed class LuaNamesTests : IDisposable
 
     private const string Requires = "test-base";
 
-    private Scripting Native(LuaStackBuilder builder, Func<BaseModLayout?>? console = null)
+    private Scripting Native(LuaStackBuilder builder, Func<BaseModLayout?>? console = null, ScriptMemory? memory = null)
     {
         LazyModRuntime runtime = LuaModRuntime.Lazy();
         _owned.Add(runtime);
         var (stack, plan) = builder.Build();
-        var native = new Scripting(new ScriptMemory(), new ScriptingSetup
+        var native = new Scripting(memory ?? new ScriptMemory(), new ScriptingSetup
         {
             Runtime = runtime, Stack = stack, Plan = plan, ConsoleLayout = console,
         });
@@ -48,12 +48,14 @@ public sealed class LuaNamesTests : IDisposable
     }
 
     /// <summary>A base mod and a mod that requires it, with the given write list, and a session.</summary>
-    private Scripting Stack(params string[] writes)
+    private Scripting Stack(params string[] writes) => Stack(null, writes);
+
+    private Scripting Stack(ScriptMemory? memory, params string[] writes)
     {
         Scripting native = Native(new LuaStackBuilder()
             .Base(Requires, Layout)
             .Mod("user", "-- file: init.lua\nreturn {}", false, false, Requires)
-            .Writes("user", writes));
+            .Writes("user", writes), memory: memory);
         Assert.Null(native.StartSession(SessionReason.Boot));
         return native;
     }
@@ -284,5 +286,19 @@ public sealed class LuaNamesTests : IDisposable
                         Fails(native, "user", "return maid.text_fits(5)"));
         Assert.Contains("bad argument #1 to 'text_fits' (a string expected, got nil)",
                         Fails(native, "user", "return maid.text_fits()"));
+    }
+
+    [Fact]
+    public void AStringCellOfAUtf16BuildTakesTextCp932Lacks()
+    {
+        // SYS5 design §5.2: a build whose text counts UTF-16 units keeps its strings, and saves them, in UTF-16. So no
+        // character is refused there, one outside the basic plane included.
+        var memory = new ScriptMemory(characters: Ome.Engine.Text.TextCharacters.Utf16Units);
+        Scripting native = Stack(memory, "unit_names");
+        Assert.Equal("true", Chunk(native, "user", "return maid.text_fits(\"Lily 한 é 🙂\")"));
+        Chunk(native, "user", "require('test-base').table('unit_names')[1] = \"Lily 한 é 🙂\"");
+        Assert.Equal("Lily 한 é 🙂", memory.String(0x1));
+        // The build's rules say it, so the VM's own memory has it.
+        Assert.Equal((932, 1200), (new ScriptMemory().CellCodePage, memory.CellCodePage));
     }
 }

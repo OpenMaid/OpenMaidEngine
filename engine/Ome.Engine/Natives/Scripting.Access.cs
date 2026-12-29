@@ -76,7 +76,7 @@ public sealed partial class Scripting
         {
             try
             {
-                CellRules.Text(text, owner._memory.Encoding.CodePage);
+                CellRules.Text(text, owner._memory.CellCodePage);
                 return null;
             }
             catch (ScriptAccessException error)
@@ -158,7 +158,7 @@ public sealed partial class Scripting
     private sealed class VmFace(Scripting owner, string modId, ModRuntimeMod? mod) : IVmAccess
     {
         private ScriptMemory Memory => owner._memory;
-        private int CodePage => owner._memory.Encoding.CodePage;
+        private int CodePage => owner._memory.CellCodePage;
 
         public double ReadInteger(double address) => CellRules.ReadInteger(Memory.Integer(CellRules.Address(address)));
 

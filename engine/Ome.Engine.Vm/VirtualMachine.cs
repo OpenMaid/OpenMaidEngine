@@ -257,7 +257,7 @@ public sealed partial class VirtualMachine
         if (memory != null && scripting != null && !ReferenceEquals(memory, scripting.Memory))
             throw new ArgumentException("The scripting native works over the VM's script memory.", nameof(scripting));
         // The script memory draws op 0x60 from the graphics native's generator, which the leaf effect draws from too.
-        _memory = memory ?? scripting?.Memory ?? new ScriptMemory(_o.NativeStringCodePage, _graphics.GameRandom);
+        _memory = memory ?? scripting?.Memory ?? new ScriptMemory(_o.NativeStringCodePage, _graphics.GameRandom, _rules.Text.Characters);
         // Game data export spec §6.2: a recording run names each global write's script and keeps each string's origin.
         if (_o.RecordsWrites)
         {

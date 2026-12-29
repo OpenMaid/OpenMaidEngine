@@ -319,7 +319,7 @@ row.<column>, row[0]                            -- its cells, by column name or 
 - **Columns.** A named column is a field: `t[row].charm` is `t[row][6]` when the registry names column 6 `charm`. A
   1-D table's column names name its elements.
 - **Values** keep their cell's rules, as `maid.vm` does: integers whole and in 32 bits, floats rounded to single
-  precision, strings in CP932. `g` takes a scalar's name and `table` a table's.
+  precision, strings in the game's text encoding. `g` takes a scalar's name and `table` a table's.
 - **Writes.** `[lua] writes` lists the names the mod writes; a table's name covers all its elements.
   - A write to a name the list lacks is an error that names the list (`pcall` catches it).
   - A listed name the base mod does not export is a link error, and so is a list in a mod that requires no base mod.
@@ -700,7 +700,8 @@ vm.call("NAME")          -- run a script [lua] calls lists ("Calling a script")
 - **Integers** must be whole and fit in 32 bits; anything else is an error, not a truncation. A read gives the
   signed 32-bit value.
 - **Floats** are 32-bit: a write rounds to single precision.
-- **Strings** must be encodable in CP932, the games' text encoding.
+- **Strings** must be encodable in the game's text encoding: CP932 in most games. A game whose text is UTF-16 takes
+  any character.
 - **Locals** exist while a point, site or script hook runs, and in the console at a wait. In an engine event and a
   watch they are an error. A number names a local of the original script. A local that a mod's fragment adds has no
   fixed number: the link moves it clear of other mods' ([patching](patching.md)).
@@ -715,7 +716,7 @@ have it.
 - `maid.log.info(…)`, `maid.log.warn(…)`, `maid.log.error(…)` write a line to `diagnostics/lua.log`, with the
   mod's id. `print` writes at `info`.
 - `maid.text_fits(text)` says whether a string cell would take `text`: `true`, or `false` and the reason the write
-  would give (a character CP932 cannot encode). It reads and writes nothing, and every mod has it. A string cell
+  would give (a character the game's text encoding lacks). It reads and writes nothing, and every mod has it. A string cell
   refuses a text only at the write, so a mod that checks what it was given before its first write asks this.
 - `maid.mod.id` and `maid.mod.version` are the mod's own; `maid.mod.state_version` is the version that wrote the
   loaded state ("State").

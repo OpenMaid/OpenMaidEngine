@@ -258,11 +258,15 @@ public static class CellRules
     private static readonly object Lock = new();
     private static readonly Dictionary<int, Encoding> Strict = new();
 
+    /// <summary>The code page number of UTF-16, little-endian: the text of the scripts and the saves of SYS5.</summary>
+    public const int Utf16 = 1200;
+
     /// <summary>A string must be encodable in the save's code page: a numbered save would store any other character
     /// as '?'. Code page 932 is the scripts' own text form, which also keeps a raw unit a script string holds
-    /// (<see cref="Sys4.Sys4TextEncoding"/>).</summary>
+    /// (<see cref="Sys4.Sys4TextEncoding"/>). UTF-16 holds every string, a lone surrogate of a script among them.</summary>
     public static string Text(string value, int codePage)
     {
+        if (codePage == Utf16) return value;
         Encoding encoding;
         lock (Lock)
         {

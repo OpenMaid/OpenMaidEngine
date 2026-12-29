@@ -68,7 +68,7 @@ public sealed partial class Scripting
         {
             case CellKind.Integer: _memory.SetInteger(address, CellRules.Integer(value.Number)); break;
             case CellKind.Float: _memory.SetFloat(address, CellRules.FloatBits(value.Number)); break;
-            default: _memory.SetString(address, CellRules.Text(value.Text ?? "", _memory.Encoding.CodePage)); break;
+            default: _memory.SetString(address, CellRules.Text(value.Text ?? "", _memory.CellCodePage)); break;
         }
     }
 
@@ -96,7 +96,7 @@ public sealed partial class Scripting
                         case CellKind.Integer: interpreter.SetLocalInteger(local.Index, CellRules.Integer(value.Number)); break;
                         case CellKind.Float: interpreter.SetLocalFloat(local.Index, CellRules.FloatBits(value.Number)); break;
                         default:
-                            interpreter.SetLocalString(local.Index, CellRules.Text(value.Text ?? "", owner._memory.Encoding.CodePage));
+                            interpreter.SetLocalString(local.Index, CellRules.Text(value.Text ?? "", owner._memory.CellCodePage));
                             break;
                     }
                     break;
@@ -116,7 +116,7 @@ public sealed partial class Scripting
                     CellValue checkedValue = field.Type switch
                     {
                         EventFieldType.Float => CellValue.Float(value.Number),
-                        EventFieldType.String => CellValue.String(CellRules.Text(value.Text ?? "", owner._memory.Encoding.CodePage)),
+                        EventFieldType.String => CellValue.String(CellRules.Text(value.Text ?? "", owner._memory.CellCodePage)),
                         _ => CellValue.Integer(CellRules.Integer(value.Number)),
                     };
                     interpreter.WriteOperand(cell, checkedValue);

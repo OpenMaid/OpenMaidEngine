@@ -282,7 +282,7 @@ public sealed partial class Scripting : IDisposable
                     new KeyValuePair<string, CellValue>("slot", _interpreter.ReadOperand(instruction.Args[1])))
                 : handler.GameEvent is { } gameEvent
                     ? GameEventContext(gameEvent, site, instruction, _interpreter)
-                    : HookContext.ForPoint(site, instruction, _interpreter, _memory.Encoding.CodePage,
+                    : HookContext.ForPoint(site, instruction, _interpreter, _memory.CellCodePage,
                                            handler.Site ? "before" : null, skip, handler.Skip);
             string? outerWriter = _saveWriter;
             _saveWriter = handler.EngineEvent == SaveWritingEvent ? _setup.Stack[handler.Handler].ModId : null;
@@ -351,7 +351,7 @@ public sealed partial class Scripting : IDisposable
         {
             PlannedHandler handler = handlers[i];
             if (!IsOn(session, handler.Handler)) continue;
-            HookContext context = HookContext.ForPoint(site, instruction, _interpreter, _memory.Encoding.CodePage, "after");
+            HookContext context = HookContext.ForPoint(site, instruction, _interpreter, _memory.CellCodePage, "after");
             if (Call(session, handler.Handler, context, frameAccess: true) is { } halt) return halt;
         }
         return null;
