@@ -106,7 +106,7 @@ public sealed partial class TextManager
                 x, y, binding.ResetCursorX, run.Layout.Right, run.Layout.Bottom, WrapHorizontally: true, run.Style,
                 FontRealization: realization),
             ImmediateSurfaceTextRenderer.CreateRequests(run.Text, run.Style, text.Policy, _textAntialias, realization,
-                                                        _fontSizes));
+                                                        _fontSizes, _characters));
         IReadOnlyList<AdvRubyGlyph> ruby = !string.IsNullOrEmpty(run.SourceRuby) && laid.Rows.Count > 0
             ? text.Layout.RenderRuby(
                 null, run.Text, laid.Rows, run.SourceRuby, run.Style, text.Policy, _textAntialias, LiveRubyRules)
@@ -134,7 +134,7 @@ public sealed partial class TextManager
             new GlyphTextLayoutOptions(0, 0, 0, int.MaxValue, int.MaxValue, WrapHorizontally: false, run.Style,
                                        FontRealization: realization),
             ImmediateSurfaceTextRenderer.CreateRequests(" ", run.Style, text.Policy, _textAntialias, realization,
-                                                        _fontSizes)).CursorX;
+                                                        _fontSizes, _characters)).CursorX;
         int height = run.Style.PrimaryFontSize > 0 ? run.Style.PrimaryFontSize : laid.Rows[0].Bottom - laid.Rows[0].Top;
         return PageTextGeometry.Measure(run.Text, laid.Rows, laid.Records, run.Layout.Slot, run.Layout.Right,
                                         height + run.Style.LineSpacing, space);

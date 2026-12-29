@@ -12,14 +12,14 @@ public class AspectFontRealizationTests
     /// 23-pixel advance; メイリオ 激 at its natural width has 21 and 22, and tmAveCharWidth 21.</summary>
     private sealed class FakeProbe : IFontMetricsProbe
     {
-        public List<(string Face, int Height, int Width, int Weight, ushort Code)> Calls { get; } = new();
+        public List<(string Face, int Height, int Width, int Weight, GlyphCode Code)> Calls { get; } = new();
         public Dictionary<string, FontProbeMetrics> ByFace { get; } = new()
         {
             [AspectFontRealization.ReferenceFace] = new(11, 19, 23),
             ["メイリオ"] = new(21, 21, 22),
         };
 
-        public FontProbeMetrics Measure(string faceName, int pixelHeight, int width, int weight, ushort code)
+        public FontProbeMetrics Measure(string faceName, int pixelHeight, int width, int weight, GlyphCode code)
         {
             Calls.Add((faceName, pixelHeight, width, weight, code));
             return ByFace[faceName];
@@ -37,7 +37,7 @@ public class AspectFontRealizationTests
 
         // The reference black box (19) is no wider than メイリオ's (21): 19 / 22 * -21 = -18.1, truncated.
         Assert.Equal(-18, realization.RequestedWidth("メイリオ", 22, 700, aspectMode: 1));
-        Assert.Equal(new (string, int, int, int, ushort)[]
+        Assert.Equal(new (string, int, int, int, GlyphCode)[]
         {
             ("ＭＳ ゴシック", 22, -11, 700, 0x8c83),
             ("メイリオ", 22, 0, 700, 0x8c83),
@@ -123,10 +123,10 @@ public class AspectFontRealizationTests
     /// high, with tmAveCharWidth 9 and a 5-pixel black box; ＭＳ ゴシック 激 at half width has a 13-pixel one.</summary>
     private sealed class SingleByteProbe : IFontMetricsProbe
     {
-        public List<(string Face, int Height, int Width, int Weight, ushort Code)> Calls { get; } = new();
+        public List<(string Face, int Height, int Width, int Weight, GlyphCode Code)> Calls { get; } = new();
         public uint SmallBlackBox { get; set; } = 5;
 
-        public FontProbeMetrics Measure(string faceName, int pixelHeight, int width, int weight, ushort code)
+        public FontProbeMetrics Measure(string faceName, int pixelHeight, int width, int weight, GlyphCode code)
         {
             Calls.Add((faceName, pixelHeight, width, weight, code));
             if (faceName == AspectFontRealization.ReferenceFace) return new(7, 13, 14, Height: 14);
@@ -142,7 +142,7 @@ public class AspectFontRealizationTests
 
         // font2 = trunc(14 / 21 * 14) = 9 pixels; its black box (5) is within 13 >> 1, so the width is -9.
         Assert.Equal(-9, realization.SingleByteWidth("メイリオ", 14, 0, (ushort)'6', aspectMode: 1));
-        Assert.Equal(new (string, int, int, int, ushort)[]
+        Assert.Equal(new (string, int, int, int, GlyphCode)[]
         {
             ("メイリオ", 14, 0, 0, 0x36),
             ("メイリオ", 9, 0, 0, 0x36),
@@ -207,13 +207,13 @@ public class AspectFontRealizationTests
         public List<string> Measured { get; } = new();
         public int ReferenceMeasurements { get; private set; }
 
-        public FontProbeMetrics Measure(string faceName, int pixelHeight, int width, int weight, ushort code)
+        public FontProbeMetrics Measure(string faceName, int pixelHeight, int width, int weight, GlyphCode code)
         {
             Measured.Add(faceName);
             return new FontProbeMetrics(21, 21, 22);
         }
 
-        public FontProbeMetrics MeasureReference(int pixelHeight, int width, int weight, ushort code)
+        public FontProbeMetrics MeasureReference(int pixelHeight, int width, int weight, GlyphCode code)
         {
             ReferenceMeasurements++;
             return new FontProbeMetrics(11, 19, 23);

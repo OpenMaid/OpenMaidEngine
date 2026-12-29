@@ -735,8 +735,8 @@ public sealed class GameProfileSelectionTests
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("kozukuri");
     }
 
-    /// <summary>百千の定にかわたれし剋, the first SYS5 game, is at P1 (docs/adding-a-game.md): the engine names its install and
-    /// reads all of it. Its build is 4.85Q's child.</summary>
+    /// <summary>百千の定にかわたれし剋, the first SYS5 game, is at P2 (docs/adding-a-game.md): its own boot reaches the
+    /// first pages. Its build is 4.85Q's child.</summary>
     [Fact]
     public void HyakusenIsBeingAddedAsTheFirstSys5Game()
     {
@@ -746,7 +746,7 @@ public sealed class GameProfileSelectionTests
                      (hyakusen.SysGenerationId, hyakusen.EngineBuildId, hyakusen.EngineAbiId, hyakusen.NaturalBootScript));
         Assert.Equal(["SYS5502"], hyakusen.ScriptRevisions);
         Assert.True(hyakusen.Matches(new GameCatalogIdentity("S5IC502", "百千の定にかわたれし剋")));
-        Assert.Equal(("P1", "none"), (hyakusen.Support.PlayId, hyakusen.Support.ModdingId));
+        Assert.Equal(("P2", "none"), (hyakusen.Support.PlayId, hyakusen.Support.ModdingId));
         Assert.False(hyakusen.PersistenceWritesEnabled);
         Assert.NotNull(hyakusen.Persistence.ReadOnlyReason);
         Assert.Equal(NativeSaveMagic.S5SD, hyakusen.Persistence.Magic);

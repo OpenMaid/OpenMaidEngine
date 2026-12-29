@@ -30,6 +30,11 @@ public abstract class RubyRule
     /// higher (0x4630c1; <see cref="RubyLayoutRules.InkRaise"/>).</summary>
     public static RubyRule ShiftModesRaisedByTopPadding { get; } = new ShiftMode(raisesByTopPadding: true);
 
+    /// <summary><see cref="ShiftModesRaisedByTopPadding"/>, and the ink of a tall ruby font is raised too, in every mode:
+    /// AGE 4.72's drawer (0x4a6e9d), its redraw (0x4acbed) and its History (0x4b47ce), and the builds' after it
+    /// (<see cref="RubyLayoutRules.RaisesTallFont"/>). 4.60B's have no such code.</summary>
+    public static RubyRule ShiftModesRaisingTallFonts { get; } = new ShiftMode(raisesByTopPadding: true, raisesTallFont: true);
+
     /// <summary>The rules for a RubyShiftMode and a DrawMode.</summary>
     public abstract RubyLayoutRules For(int rubyShiftMode, int drawMode);
 
@@ -48,12 +53,13 @@ public abstract class RubyRule
             => RubyLayoutRules.FixedOffsets with { RaiseByEffectInMode3 = raises };
     }
 
-    private sealed class ShiftMode(bool raisesByTopPadding = false) : RubyRule
+    private sealed class ShiftMode(bool raisesByTopPadding = false, bool raisesTallFont = false) : RubyRule
     {
         public override RubyLayoutRules For(int rubyShiftMode, int drawMode)
             => RubyLayoutRules.ShiftModes(rubyShiftMode, drawMode) with
             {
                 PublisherRaisesByTopPadding = raisesByTopPadding && rubyShiftMode == 2,
+                RaisesTallFont = raisesTallFont,
             };
     }
 }
@@ -114,6 +120,11 @@ public sealed record RubyLayoutRules
     /// <see cref="PublisherRaisesByTopPadding"/> holds, and the publisher's raise shows the rows the ink moved
     /// into.</summary>
     public int InkRaise { get; init; }
+
+    /// <summary>Whether a ruby font whose <c>tmAscent</c> is its size or more has its ink drawn
+    /// <c>tmAscent - size + 1</c> pixels higher still, its cells unchanged, so that it stays off the base text (AGE 4.72 on).
+    /// ＭＳ ゴシック's ascent is below its size; メイリオ's and Meiryo UI's are above it.</summary>
+    public bool RaisesTallFont { get; init; }
 
     /// <summary>Every ruby record gets chain flag 1 and the pending record resets to 0, so a run's whole ruby
     /// publishes in one tick and the next run starts its own (4.33G). Otherwise (4.24J) the record chains after each

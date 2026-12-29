@@ -28,11 +28,12 @@ public static class AspectGlyphPlacement
     ];
 
     /// <summary>text_classify_aspect_glyph@0x45c560: 0 for a closing bracket or 、。，．, 1 for an opening bracket, -1
-    /// for any other glyph and every single-byte one.</summary>
-    public static int Classify(ushort code)
+    /// for any other glyph and every single-byte one. AGE 5.02's drawers (0x49cc90, 0x49d570) no longer ask for a class, so
+    /// a Unicode character has none and is centred.</summary>
+    public static int Classify(GlyphCode code)
     {
-        if (code <= 0xff) return -1;
-        ReadOnlySpan<byte> pair = [(byte)(code >> 8), (byte)code];
+        if (code.Cp932 is not > 0xff) return -1;
+        ReadOnlySpan<byte> pair = [(byte)(code.Value >> 8), (byte)code.Value];
         if (KeepsPen.AsSpan().IndexOf(pair) >= 0) return 0;
         if (RightAligns.AsSpan().IndexOf(pair) >= 0) return 1;
         return -1;
@@ -49,7 +50,7 @@ public static class AspectGlyphPlacement
     /// </summary>
     /// <param name="fullWidth">Whether the glyph takes a full cell (<see cref="CharacterCells"/>): a double-byte one,
     /// or a character CP932 lacks that is Wide.</param>
-    public static int OffsetX(GlyphMask glyph, int referenceBlackBoxWidth, int fontSize, ushort? code, int aspectMode,
+    public static int OffsetX(GlyphMask glyph, int referenceBlackBoxWidth, int fontSize, GlyphCode? code, int aspectMode,
                               bool fullWidth)
     {
         ArgumentNullException.ThrowIfNull(glyph);

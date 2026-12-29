@@ -33,7 +33,14 @@ public static class ExtendedDashJoin
     /// <summary>The dash that joins the glyph before it.</summary>
     public const ushort LeftOnly = 0xf043;
 
-    public static bool Applies(ushort? code) => code is BothSides or LeftOnly;
+    // The same two in 5.02's text: the user-defined area's third and fourth characters.
+    private const int UnicodeBothSides = 0xe002, UnicodeLeftOnly = 0xe003;
+
+    public static bool Applies(GlyphCode? code)
+        => code is { } value && (JoinsBothSides(value) || value.Value == (value.IsUnicode ? UnicodeLeftOnly : LeftOnly));
+
+    private static bool JoinsBothSides(GlyphCode code)
+        => code.Value == (code.IsUnicode ? UnicodeBothSides : BothSides);
 
     private struct Rect
     {
@@ -49,7 +56,7 @@ public static class ExtendedDashJoin
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(mask);
-        if (request.Cp932Code is not { } code || !Applies(code)) return;
+        if (request.Code is not { } code || !Applies(code)) return;
         if (rows == DashStripRows.BlackBox)
             ApplyBlackBox(surface, code, drawX, checked(top + topToBaseline), mask.OriginY, mask.Height,
                           effectMode: style.RenderMode != 0, nextPenX, mask.Width, style.EffectOffsetX,
@@ -67,7 +74,7 @@ public static class ExtendedDashJoin
     /// <param name="nextPenX">The pen after the glyph's advance.</param>
     /// <param name="blackBoxWidth">The glyph's <c>gmBlackBoxX</c>.</param>
     /// <param name="fontSize">The primary font size (text manager +0x313d4).</param>
-    public static void Apply(RgbaImage surface, ushort code, int drawX, int top, int nextPenX, int blackBoxWidth,
+    public static void Apply(RgbaImage surface, GlyphCode code, int drawX, int top, int nextPenX, int blackBoxWidth,
                              int fontSize, int effectOffsetX, int effectOffsetY)
         => Join(surface, code, drawX, top, unchecked(top + fontSize + effectOffsetY * 2), nextPenX, blackBoxWidth,
                 effectOffsetX);
@@ -81,7 +88,7 @@ public static class ExtendedDashJoin
     /// <param name="effectMode">Whether the text effect is on (render mode 1 to 3): native draws the string with
     /// text_draw_glyph_string_effect then, and with text_draw_glyph_string_plain in mode 0
     /// (text_draw_string_primary_or_ruby@0x454850).</param>
-    public static void ApplyBlackBox(RgbaImage surface, ushort code, int drawX, int baselineY, int originY,
+    public static void ApplyBlackBox(RgbaImage surface, GlyphCode code, int drawX, int baselineY, int originY,
                                      int blackBoxHeight, bool effectMode, int nextPenX, int blackBoxWidth,
                                      int effectOffsetX, int effectOffsetY)
     {
@@ -93,7 +100,7 @@ public static class ExtendedDashJoin
         }
     }
 
-    private static void Join(RgbaImage surface, ushort code, int drawX, int top, int bottom, int nextPenX,
+    private static void Join(RgbaImage surface, GlyphCode code, int drawX, int top, int bottom, int nextPenX,
                              int blackBoxWidth, int effectOffsetX)
     {
         ArgumentNullException.ThrowIfNull(surface);
@@ -115,7 +122,7 @@ public static class ExtendedDashJoin
                 Bottom = source.Bottom,
             };
             Copy(surface, ref source, ref destination);
-            if (code != BothSides) return;
+            if (!JoinsBothSides(code)) return;
             destination.Right = nextPenX + effectOffsetX;
             destination.Left = source.Left + (destination.Right - source.Right);
             Copy(surface, ref source, ref destination);

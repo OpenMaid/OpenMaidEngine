@@ -13,7 +13,8 @@ namespace Ome.Engine.Text;
 /// FIXED_PITCH are removed.</item>
 /// <item>A family that lacks any <c>VALIDFONTCHECKER</c> character is removed (<see cref="CheckerCode"/>).</item>
 /// </list>
-/// Removal keeps the order of the rest. Each family keeps its <c>lfPitchAndFamily</c>, which the aspect-mode font
+/// Removal keeps the order of the rest. AGE 5.02 does the same (font_list_installed_by_charset@0x485500), with a checker's
+/// first UTF-16 unit as its code. Each family keeps its <c>lfPitchAndFamily</c>, which the aspect-mode font
 /// calibration reads (<see cref="AspectFontRealization"/>).
 /// </summary>
 public static class FontFamilyCatalog
@@ -32,7 +33,8 @@ public static class FontFamilyCatalog
     private static readonly Encoding Cp932 = CreateCp932();
 
     public static IReadOnlyList<EnumeratedFontFamily> Build(
-        IFontFamilySource source, bool useProportionalFont, IEnumerable<string> validFontCheckers)
+        IFontFamilySource source, bool useProportionalFont, IEnumerable<string> validFontCheckers,
+        TextCharacters characters = TextCharacters.Cp932Bytes)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(validFontCheckers);
@@ -45,7 +47,9 @@ public static class FontFamilyCatalog
         if (!useProportionalFont)
             families.RemoveAll(family => ProportionalIpaFaces.Contains(family.FaceName, StringComparer.Ordinal)
                                          || (family.PitchAndFamily & FixedPitch) == 0);
-        ushort[] codes = validFontCheckers.Select(CheckerCode).ToArray();
+        GlyphCode[] codes = characters == TextCharacters.Utf16Units
+            ? validFontCheckers.Select(value => GlyphCode.Unicode(value.Length > 0 ? value[0] : 0)).ToArray()
+            : validFontCheckers.Select(value => (GlyphCode)CheckerCode(value)).ToArray();
         if (codes.Length > 0)
             families.RemoveAll(family => codes.Any(code => !source.HasGlyph(family.FaceName, code)));
         return families.ToArray();

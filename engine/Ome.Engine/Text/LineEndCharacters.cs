@@ -27,24 +27,26 @@ public abstract class LineEndRule
     public static LineEndRule CatalogList { get; } = new Catalog();
 
     /// <summary>The characters for an install's settings.</summary>
-    public abstract LineEndCharacters For(Sys4StartupSettings settings);
+    /// <param name="characters">What the build's text counts (<see cref="TextRules.Characters"/>).</param>
+    public abstract LineEndCharacters For(Sys4StartupSettings settings,
+                                          TextCharacters characters = TextCharacters.Cp932Bytes);
 
     private sealed class Fixed : LineEndRule
     {
-        public override LineEndCharacters For(Sys4StartupSettings settings) => LineEndCharacters.FixedThree;
+        public override LineEndCharacters For(Sys4StartupSettings settings, TextCharacters characters) => LineEndCharacters.FixedThree;
     }
 
     private sealed class FixedDoubleByte : LineEndRule
     {
-        public override LineEndCharacters For(Sys4StartupSettings settings) => LineEndCharacters.FixedThreeAndSingleBytes;
+        public override LineEndCharacters For(Sys4StartupSettings settings, TextCharacters characters) => LineEndCharacters.FixedThreeAndSingleBytes;
     }
 
     private sealed class Catalog : LineEndRule
     {
-        public override LineEndCharacters For(Sys4StartupSettings settings)
+        public override LineEndCharacters For(Sys4StartupSettings settings, TextCharacters characters)
         {
             ArgumentNullException.ThrowIfNull(settings);
-            return LineEndCharacters.Of(settings.JustifyCharacters);
+            return LineEndCharacters.Of(settings.JustifyCharacters, characters);
         }
     }
 }
@@ -55,18 +57,20 @@ public abstract class LineEndRule
 /// </summary>
 public sealed class LineEndCharacters
 {
-    private readonly HashSet<ushort> _codes;
+    private readonly HashSet<GlyphCode> _codes;
     private readonly bool _singleBytes;
 
-    private LineEndCharacters(IEnumerable<ushort> codes, bool singleBytes = false)
+    private LineEndCharacters(IEnumerable<GlyphCode> codes, bool singleBytes = false)
         => (_codes, _singleBytes) = ([.. codes], singleBytes);
 
+    private static GlyphCode[] ThreeCodes => [(ushort)0x8141, (ushort)0x8142, (ushort)0x8176];
+
     /// <summary>、 。 and 」 (<see cref="LineEndRule.FixedThree"/>).</summary>
-    public static LineEndCharacters FixedThree { get; } = new([0x8141, 0x8142, 0x8176]);
+    public static LineEndCharacters FixedThree { get; } = new(ThreeCodes);
 
     /// <summary>、 。 and 」, and every single-byte character
     /// (<see cref="LineEndRule.FixedThreeAndSingleBytes"/>).</summary>
-    public static LineEndCharacters FixedThreeAndSingleBytes { get; } = new([0x8141, 0x8142, 0x8176], singleBytes: true);
+    public static LineEndCharacters FixedThreeAndSingleBytes { get; } = new(ThreeCodes, singleBytes: true);
 
     /// <summary>No character: every glyph that crosses the bound wraps.</summary>
     public static LineEndCharacters None { get; } = new([]);
@@ -74,28 +78,32 @@ public sealed class LineEndCharacters
     /// <summary>
     /// The characters <paramref name="entries"/> name (<see cref="LineEndRule.CatalogList"/>). Native compares a
     /// glyph's one or two CP932 bytes with a whole entry, so an entry that is not exactly one character matches no
-    /// glyph and is left out, as is a character CP932 lacks.
+    /// glyph and is left out, as is a character CP932 lacks. 5.02 compares Unicode characters likewise (0x487280).
     /// </summary>
-    public static LineEndCharacters Of(IEnumerable<string> entries)
+    public static LineEndCharacters Of(IEnumerable<string> entries, TextCharacters characters = TextCharacters.Cp932Bytes)
     {
         ArgumentNullException.ThrowIfNull(entries);
+        if (characters == TextCharacters.Utf16Units)
+            return new LineEndCharacters(entries.Where(entry => entry is { Length: > 0 })
+                .Select(entry => entry.EnumerateRunes().ToArray()).Where(runes => runes.Length == 1)
+                .Select(runes => GlyphCode.Unicode(runes[0].Value)));
         Encoding cp932 = Sys4TextEncoding.Strict;
-        var codes = new List<ushort>();
+        var codes = new List<GlyphCode>();
         foreach (string entry in entries)
         {
             byte[] bytes;
             try { bytes = cp932.GetBytes(entry ?? ""); }
             catch (EncoderFallbackException) { continue; }
-            if (bytes.Length == 1) codes.Add(bytes[0]);
+            if (bytes.Length == 1) codes.Add((ushort)bytes[0]);
             else if (bytes.Length == 2 && bytes[0] is >= 0x81 and <= 0x9f or >= 0xe0 and <= 0xfc)
                 codes.Add((ushort)(bytes[0] << 8 | bytes[1]));
         }
         return new LineEndCharacters(codes);
     }
 
-    /// <summary>The CP932 codes, a single byte as its value and a double byte as lead × 256 + trail.</summary>
-    public IReadOnlyCollection<ushort> Codes => _codes;
+    /// <summary>The codes, in the form of the build's text.</summary>
+    public IReadOnlyCollection<GlyphCode> Codes => _codes;
 
-    /// <summary>Whether a glyph with this CP932 code stays on the line it overflows.</summary>
-    public bool Contains(ushort cp932) => _singleBytes && cp932 < 0x100 || _codes.Contains(cp932);
+    /// <summary>Whether a glyph with this code stays on the line it overflows.</summary>
+    public bool Contains(GlyphCode code) => _singleBytes && code.Cp932 < 0x100 || _codes.Contains(code);
 }

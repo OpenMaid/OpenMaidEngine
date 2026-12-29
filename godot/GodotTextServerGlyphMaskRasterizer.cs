@@ -150,12 +150,12 @@ public sealed class GodotTextServerGlyphMaskRasterizer :
 
     /// <summary>The GGO_METRICS and TEXTMETRIC values aspect mode's calibration reads (<see cref="IFontMetricsProbe"/>),
     /// GDI's for the face that draws the request (<see cref="GdiGlyphRealization.Measure"/>).</summary>
-    public FontProbeMetrics Measure(string faceName, int pixelHeight, int width, int weight, ushort code)
+    public FontProbeMetrics Measure(string faceName, int pixelHeight, int width, int weight, GlyphCode code)
         => MeasureLocked(faceName, pixelHeight, width, weight, code, languageFonts: true);
 
     /// <summary>The reference glyph in ＭＳ ゴシック as installed (or its substitutes), whatever a language's fonts put
     /// in its place (<see cref="IFontMetricsProbe.MeasureReference"/>).</summary>
-    public FontProbeMetrics MeasureReference(int pixelHeight, int width, int weight, ushort code)
+    public FontProbeMetrics MeasureReference(int pixelHeight, int width, int weight, GlyphCode code)
         => MeasureLocked(AspectFontRealization.ReferenceFace, pixelHeight, width, weight, code, languageFonts: false);
 
     /// <summary>The face a language's font puts in place of <paramref name="faceName"/>
@@ -182,13 +182,17 @@ public sealed class GodotTextServerGlyphMaskRasterizer :
         }
     }
 
-    private FontProbeMetrics MeasureLocked(string faceName, int pixelHeight, int width, int weight, ushort code,
+    private FontProbeMetrics MeasureLocked(string faceName, int pixelHeight, int width, int weight, GlyphCode code,
                                            bool languageFonts)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(faceName);
-        byte[] bytes = code <= 0xff ? [(byte)code] : [(byte)(code >> 8), (byte)code];
-        string text = Cp932.GetString(bytes);
-        var request = new GlyphRasterRequest(faceName, pixelHeight, width, weight, char.ConvertToUtf32(text, 0), code,
+        int scalar = code.Value;
+        if (code.Cp932 is { } cp932)
+        {
+            byte[] bytes = cp932 <= 0xff ? [(byte)cp932] : [(byte)(cp932 >> 8), (byte)cp932];
+            scalar = char.ConvertToUtf32(Cp932.GetString(bytes), 0);
+        }
+        var request = new GlyphRasterRequest(faceName, pixelHeight, width, weight, scalar, code,
                                              GlyphRasterPolicy.PortableUnicode, antialias: true);
         lock (_gate)
         {
@@ -228,7 +232,7 @@ public sealed class GodotTextServerGlyphMaskRasterizer :
         // default glyph: ExtendedFaceGlyphRasterizer asks the text's own face for one only for its ascent and a ruby's
         // cell, and draws the glyph from the build's extended face.
         bool raw = Ome.Engine.Sys4.Sys4TextEncoding.TryGetRawCode(request.UnicodeScalar, out int rawCode);
-        bool userDefined = ExtendedFaceGlyphRasterizer.IsExtended(request.Cp932Code)
+        bool userDefined = ExtendedFaceGlyphRasterizer.IsExtended(request.Code)
                            && !HasGlyph(font, request.UnicodeScalar);
         if (raw || userDefined || request.UnicodeScalar is < 0x20 or 0x7f && !HasGlyph(font, request.UnicodeScalar))
         {

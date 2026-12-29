@@ -30,12 +30,25 @@ public static class CharacterCells
         }
     }
 
-    /// <summary>The half cells of a glyph request: its CP932 code's bytes when it has one, else its scalar's class.
-    /// </summary>
+    /// <summary>The half cells of one Unicode scalar in a build's own text: <see cref="HalfCells(int)"/>, or in UTF-16
+    /// text one for Windows' half-width characters (<see cref="Utf16Text.IsHalfWidth"/>) and two for any other.</summary>
+    public static int HalfCells(int scalar, TextCharacters characters)
+        => characters == TextCharacters.Utf16Units ? HalfCells(GlyphCode.Unicode(scalar)) : HalfCells(scalar);
+
+    /// <summary>The half cells of <paramref name="text"/> in a build's own text.</summary>
+    public static int HalfCells(string text, TextCharacters characters)
+        => characters == TextCharacters.Utf16Units ? Utf16Text.Cells(text) : HalfCells(text);
+
+    /// <summary>The half cells of a glyph code: a CP932 code's bytes, or a Unicode character's half-width class.</summary>
+    public static int HalfCells(GlyphCode code)
+        => code.IsUnicode ? code.Value <= 0xffff && Utf16Text.IsHalfWidth((char)code.Value) ? 1 : 2
+            : code.Value <= 0xff ? 1 : 2;
+
+    /// <summary>The half cells of a glyph request: its code's when it has one, else its scalar's class.</summary>
     public static int HalfCells(GlyphRasterRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return request.Cp932Code is { } code ? code <= 0xff ? 1 : 2 : IsWide(request.UnicodeScalar) ? 2 : 1;
+        return request.Code is { } code ? HalfCells(code) : IsWide(request.UnicodeScalar) ? 2 : 1;
     }
 
     /// <summary>The half cells of <paramref name="text"/>: what native <c>strlen</c> returns for it when CP932 encodes

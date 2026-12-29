@@ -170,7 +170,7 @@ public sealed class OpenTypeFontFamilySource(InstalledFontIndex index) : IFontFa
         return key?.GetValueNames() ?? [];
     }
 
-    public bool HasGlyph(string faceName, ushort code)
+    public bool HasGlyph(string faceName, GlyphCode code)
         => _index.Family(faceName) is not { } family || GdiFontRules.HasCheckerGlyph(family.Regular.Face, code);
 }
 

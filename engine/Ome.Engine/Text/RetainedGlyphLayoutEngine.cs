@@ -78,6 +78,7 @@ public sealed class RetainedGlyphLayoutEngine
     private readonly bool _joinsExtendedDashes;
     private readonly DashStripRows _dashStrip;
     private readonly FontSizeRule _fontSizes;
+    private readonly TextCharacters _characters;
 
     /// <param name="lineEnd">The characters a wrapping run keeps on the line they overflow (the build's
     /// <c>TextRules.LineEnd</c>); 、 。 and 」 when not given.</param>
@@ -85,10 +86,13 @@ public sealed class RetainedGlyphLayoutEngine
     /// drawn (<see cref="ExtendedDashJoin"/>): the builds that draw the user-defined area with their own face.</param>
     /// <param name="dashStrip">Which rows that join copies (the build's <c>TextRules.DashStrip</c>).</param>
     /// <param name="fontSizes">How a size becomes a font's height (the build's <c>TextRules.FontSizes</c>).</param>
+    /// <param name="characters">What the build's text counts (its <c>TextRules.Characters</c>), which gives each glyph its
+    /// code (<see cref="GlyphCode"/>).</param>
     public RetainedGlyphLayoutEngine(
         IGlyphMaskRasterizer rasterizer, GlyphCoverageAlpha coverageAlpha = GlyphCoverageAlpha.Sixteenths,
         LineEndCharacters? lineEnd = null, bool joinsExtendedDashes = false,
-        DashStripRows dashStrip = DashStripRows.Cell, FontSizeRule fontSizes = FontSizeRule.Adjusted)
+        DashStripRows dashStrip = DashStripRows.Cell, FontSizeRule fontSizes = FontSizeRule.Adjusted,
+        TextCharacters characters = TextCharacters.Cp932Bytes)
     {
         _rasterizer = rasterizer ?? throw new ArgumentNullException(nameof(rasterizer));
         _coverageAlpha = coverageAlpha;
@@ -96,6 +100,7 @@ public sealed class RetainedGlyphLayoutEngine
         _joinsExtendedDashes = joinsExtendedDashes;
         _dashStrip = dashStrip;
         _fontSizes = fontSizes;
+        _characters = characters;
     }
 
     /// <summary>
@@ -115,7 +120,7 @@ public sealed class RetainedGlyphLayoutEngine
     private GlyphRasterRequest ReferenceRequest(AdvTextStyle style, GlyphRasterPolicy policy, bool antialias)
         => ImmediateSurfaceTextRenderer.CreateRequests(
             "激", style with { FontFace = AspectFontRealization.ReferenceFace }, policy, antialias,
-            fontSizes: _fontSizes)[0];
+            fontSizes: _fontSizes, characters: _characters)[0];
 
     /// <summary>A glyph's advance and the width of its record's cell (<see cref="Room"/>); <paramref name="mask"/> is
     /// needed only outside aspect mode.</summary>
@@ -160,7 +165,7 @@ public sealed class RetainedGlyphLayoutEngine
         if (aspectReference != null && referenceOriginY == null)
             referenceOriginY = _rasterizer.Rasterize(new GlyphRasterRequest(
                 glyphs[0].FontFace, glyphs[0].PixelHeight, glyphs[0].RequestedWidth, glyphs[0].Weight,
-                '激', AspectFontRealization.ReferenceCode, glyphs[0].Policy, glyphs[0].Antialias)).OriginY;
+                '激', AspectFontRealization.Reference(_characters), glyphs[0].Policy, glyphs[0].Antialias)).OriginY;
         bool placesInCell = aspectReference != null
                             && options.FontRealization?.PlacesGlyphsInCell(glyphs[0].FontFace) == true;
         // An opening bracket ends at the reference's GGO_METRICS black box (+0x313d8), not the raster's.
@@ -216,7 +221,7 @@ public sealed class RetainedGlyphLayoutEngine
 
             if (overflow.HasFlag(AdvTextOverflowFlags.Horizontal)
                 && options.WrapHorizontally
-                && (request.Cp932Code == null || !_lineEnd.Contains(request.Cp932Code.Value)))
+                && (request.Code is not { } lineEnd || !_lineEnd.Contains(lineEnd)))
             {
                 cursorX = checked(options.LineOriginX + Shift(++row));
                 cursorY = checked(cursorY + LineAdvance(request.PixelHeight));
@@ -249,7 +254,7 @@ public sealed class RetainedGlyphLayoutEngine
             int drawX = placesInCell
                 ? checked(cursorX + AspectGlyphPlacement.OffsetX(
                     mask, GlyphMaskNarrowing.Scale(referenceBlackBoxWidth, request.WidthPercent),
-                    GlyphMaskNarrowing.Scale(fontSize, request.WidthPercent), request.Cp932Code,
+                    GlyphMaskNarrowing.Scale(fontSize, request.WidthPercent), request.Code,
                     options.Style.AspectMode, fullWidth: CharacterCells.HalfCells(request) == 2))
                 : checked(cursorX - behind);
             if (destination != null)
@@ -271,7 +276,7 @@ public sealed class RetainedGlyphLayoutEngine
                                                 AgeGlyphMaskCompositor.CellTopToBaseline(mask, request.PixelHeight),
                                                 checked(cursorX - behind + shiftX + advanceX), options.Style, _dashStrip);
             }
-            if (strings != null && ImmediateSurfaceTextRenderer.BlankHalves(request.Cp932Code) is int halves)
+            if (strings != null && ImmediateSurfaceTextRenderer.BlankHalves(request.Code) is int halves)
                 behind = checked(behind + advanceX
                                  - GlyphMaskNarrowing.Scale(-halves * request.RequestedWidth, request.WidthPercent));
             records.Add(new AdvRetainedGlyphRecord(0, cursorX, cursorY, right, bottom));
@@ -329,7 +334,7 @@ public sealed class RetainedGlyphLayoutEngine
     {
         ArgumentNullException.ThrowIfNull(rows);
         var glyphs = new List<AdvRubyGlyph>();
-        IReadOnlyList<string> shares = RubyTextLayout.SplitAcrossRows(baseText, rows, ruby);
+        IReadOnlyList<string> shares = RubyTextLayout.SplitAcrossRows(baseText, rows, ruby, _characters);
         for (int index = 0; index < rows.Count; index++)
         {
             AdvTextRow row = rows[index];
@@ -362,7 +367,7 @@ public sealed class RetainedGlyphLayoutEngine
         GlyphBackdrop? backdrop = null)
         => RubyTextLayout.Draw(
             destination, _rasterizer, baseLeft, baseTop, baseWidth, ruby, style, policy, antialias, rules, history,
-            _coverageAlpha, DashJoin(destination, style, policy, antialias), _fontSizes, backdrop);
+            _coverageAlpha, DashJoin(destination, style, policy, antialias), _fontSizes, backdrop, _characters);
 
     /// <summary>Draw ruby characters from the cell at (<paramref name="x"/>, <paramref name="y"/>)
     /// (<see cref="RubyTextLayout.DrawAt"/>) with this engine's rasterizer.</summary>
@@ -376,7 +381,7 @@ public sealed class RetainedGlyphLayoutEngine
         bool antialias,
         RubyLayoutRules rules)
         => RubyTextLayout.DrawAt(destination, _rasterizer, x, y, ruby, style, policy, antialias, rules, _coverageAlpha,
-                                 DashJoin(destination, style, policy, antialias), _fontSizes);
+                                 DashJoin(destination, style, policy, antialias), _fontSizes, _characters);
 
     // A ruby's dashes join as the base text's do, with the pen moving by the primary text's room.
     private GlyphRoom? DashJoin(RgbaImage? destination, AdvTextStyle style, GlyphRasterPolicy policy, bool antialias)
@@ -415,7 +420,7 @@ public sealed class RetainedGlyphLayoutEngine
                 penRights?.Add(record.Rect.Left);
                 continue;
             }
-            backdrop?.Under(destination, record.Rect.Left, record.Rect.Top, CharacterCells.HalfCells(record.Text),
+            backdrop?.Under(destination, record.Rect.Left, record.Rect.Top, CharacterCells.HalfCells(record.Text, _characters),
                             record.Style.PrimaryFontSize);
             if (record.IsRuby)
             {
@@ -428,7 +433,7 @@ public sealed class RetainedGlyphLayoutEngine
                     int size = record.Style.RubyFontSize > 0 ? record.Style.RubyFontSize : RubyTextLayout.DefaultSize;
                     int pen = record.Rect.Left;
                     foreach (System.Text.Rune character in record.Text.EnumerateRunes())
-                        pen = checked(pen + (CharacterCells.HalfCells(character.Value) == 1 ? size / 2 : size));
+                        pen = checked(pen + (CharacterCells.HalfCells(character.Value, _characters) == 1 ? size / 2 : size));
                     penRights.Add(pen);
                 }
                 continue;
@@ -444,7 +449,7 @@ public sealed class RetainedGlyphLayoutEngine
                             pen, record.Rect.Top, pen, int.MaxValue, int.MaxValue,
                             WrapHorizontally: false, record.Style, FontRealization: fontRealization),
                         ImmediateSurfaceTextRenderer.CreateRequests(
-                            character.ToString(), record.Style, policy, antialias, fontRealization, _fontSizes));
+                            character.ToString(), record.Style, policy, antialias, fontRealization, _fontSizes, _characters));
                     foreach (AdvRetainedGlyphRecord cell in one.Records) cells.Add((cell, false));
                     pen = checked(record.Rect.Left + (one.CursorX - pen));
                 }
@@ -457,7 +462,7 @@ public sealed class RetainedGlyphLayoutEngine
                     record.Rect.Left, record.Rect.Top, record.Rect.Left, int.MaxValue, int.MaxValue,
                     WrapHorizontally: false, record.Style, FontRealization: fontRealization, StringStarts: [0]),
                 ImmediateSurfaceTextRenderer.CreateRequests(
-                    record.Text, record.Style, policy, antialias, fontRealization, _fontSizes));
+                    record.Text, record.Style, policy, antialias, fontRealization, _fontSizes, _characters));
             foreach (AdvRetainedGlyphRecord cell in drawn.Records) cells.Add((cell, false));
             penRights?.Add(drawn.CursorX);
         }

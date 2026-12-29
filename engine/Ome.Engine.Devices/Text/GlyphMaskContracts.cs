@@ -12,7 +12,7 @@ public enum GlyphRasterPolicy
 
 /// <summary>
 /// Backend-neutral description of one requested glyph. Native-compatible requests preserve both
-/// the Unicode scalar used by authored code and the original CP932 code consumed by AGE/GDI.
+/// the Unicode scalar used by authored code and the original code consumed by AGE/GDI.
 /// <see cref="Antialias"/> is AGE's text-manager+0x544 (message:UseAntiFont): true asks for GGO_GRAY4_BITMAP
 /// coverage, false for GGO_BITMAP's aliased glyphs.
 /// </summary>
@@ -24,7 +24,7 @@ public sealed record GlyphRasterRequest
         int requestedWidth,
         int weight,
         int unicodeScalar,
-        ushort? cp932Code,
+        GlyphCode? code,
         GlyphRasterPolicy policy,
         bool antialias = true)
     {
@@ -32,15 +32,15 @@ public sealed record GlyphRasterRequest
         if (pixelHeight <= 0) throw new ArgumentOutOfRangeException(nameof(pixelHeight));
         if (weight is < 0 or > 1000) throw new ArgumentOutOfRangeException(nameof(weight));
         if (!Rune.IsValid(unicodeScalar)) throw new ArgumentOutOfRangeException(nameof(unicodeScalar));
-        if (policy == GlyphRasterPolicy.NativeCp932Gray4 && cp932Code == null)
-            throw new ArgumentException("Native CP932 glyph requests require the original code.", nameof(cp932Code));
+        if (policy == GlyphRasterPolicy.NativeCp932Gray4 && code == null)
+            throw new ArgumentException("Native glyph requests require the original code.", nameof(code));
 
         FontFace = fontFace;
         PixelHeight = pixelHeight;
         RequestedWidth = requestedWidth;
         Weight = weight;
         UnicodeScalar = unicodeScalar;
-        Cp932Code = cp932Code;
+        Code = code;
         Policy = policy;
         Antialias = antialias;
     }
@@ -50,7 +50,12 @@ public sealed record GlyphRasterRequest
     public int RequestedWidth { get; }
     public int Weight { get; }
     public int UnicodeScalar { get; }
-    public ushort? Cp932Code { get; }
+    /// <summary>The character as the build's text has it (<see cref="GlyphCode"/>). Null for a character that CP932 lacks,
+    /// in the text of a build that counts CP932 bytes, which only a Unicode rasterizer draws.</summary>
+    public GlyphCode? Code { get; }
+
+    /// <summary><see cref="Code"/> when it is a CP932 one.</summary>
+    public ushort? Cp932Code => Code?.Cp932;
     public GlyphRasterPolicy Policy { get; }
     public bool Antialias { get; }
 

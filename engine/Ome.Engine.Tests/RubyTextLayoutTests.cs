@@ -103,6 +103,38 @@ public class RubyTextLayoutTests
         Assert.NotEqual(0, Alpha(raised, 30, 37));
     }
 
+    /// <summary>AGE 4.72 on (0x4a6e9d): a ruby font whose ascent is its size or more is drawn that much higher, and one
+    /// pixel, over the cell the record keeps.</summary>
+    [Theory]
+    [InlineData(7, 0)]
+    [InlineData(8, 1)]
+    [InlineData(9, 2)]
+    public void ATallRubyFontIsRaisedOverItsCell(int ascent, int raise)
+    {
+        RubyLayoutRules rules = RubyRule.ShiftModesRaisingTallFonts.For(rubyShiftMode: 2, drawMode: 1);
+        (IReadOnlyList<AdvRetainedGlyphRecord> Records, int Ink) Draw(RubyLayoutRules with)
+        {
+            RgbaImage image = Image(80, 60);
+            var records = RubyTextLayout.Draw(image, new AscentRasterizer(ascent), 10, 40, 48, "か", Style(renderMode: 1),
+                                              GlyphRasterPolicy.NativeCp932Gray4, true, with);
+            return (records, Enumerable.Range(0, 60).Single(y => image.Pixels[(y * 80 + 30) * 4 + 3] != 0));
+        }
+
+        var raised = Draw(rules);
+        var kept = Draw(RubyRule.ShiftModesRaisedByTopPadding.For(rubyShiftMode: 2, drawMode: 1));
+        Assert.Equal(kept.Records, raised.Records);
+        Assert.Equal(raise, kept.Ink - raised.Ink);
+        Assert.False(EngineBuilds.Age460B.Rules.Text.Ruby.For(2, 1).RaisesTallFont);
+        Assert.All([EngineBuilds.Age472, EngineBuilds.Age482J, EngineBuilds.Age485Q, EngineBuilds.Age502],
+                   build => Assert.True(build.Rules.Text.Ruby.For(2, 1).RaisesTallFont));
+    }
+
+    private sealed class AscentRasterizer(int ascent) : IGlyphMaskRasterizer
+    {
+        public GlyphMask Rasterize(GlyphRasterRequest request)
+            => new(1, 1, 1, 0, 1, 8, 0, 8, request.PixelHeight, [16], ascent: ascent);
+    }
+
     [Fact]
     public void ARubyIsDrawnPlainInTheTextColor()
     {

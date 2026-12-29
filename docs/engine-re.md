@@ -6269,7 +6269,7 @@ Four facts hold for every group:
 |---|---|---|
 | Lengths, substrings and cuts count units ("Characters in 5.02", below) | `0x1a6`, `0x2c5`, `0x2c7`; `0x1c5`, `0x2c2`, `0x2c6`, `0x2c8` (no script) | real, built: `TextRules.Characters` |
 | Texts copied, joined, compared, formatted or read from a setting as wide strings | `0x85`, `0xa1`, `0xa2`, `0xc4`, `0x193`, `0x194`, `0x195`, `0x1a2`, `0x1a3`, `0x1a9`, `0x1aa`, `0x1af`, `0x1b2`, `0x1b3`, `0x1c8`, `0x1d2`, `0x2eb`, `0x2f4`, `0x361`; `0x1bd`, `0x2c1`, `0x2c9` (no script) | noise |
-| The name dialog (`0x456ae0`=`0x4548e0`) hands the menu library wide names | `0x144` | real: milestone 4 of the SYS5 design, with the name's limit |
+| The name dialog (`0x456ae0`=`0x4548e0`) hands the menu library wide names | `0x144` | real: milestone 5 of the SYS5 design, since only `SAVE` opens it, for a save's comment |
 | Save files: a header of `0x214` bytes in UTF-16, a check of every write, strings of units in the sections (`save_container_read_header` `0x4707a0`=`0x46f390`, `context_state_serialize` `0x4432f0`=`0x440390`, `0x470f70`=`0x46fdf0`, `0x43ebe0`=`0x43b450`) | `0x19e`, `0x1a0`, `0x1a1`; `0xaa`, `0xab`, `0xac`, `0x190`, `0x19f` (no script) | real: milestone 5; saves are off until then |
 | Pictures and paths beside the saves: wide paths, the same files. 4.85Q's decompile of `0x1ab`, `0x1ac` and `0x354` ends at a call its image leaves unresolved | `0x1ab`, `0x1ac`, `0x1ae`, `0x354` | noise |
 
@@ -6277,7 +6277,7 @@ Four facts hold for every group:
 
 | Cause | Rows | Disposition |
 |---|---|---|
-| Glyphs, rows and ruby by unit, half width by Windows' class, the extended face from U+E000 | `0x6e`, `0x6f`, `0x71`, `0x75`, `0x82`, `0x196`, `0x197`, `0x1a5`, `0x1d1`, `0x204`, `0x205`, `0x2fe`; `0x7d`, `0x221` (no script) | real: milestone 4 (design §5.2) |
+| Glyphs, rows and ruby by unit, half width by Windows' class, the extended face from U+E000 | `0x6e`, `0x6f`, `0x71`, `0x75`, `0x82`, `0x196`, `0x197`, `0x1a5`, `0x1d1`, `0x204`, `0x205`, `0x2fe`; `0x7d`, `0x221` (no script) | real, built: `TextRules.Characters` ("Glyphs in 5.02", below) |
 
 **Sound and movies** (8 opcodes).
 
@@ -6304,7 +6304,7 @@ Four facts hold for every group:
 
 | Cause | Rows | Disposition |
 |---|---|---|
-| A family's name is a wide string | `0x2dd` | real: milestone 4, with the font list |
+| A family's name is a wide string | `0x2dd` | built: the font list's checkers are Unicode characters ("Glyphs in 5.02", below) |
 | The ruby font's set-up, moved fields | `0x2be` (no script) | noise |
 
 #### Characters in 5.02
@@ -6322,6 +6322,39 @@ Four facts hold for every group:
 The port has them in `Utf16Text`, under `TextRules.Characters`. The half-width class is a table there of the 224 characters Windows 10
 gives, so a text is laid out alike on every system; a test compares it with Windows. A translated text is measured in the same way
 (`TextPresenter.Measure`). Tests: `Age502StringOpsTests`.
+
+#### Glyphs in 5.02
+
+Every drawer takes UTF-16 units and asks GDI's wide functions for a glyph. The rest is 4.85Q's code but for these:
+
+| What | 4.85Q | 5.02 |
+|---|---|---|
+| A half-width character | One cp932 byte | Windows' `C3_HALFWIDTH` (`text_is_half_width_unit@0x4a11b0`), asked by the row builders (`0x4899f0`, `0x48aac0`) and the drawers (plain `0x49cc90`, effect `0x49d570`, vertical `0x49ea90` and `0x4a0670`) |
+| A blank | A space, `0x8140` or a control byte | U+0020 and U+3000 alone. A control character is a glyph, and a full-width one |
+| Brackets in a proportional face (`text_classify_aspect_glyph@0x4a2130`) | A closing one keeps the pen, an opening one goes to the cell's right | No class: every glyph is centred, on half the size, or a quarter for a half-width one |
+| The extended face (`AGE-EXTEND.TTF`) | `0xf040` on | U+E000 to U+E11F (`code - 0xe000 < 0x120`) |
+| The joined dashes | `0xf042`, `0xf043` | U+E002, U+E003, the same strip of the black box |
+| Line-end characters (`0x487280`) | The glyph's bytes | Whole characters. The catalog lists 、 。 」 ） 』 ” |
+| A surrogate pair | | One glyph; the effect drawer asks for it by glyph index |
+| Ruby over a wrapped base (`0x4899f0`) | Shared by bytes, an even number | Shared by units, still an even number |
+| Ruby's gap (`0x487b60`, vertical `0x488290`) | `(bytes + 3) >> 1` | `(2 * units + 3) >> 1`, and half of it after a character below U+0100 |
+| The calibration's 激 (`0x499e00`, `0x49a070`, `0x483a00`, `0x483880`, `0x483bb0`) | `0x8c83` | U+6FC0 |
+| The font list (`font_list_installed_by_charset@0x485500`) | Checkers by code | The same steps for charset `0x80` (language 0). The checkers 悪, ｱ and 洒 are whole characters |
+
+**Port.** A glyph request carries a `GlyphCode`: a cp932 code or a Unicode character, and every question above is asked of it.
+`TextRules.Characters` decides which one a build's text makes. The GDI rasterizer has a wide form (`WindowsGdiGlyphMaskRasterizer`,
+`wide`), which needs no system code page 932. Tests: `Age502GlyphTests`.
+
+**Check (2026-12-29).** `hyakusen-opening.steps` on both targets. The third page of the prologue, with furigana, is the same in every pixel.
+Pages 1 and 4 differ in the wait indicator's 61 pixels, which blinks. The title differs in its moving sparks alone. 初期設定
+differs there too and in the labels, which are Direct2D's (below).
+
+#### Where the port differs from AGE 5.02 on purpose
+
+| What | The original | The port | Why |
+|---|---|---|---|
+| The edges of Direct2D text (GAMESTART's labels) | Smooths them with ClearType, in colours | Smooths them in grey | ClearType's filter and the player's Windows settings for it are not reproduced, and the port looks the same on every system |
+| A half cell in op `0x82`'s redraw (`0x48c600`) and in History (`0x493a30`, `0x496140`) | Tests the character against U+0100, where the page's drawers ask for the half-width class. A half-width kana is then a whole cell wide in History, and `×` half a one | Uses the class everywhere, so a page, its redraw and History are laid out alike | Two leftovers of the byte test, which disagree with the page. In this game only `×` is affected, in 40 texts of `BIINIT`, `ITINIT` and `TUMES` |
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 
@@ -11953,6 +11986,13 @@ Kamidori's engine has neither of Himegari's two ruby code sequences. Its live ru
 
 `RUBYSHIFTMODE` comes from the SYS4INI trailer. SYS4433's `SYS4REG.INI` loader also reads `message:RubyShiftMode`
 over it, but never writes it ([sys4-format-notes.md](sys4-format-notes.md), "Native SYS4REG.INI engine options").
+
+**A tall ruby font (2026-12-29).** From AGE 4.72 on, a ruby font whose `tmAscent` is its size or more has its ink drawn
+`tmAscent - size + 1` pixels higher, in every `RubyShiftMode`, and its cells stay: the drawer (4.72 `0x4a6e9d`, 4.82J `0x47df68`,
+4.85Q `0x488ba8`, 5.02 `0x487eaa`), op `0x82`'s redraw (4.72 `0x4acbed`, 5.02 in `0x48c600`) and History (4.72 `0x4b47ce`,
+5.02 `0x49478f`). 4.60B and the builds before it lack it. The games of 4.72 to 4.85Q set ＭＳ ゴシック, whose ascent is below its size, so it never showed.
+百千の定にかわたれし剋 sets Meiryo UI at 10, whose ascent is 11, and its ruby sits 2 pixels higher. The port has it as
+`RubyRule.ShiftModesRaisingTallFonts`.
 
 **Port.** The engine build's `TextRules.Ruby` (`Ome.Engine.Vm/EngineBuilds.cs`) picks the rules: `RubyRule.FixedOffsets` for
 4.24J, or `RubyRule.ShiftModes` for 4.33G, which gives `RubyLayoutRules.ShiftModes(rubyShiftMode, drawMode)` from the

@@ -11,7 +11,8 @@ namespace Ome.Engine.Text.Windows;
 /// Exact Windows reference backend for AGE's CreateICA/CreateFontIndirectA/GetGlyphOutlineA path:
 /// GGO_GRAY4_BITMAP for an antialiased request, GGO_BITMAP otherwise (text_raster_string_cached@0x45b600 picks
 /// the format from text manager +0x544, message:UseAntiFont). It is opt-in and requires the Japanese ANSI system
-/// code page.
+/// code page. For AGE 5.02's UTF-16 text it makes the same calls' wide forms, as that engine does, which no code page
+/// touches.
 /// </summary>
 public sealed class WindowsGdiGlyphMaskRasterizer
     : IIdentifiedGlyphMaskRasterizer, IGameFontRasterizer, IFontMetricsProbe, IDisposable
@@ -19,11 +20,14 @@ public sealed class WindowsGdiGlyphMaskRasterizer
     private const uint GgoMetrics = 0;
     private const uint GgoBitmap = 1;
     private const uint GgoGray4Bitmap = 5;
+    private const uint GgoGlyphIndex = 0x80;
+    private const uint GcpGlyphShape = 0x10;
     private const uint GdiError = 0xffffffff;
     private const byte DefaultCharset = 1;
     private static readonly Encoding Cp932 = CreateCp932();
 
     private readonly object _gate = new();
+    private readonly bool _wide;
     private readonly SafeDeviceContextHandle _displayIc;
     private readonly BoundedLruCache<FontKey, SafeGdiObjectHandle> _fonts;
     // The handles of the game fonts added to this process (AddFontMemResourceEx), removed at disposal.
@@ -38,11 +42,14 @@ public sealed class WindowsGdiGlyphMaskRasterizer
     /// sets them at +0x18e5c and +0x18e60 (0xa8c, 0x463f97 in 4.48I).</summary>
     private const int VerticalEscapement = 2700;
 
-    public WindowsGdiGlyphMaskRasterizer(int fontCacheCapacity = 16)
+    /// <param name="wide">Whether the build's text is UTF-16: its glyph codes are Unicode, and the wide calls take them.
+    /// </param>
+    public WindowsGdiGlyphMaskRasterizer(bool wide = false, int fontCacheCapacity = 16)
     {
+        _wide = wide;
         if (fontCacheCapacity <= 0)
             throw new ArgumentOutOfRangeException(nameof(fontCacheCapacity));
-        if (!TryGetAvailability(out string reason))
+        if (!TryGetAvailability(wide, out string reason))
             throw new PlatformNotSupportedException(reason);
 
         IntPtr dc = NativeMethods.CreateICA("DISPLAY", null, null, IntPtr.Zero);
@@ -53,11 +60,20 @@ public sealed class WindowsGdiGlyphMaskRasterizer
     }
 
     public static bool TryGetAvailability(out string reason)
+        => TryGetAvailability(wide: false, out reason);
+
+    public static bool TryGetAvailability(bool wide, out string reason)
     {
         if (!OperatingSystem.IsWindows())
         {
             reason = "Windows GDI is unavailable on this operating system.";
             return false;
+        }
+
+        if (wide)
+        {
+            reason = "Windows GDI DISPLAY information context with wide text.";
+            return true;
         }
 
         uint activeCodePage = NativeMethods.GetACP();
@@ -77,8 +93,11 @@ public sealed class WindowsGdiGlyphMaskRasterizer
         "Windows GDI Gray-4 (AGE reference)",
         GlyphRasterPolicy.NativeCp932Gray4,
         NativePixelExact: true,
-        Detail: "CreateICA(\"DISPLAY\") + CreateFontIndirectA + GetGlyphOutlineA(GGO_GRAY4_BITMAP, " +
-                "or GGO_BITMAP when UseAntiFont is 0), ACP 932");
+        Detail: _wide
+            ? "CreateICA(\"DISPLAY\") + CreateFontIndirectW + GetGlyphOutlineW(GGO_GRAY4_BITMAP, " +
+              "or GGO_BITMAP when UseAntiFont is 0)"
+            : "CreateICA(\"DISPLAY\") + CreateFontIndirectA + GetGlyphOutlineA(GGO_GRAY4_BITMAP, " +
+              "or GGO_BITMAP when UseAntiFont is 0), ACP 932");
 
     public int FontCacheCount => _fonts.Count;
     public int FontCacheCapacity => _fonts.Capacity;
@@ -109,9 +128,10 @@ public sealed class WindowsGdiGlyphMaskRasterizer
     public GlyphMask Rasterize(GlyphRasterRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (request.Policy != GlyphRasterPolicy.NativeCp932Gray4 || request.Cp932Code == null)
+        if (request.Policy != GlyphRasterPolicy.NativeCp932Gray4 || request.Code?.IsUnicode != _wide)
             throw new ArgumentException(
-                "The Windows GDI reference backend accepts only native CP932 requests.",
+                _wide ? "This Windows GDI backend accepts only native UTF-16 requests."
+                    : "The Windows GDI reference backend accepts only native CP932 requests.",
                 nameof(request));
 
         lock (_gate)
@@ -134,7 +154,7 @@ public sealed class WindowsGdiGlyphMaskRasterizer
         }
     }
 
-    public FontProbeMetrics Measure(string faceName, int pixelHeight, int width, int weight, ushort code)
+    public FontProbeMetrics Measure(string faceName, int pixelHeight, int width, int weight, GlyphCode code)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(faceName);
         lock (_gate)
@@ -150,10 +170,8 @@ public sealed class WindowsGdiGlyphMaskRasterizer
                 if (!NativeMethods.GetTextMetricsA(_displayIc.DangerousGetHandle(), out TextMetricA textMetrics))
                     ThrowWin32("GetTextMetricsA failed");
                 Mat2 identity = Mat2.Identity;
-                if (NativeMethods.GetGlyphOutlineA(
-                        _displayIc.DangerousGetHandle(), code, GgoMetrics,
-                        out GlyphMetrics metrics, 0, null, ref identity) == GdiError)
-                    ThrowWin32($"GetGlyphOutlineA(GGO_METRICS) failed for CP932 0x{code:x4}");
+                if (GetGlyphOutline(code, GgoMetrics, out GlyphMetrics metrics, 0, null, ref identity) == GdiError)
+                    ThrowWin32($"GetGlyphOutline(GGO_METRICS) failed for {code}");
                 return new FontProbeMetrics(textMetrics.AveCharWidth, metrics.BlackBoxX, metrics.CellIncrementX,
                                             textMetrics.Height, metrics.GlyphOrigin.Y);
             }
@@ -180,14 +198,12 @@ public sealed class WindowsGdiGlyphMaskRasterizer
 
     private GlyphMask RasterizeSelectedFont(GlyphRasterRequest request)
     {
-        ushort code = request.Cp932Code!.Value;
-        if (code == 0) throw new ArgumentException("CP932 NUL is not a drawable glyph.", nameof(request));
+        GlyphCode code = request.Code!.Value;
+        if (code.Value == 0) throw new ArgumentException("NUL is not a drawable glyph.", nameof(request));
         uint format = request.Antialias ? GgoGray4Bitmap : GgoBitmap;
         Mat2 identity = Mat2.Identity;
-        uint size = NativeMethods.GetGlyphOutlineA(
-            _displayIc.DangerousGetHandle(), code, format,
-            out GlyphMetrics metrics, 0, null, ref identity);
-        if (size == GdiError) ThrowWin32($"GetGlyphOutlineA query failed for CP932 0x{code:x4}");
+        uint size = GetGlyphOutline(code, format, out GlyphMetrics metrics, 0, null, ref identity);
+        if (size == GdiError) ThrowWin32($"GetGlyphOutline query failed for {code}");
 
         int width = checked((int)metrics.BlackBoxX);
         int height = checked((int)metrics.BlackBoxY);
@@ -204,7 +220,7 @@ public sealed class WindowsGdiGlyphMaskRasterizer
         // outside that box are not drawable coverage and are not required to be initialized to zero.
         if (size != 0 && size < expectedBytes)
             throw new InvalidOperationException(
-                $"GDI glyph buffer size {size} for CP932 0x{code:x4} " +
+                $"GDI glyph buffer size {size} for {code} " +
                 $"('{request.FontFace}', {request.PixelHeight}px, width {request.RequestedWidth}, " +
                 $"weight {request.Weight}, format {format}) is smaller than its {width}x{height} metric box, " +
                 $"stride {gdiStride} ({expectedBytes} bytes).");
@@ -214,10 +230,8 @@ public sealed class WindowsGdiGlyphMaskRasterizer
         if (size > 0)
         {
             identity = Mat2.Identity;
-            uint written = NativeMethods.GetGlyphOutlineA(
-                _displayIc.DangerousGetHandle(), code, format,
-                out GlyphMetrics secondMetrics, size, gdiBuffer, ref identity);
-            if (written == GdiError) ThrowWin32($"GetGlyphOutlineA read failed for CP932 0x{code:x4}");
+            uint written = GetGlyphOutline(code, format, out GlyphMetrics secondMetrics, size, gdiBuffer, ref identity);
+            if (written == GdiError) ThrowWin32($"GetGlyphOutline read failed for {code}");
             if (written != size || !metrics.Equals(secondMetrics))
                 throw new InvalidOperationException("GDI glyph metrics changed between query and read.");
         }
@@ -232,10 +246,21 @@ public sealed class WindowsGdiGlyphMaskRasterizer
         if (!NativeMethods.GetTextMetricsA(_displayIc.DangerousGetHandle(), out TextMetricA textMetrics))
             ThrowWin32("GetTextMetricsA failed");
 
-        byte[] encoded = EncodeCp932Code(code);
-        if (!NativeMethods.GetTextExtentPoint32A(
-                _displayIc.DangerousGetHandle(), encoded, encoded.Length, out NativeSize cell))
-            ThrowWin32($"GetTextExtentPoint32A failed for CP932 0x{code:x4}");
+        NativeSize cell;
+        if (code.Cp932 is { } cp932)
+        {
+            byte[] encoded = EncodeCp932Code(cp932);
+            if (!NativeMethods.GetTextExtentPoint32A(
+                    _displayIc.DangerousGetHandle(), encoded, encoded.Length, out cell))
+                ThrowWin32($"GetTextExtentPoint32A failed for {code}");
+        }
+        else
+        {
+            string character = char.ConvertFromUtf32(code.Value);
+            if (!NativeMethods.GetTextExtentPoint32W(
+                    _displayIc.DangerousGetHandle(), character, character.Length, out cell))
+                ThrowWin32($"GetTextExtentPoint32W failed for {code}");
+        }
 
         return new GlyphMask(
             width, height, stride,
@@ -245,6 +270,43 @@ public sealed class WindowsGdiGlyphMaskRasterizer
             coverage,
             textMetrics.Ascent,
             monochrome: !request.Antialias);
+    }
+
+    /// <summary>GetGlyphOutline in the form the code asks for. A character above U+FFFF is asked for by its glyph index, from
+    /// GetCharacterPlacementW, as 5.02's effect drawer does (0x49d570).</summary>
+    private uint GetGlyphOutline(GlyphCode code, uint format, out GlyphMetrics metrics, uint size, byte[]? buffer,
+                                 ref Mat2 identity)
+    {
+        IntPtr dc = _displayIc.DangerousGetHandle();
+        if (code.Cp932 is { } cp932)
+            return NativeMethods.GetGlyphOutlineA(dc, cp932, format, out metrics, size, buffer, ref identity);
+        uint character = (uint)code.Value;
+        if (character > 0xffff)
+        {
+            character = GlyphIndex(dc, char.ConvertFromUtf32(code.Value));
+            format |= GgoGlyphIndex;
+        }
+        return NativeMethods.GetGlyphOutlineW(dc, character, format, out metrics, size, buffer, ref identity);
+    }
+
+    private static uint GlyphIndex(IntPtr dc, string pair)
+    {
+        var glyphs = new ushort[4];
+        GCHandle pinned = GCHandle.Alloc(glyphs, GCHandleType.Pinned);
+        try
+        {
+            var results = new GcpResults
+            {
+                StructSize = (uint)Marshal.SizeOf<GcpResults>(), Glyphs = pinned.AddrOfPinnedObject(), GlyphCount = 2,
+            };
+            if (NativeMethods.GetCharacterPlacementW(dc, pair, pair.Length, 0, ref results, GcpGlyphShape) == 0)
+                ThrowWin32("GetCharacterPlacementW failed");
+            return glyphs[0];
+        }
+        finally
+        {
+            pinned.Free();
+        }
     }
 
     /// <summary>
@@ -279,6 +341,7 @@ public sealed class WindowsGdiGlyphMaskRasterizer
         if (_fonts.TryGetValue(key, out SafeGdiObjectHandle? cached)) return cached;
 
         // AGE names the vertical font "@%s" of the face (op 0x2fe's handler, 0x43174e in 4.48I).
+        string face = key.Vertical && !key.Face.StartsWith('@') ? "@" + key.Face : key.Face;
         var logFont = new LogFontA
         {
             Height = -key.PixelHeight,
@@ -287,14 +350,26 @@ public sealed class WindowsGdiGlyphMaskRasterizer
             Orientation = key.Vertical ? VerticalEscapement : 0,
             Weight = key.Weight,
             CharSet = DefaultCharset,
-            FaceName = EncodeFaceName(key.Vertical && !key.Face.StartsWith('@') ? "@" + key.Face : key.Face),
+            FaceName = _wide ? [] : EncodeFaceName(face),
         };
-        IntPtr raw = NativeMethods.CreateFontIndirectA(ref logFont);
+        IntPtr raw = _wide ? CreateWideFont(logFont, face) : NativeMethods.CreateFontIndirectA(ref logFont);
         if (raw == IntPtr.Zero)
-            ThrowWin32($"CreateFontIndirectA failed for '{key.Face}'");
+            ThrowWin32($"CreateFontIndirect failed for '{key.Face}'");
         var created = new SafeGdiObjectHandle(raw);
         _fonts.Set(key, created);
         return created;
+    }
+
+    private static IntPtr CreateWideFont(in LogFontA font, string face)
+    {
+        if (face.Length > 31)
+            throw new ArgumentException("A LOGFONTW face name cannot exceed 31 characters.", nameof(face));
+        var wide = new LogFontW
+        {
+            Height = font.Height, Width = font.Width, Escapement = font.Escapement, Orientation = font.Orientation,
+            Weight = font.Weight, CharSet = font.CharSet, FaceName = face,
+        };
+        return NativeMethods.CreateFontIndirectW(ref wide);
     }
 
     private static byte[] EncodeFaceName(string face)
@@ -411,6 +486,42 @@ public sealed class WindowsGdiGlyphMaskRasterizer
         public byte[] FaceName;
     }
 
+    [StructLayout(LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private struct LogFontW
+    {
+        public int Height;
+        public int Width;
+        public int Escapement;
+        public int Orientation;
+        public int Weight;
+        public byte Italic;
+        public byte Underline;
+        public byte StrikeOut;
+        public byte CharSet;
+        public byte OutPrecision;
+        public byte ClipPrecision;
+        public byte Quality;
+        public byte PitchAndFamily;
+
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+        public string FaceName;
+    }
+
+    // GCP_RESULTSW.
+    [StructLayout(LayoutKind.Sequential)]
+    private struct GcpResults
+    {
+        public uint StructSize;
+        public IntPtr OutString;
+        public IntPtr Order;
+        public IntPtr Dx;
+        public IntPtr CaretPositions;
+        public IntPtr Classes;
+        public IntPtr Glyphs;
+        public uint GlyphCount;
+        public int MaxFit;
+    }
+
     private sealed class SafeDeviceContextHandle : SafeHandleZeroOrMinusOneIsInvalid
     {
         public SafeDeviceContextHandle(IntPtr handle) : base(ownsHandle: true) => SetHandle(handle);
@@ -478,6 +589,28 @@ public sealed class WindowsGdiGlyphMaskRasterizer
 
         [DllImport("gdi32.dll", EntryPoint = "CreateFontIndirectA", SetLastError = true)]
         public static extern IntPtr CreateFontIndirectA(ref LogFontA logFont);
+
+        [DllImport("gdi32.dll", EntryPoint = "CreateFontIndirectW", SetLastError = true)]
+        public static extern IntPtr CreateFontIndirectW(ref LogFontW logFont);
+
+        [DllImport("gdi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        public static extern uint GetCharacterPlacementW(
+            IntPtr deviceContext, string text, int length, int maxExtent, ref GcpResults results, uint flags);
+
+        [DllImport("gdi32.dll", EntryPoint = "GetGlyphOutlineW", SetLastError = true)]
+        public static extern uint GetGlyphOutlineW(
+            IntPtr deviceContext,
+            uint character,
+            uint format,
+            out GlyphMetrics metrics,
+            uint bufferSize,
+            [Out] byte[]? buffer,
+            ref Mat2 transform);
+
+        [DllImport("gdi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GetTextExtentPoint32W(
+            IntPtr deviceContext, string text, int length, out NativeSize size);
 
         [DllImport("gdi32.dll", SetLastError = true)]
         public static extern IntPtr SelectObject(IntPtr deviceContext, IntPtr gdiObject);

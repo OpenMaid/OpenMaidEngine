@@ -603,11 +603,12 @@ public partial class Main : Godot.Control
 #if OME_WINDOWS_GDI
             if (textBackend != "portable")
             {
-                if (WindowsGdiGlyphMaskRasterizer.TryGetAvailability(out string availability))
+                bool wideText = engineBuild.Rules.Text.Characters == TextCharacters.Utf16Units;
+                if (WindowsGdiGlyphMaskRasterizer.TryGetAvailability(wideText, out string availability))
                 {
                     try
                     {
-                        var exact = new WindowsGdiGlyphMaskRasterizer();
+                        var exact = new WindowsGdiGlyphMaskRasterizer(wideText);
                         surfaceTextRasterizer = exact;
                         _glyphRasterizerOwner = exact;
                     }
@@ -724,12 +725,13 @@ public partial class Main : Godot.Control
                 GameplayCacheCapacity: glyphCacheCapacity,
                 Presented: () => presentedRasterizer.Value,
                 PresentedCacheCapacity: glyphCacheCapacity,
-                FontFamilies: InstalledFontFamilySource(surfaceTextRasterizer, _catalog.StartupSettings, installedFonts),
+                FontFamilies: InstalledFontFamilySource(surfaceTextRasterizer, _catalog.StartupSettings, installedFonts,
+                                                        engineBuild.Rules.Text.Characters),
                 FontMetrics: surfaceTextRasterizer as IFontMetricsProbe),
             engineBuild.Rules.Text.Ruby.For(_catalog.StartupSettings, SettingsStore?.RubyShiftMode),
             blankExtentMode: _catalog.StartupSettings.BlankExtentMode == 1,
             settings: SettingsStore, locator: _locator, timeline: _timeline,
-            lineEnd: engineBuild.Rules.Text.LineEnd.For(_catalog.StartupSettings),
+            lineEnd: engineBuild.Rules.Text.LineEnd.For(_catalog.StartupSettings, engineBuild.Rules.Text.Characters),
             extendedGlyphFace: engineBuild.Rules.Text.ExtendedGlyphFace,
             aspectCalibration: engineBuild.Rules.Text.AspectCalibration,
             publisherGrowsGlyphCells: engineBuild.Rules.Text.PublisherGrowsGlyphCells,
@@ -743,6 +745,7 @@ public partial class Main : Godot.Control
             redrawRestartsPen: engineBuild.Rules.Text.RedrawRestartsPen,
             drawsIntoSurfaces: engineBuild.Rules.Text.DrawsIntoSurfaces,
             copiesGlyphCells: engineBuild.Rules.Text.CopiesGlyphCells,
+            characters: engineBuild.Rules.Text.Characters,
             redraw: engineBuild.Rules.Text.Redraw,
             recordsLineBreaks: engineBuild.Rules.Text.RecordsLineBreaks,
             rubyRecordsKeepMode: engineBuild.Rules.Text.RubyRecordsKeepMode,
@@ -1310,18 +1313,20 @@ public partial class Main : Godot.Control
     /// it, so the names the scripts look up are the names GDI draws; otherwise from the installed font files, with the
     /// names and pitch GDI would give them (<see cref="OpenTypeFontFamilySource"/>).</summary>
     private static Func<IReadOnlyList<EnumeratedFontFamily>> InstalledFontFamilySource(
-        IGlyphMaskRasterizer rasterizer, Sys4StartupSettings settings, Lazy<InstalledFontIndex> installedFonts)
+        IGlyphMaskRasterizer rasterizer, Sys4StartupSettings settings, Lazy<InstalledFontIndex> installedFonts,
+        TextCharacters characters)
     {
 #if OME_WINDOWS_GDI
         if (rasterizer is WindowsGdiGlyphMaskRasterizer && OperatingSystem.IsWindows())
             return () =>
             {
                 using var source = new WindowsGdiFontFamilySource();
-                return FontFamilyCatalog.Build(source, settings.UseProportionalFont, settings.ValidFontCheckers);
+                return FontFamilyCatalog.Build(source, settings.UseProportionalFont, settings.ValidFontCheckers,
+                                               characters);
             };
 #endif
         return () => FontFamilyCatalog.Build(new OpenTypeFontFamilySource(installedFonts.Value),
-                                             settings.UseProportionalFont, settings.ValidFontCheckers);
+                                             settings.UseProportionalFont, settings.ValidFontCheckers, characters);
     }
 
     /// <summary>The installed fonts, read from the platform's font directories (<see cref="SystemFontFiles"/>); away

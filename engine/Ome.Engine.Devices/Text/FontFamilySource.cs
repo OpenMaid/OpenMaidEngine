@@ -18,5 +18,5 @@ public interface IFontFamilySource
 
     /// <summary>True unless GetGlyphOutlineA(GGO_METRICS) gives the code a black box under 2x2 pixels in the face at
     /// lfHeight -64, lfWidth -32 and DEFAULT_CHARSET.</summary>
-    bool HasGlyph(string faceName, ushort code);
+    bool HasGlyph(string faceName, GlyphCode code);
 }

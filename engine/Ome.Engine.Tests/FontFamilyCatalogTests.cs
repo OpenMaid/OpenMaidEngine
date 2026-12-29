@@ -9,17 +9,17 @@ public class FontFamilyCatalogTests
     private sealed class FakeFontSystem(
         IReadOnlyList<EnumeratedFontFamily> families,
         IReadOnlyList<string> systemLink,
-        IReadOnlyDictionary<string, ushort[]>? missingGlyphs = null) : IFontFamilySource
+        IReadOnlyDictionary<string, GlyphCode[]>? missingGlyphs = null) : IFontFamilySource
     {
-        public List<(string Face, ushort Code)> Probes { get; } = new();
+        public List<(string Face, GlyphCode Code)> Probes { get; } = new();
 
         public IReadOnlyList<EnumeratedFontFamily> EnumerateShiftJisFamilies() => families;
         public IReadOnlyList<string> SystemLinkFaceNames() => systemLink;
 
-        public bool HasGlyph(string faceName, ushort code)
+        public bool HasGlyph(string faceName, GlyphCode code)
         {
             Probes.Add((faceName, code));
-            return missingGlyphs == null || !missingGlyphs.TryGetValue(faceName, out ushort[]? codes)
+            return missingGlyphs == null || !missingGlyphs.TryGetValue(faceName, out GlyphCode[]? codes)
                                          || !codes.Contains(code);
         }
     }
@@ -57,13 +57,13 @@ public class FontFamilyCatalogTests
         var fonts = new FakeFontSystem(
             [new("ＭＳ 明朝", Fixed), new("Latin Only", Fixed), new("No Kana", Fixed)],
             [],
-            new Dictionary<string, ushort[]> { ["Latin Only"] = [0x87ab, 0x9ead], ["No Kana"] = [0xb1] });
+            new Dictionary<string, GlyphCode[]> { ["Latin Only"] = [0x87ab, 0x9ead], ["No Kana"] = [0xb1] });
 
         IReadOnlyList<string> list = Names(FontFamilyCatalog.Build(fonts, true, ["悪", "ｱ", "洒"]));
 
         Assert.Equal(new[] { "ＭＳ 明朝" }, list);
         // Every family is asked for every checker code, in VALIDFONTCHECKER order.
-        Assert.Equal(new ushort[] { 0x87ab, 0xb1, 0x9ead }, fonts.Probes.Where(p => p.Face == "ＭＳ 明朝").Select(p => p.Code));
+        Assert.Equal(new GlyphCode[] { 0x87ab, 0xb1, 0x9ead }, fonts.Probes.Where(p => p.Face == "ＭＳ 明朝").Select(p => p.Code));
     }
 
     [Fact]

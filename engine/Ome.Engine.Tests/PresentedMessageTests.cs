@@ -202,7 +202,7 @@ public class PresentedMessageTests
         }
 
         public Ome.Engine.Text.FontProbeMetrics Measure(string faceName, int pixelHeight, int width, int weight,
-                                                        ushort code)
+                                                        GlyphCode code)
             => new(width != 0 ? System.Math.Abs(width) : pixelHeight / 2, BlackBoxX: 8, CellIncrementX: 16,
                    Height: 2 * pixelHeight);
     }

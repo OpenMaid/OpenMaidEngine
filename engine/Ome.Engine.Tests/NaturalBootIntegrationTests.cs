@@ -574,6 +574,26 @@ public class NaturalBootIntegrationTests
         Assert.True(reachedAdv.VisibleObjectCount > 0);
     }
 
+    /// <summary>P2 (docs/adding-a-game.md): 百千の定にかわたれし剋's own boot, the first of a SYS5 game, reaches the prologue's
+    /// first page with no opcode skipped, through the title's Game Start and GAMESTART's 初期設定, whose ゲームを開始する
+    /// starts the narration at SN0000 through NOVEL (tools/drive/scenarios/hyakusen-opening.steps).</summary>
+    [Fact]
+    [Trait("Profile", "hyakusen")]
+    public void HyakusenSystem5Root_NewGameSelectionNaturallyReachesTheFirstAdvPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("hyakusen");
+        // The title's Game Start, then GAMESTART's start.begin (tools/drive/hyakusen.toml).
+        var (reachedAdv, entered) = RunNewGameToFirstAdvPage("hyakusen", gameRoot, [gameRoot], 300, 440,
+                                                          maxSteps: 40_000_000, firstScene: "SN0000.BIN",
+                                                          movePointerOnto: true, gameStartPointers: [(1160, 760)]);
+        Assert.Contains("TITLE.BIN", entered);
+        Assert.Contains("GAMESTART.BIN", entered);
+        Assert.Contains("NOVEL.BIN", entered);
+        Assert.Equal("SN0000.BIN", reachedAdv.ScriptName);
+        Assert.Equal("ラウルバーシュ大陸南方、絹の海に面するセテトリ地方\ue001\ue003", reachedAdv.Text);
+        Assert.True(reachedAdv.VisibleObjectCount > 0);
+    }
+
     /// <summary>A new game of めいどいんばに～ (AGE 0.87D): the player holds the confirm key through the opening movie and
     /// lets go at the title, presses it there on 初めから, and stops at the first page. The clock is the instructions'
     /// (this engine's title and its scenes wait in loops that ask for the time) and the waits'.</summary>
@@ -2057,13 +2077,13 @@ public class NaturalBootIntegrationTests
         int firstSceneEntry = 1, bool movePointerOnto = false, (int X, int Y)[]? gameStartPointers = null,
         long pollSleep = 1, string? appendRoot = null)
     {
-        string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
-        Assert.True(File.Exists(sys4Ini), $"{profileId} install not found at {gameRoot}");
-
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find(profileId)!;
+        string catalogPath = Path.Combine(gameRoot, SysGeneration.Find(profile.SysGenerationId)!.CatalogFile);
+        Assert.True(File.Exists(catalogPath), $"{profileId} install not found at {gameRoot}");
+
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
         // A mod's append catalog, where the caller has written one.
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs, appendRoot is null ? [] : [appendRoot]);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(catalogPath, NewFiles.AppendCatalogs, appendRoot is null ? [] : [appendRoot]);
         var scripts = new Sys4ScriptProvider(
             table, catalog, new Sys4AssetStore(catalog, gameRoot, looseRoots));
         EngineBuild build = EngineBuilds.ForProfile(profile);

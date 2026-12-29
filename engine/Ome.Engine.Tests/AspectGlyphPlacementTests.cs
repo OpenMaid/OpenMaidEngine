@@ -10,7 +10,7 @@ public class AspectGlyphPlacementTests
 
     private sealed class NoProbe : IFontMetricsProbe
     {
-        public FontProbeMetrics Measure(string faceName, int pixelHeight, int width, int weight, ushort code)
+        public FontProbeMetrics Measure(string faceName, int pixelHeight, int width, int weight, GlyphCode code)
             => new(11, 19, 23);
     }
 

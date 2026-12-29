@@ -32,7 +32,8 @@ public static class RubyTextLayout
     /// </summary>
     public static IReadOnlyList<GlyphRasterRequest> CreateRequests(
         string ruby, AdvTextStyle style, GlyphRasterPolicy policy, bool antialias,
-        FontSizeRule fontSizes = FontSizeRule.Adjusted)
+        FontSizeRule fontSizes = FontSizeRule.Adjusted,
+        TextCharacters characters = TextCharacters.Cp932Bytes)
     {
         IReadOnlyList<GlyphRasterRequest> requests = ImmediateSurfaceTextRenderer.CreateRequests(
             ruby,
@@ -44,13 +45,13 @@ public static class RubyTextLayout
             },
             policy,
             antialias,
-            fontSizes: fontSizes);
-        if (!requests.Any(request => ExtendedFaceGlyphRasterizer.IsExtended(request.Cp932Code))) return requests;
+            fontSizes: fontSizes, characters: characters);
+        if (!requests.Any(request => ExtendedFaceGlyphRasterizer.IsExtended(request.Code))) return requests;
         GlyphRasterRequest primary = ImmediateSurfaceTextRenderer.CreateRequests(" ", style, policy, antialias,
-                                                                                 fontSizes: fontSizes)[0];
+                                                                                 fontSizes: fontSizes, characters: characters)[0];
         var primaryFont = new ExtendedGlyphFont(primary.PixelHeight, primary.Weight);
         return requests
-            .Select(request => ExtendedFaceGlyphRasterizer.IsExtended(request.Cp932Code)
+            .Select(request => ExtendedFaceGlyphRasterizer.IsExtended(request.Code)
                 ? request with { ExtendedFont = primaryFont }
                 : request)
             .ToArray();
@@ -60,21 +61,24 @@ public static class RubyTextLayout
     /// Split a ruby over the base text's drawn rows as adv_text_build_glyph_records does at each horizontal wrap:
     /// a row before the last takes <c>((rubyLeft * rowBytes) / baseLeft / 2) * 2</c> bytes of the ruby, where
     /// <c>rubyLeft</c> and <c>baseLeft</c> are the CP932 bytes still undrawn from the row's start. The last row takes
-    /// the rest.
+    /// the rest. AGE 5.02's row builder (0x4899f0) does the same sum over UTF-16 units, so it too takes an even number.
     /// </summary>
-    public static IReadOnlyList<string> SplitAcrossRows(string baseText, IReadOnlyList<AdvTextRow> rows, string ruby)
+    public static IReadOnlyList<string> SplitAcrossRows(string baseText, IReadOnlyList<AdvTextRow> rows, string ruby,
+                                                        TextCharacters characters = TextCharacters.Cp932Bytes)
     {
         ArgumentNullException.ThrowIfNull(baseText);
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(ruby);
         var shares = new List<string>(rows.Count);
         if (rows.Count == 0) return shares;
-        int[] glyphBytes = baseText.EnumerateRunes().Select(rune => Cp932.GetByteCount(rune.ToString())).ToArray();
-        byte[] rubyBytes = Cp932.GetBytes(ruby);
+        bool units = characters == TextCharacters.Utf16Units;
+        int[] glyphBytes = baseText.EnumerateRunes().Select(rune => units ? rune.Utf16SequenceLength : Cp932.GetByteCount(rune.ToString())).ToArray();
+        byte[] rubyBytes = units ? [] : Cp932.GetBytes(ruby);
+        int rubyLength = units ? ruby.Length : rubyBytes.Length;
         int rubyAt = 0;
         for (int index = 0; index < rows.Count; index++)
         {
-            int rubyLeft = rubyBytes.Length - rubyAt;
+            int rubyLeft = rubyLength - rubyAt;
             int take = rubyLeft;
             if (index < rows.Count - 1)
             {
@@ -83,7 +87,7 @@ public static class RubyTextLayout
                 int baseLeft = SumBytes(glyphBytes, row.FirstGlyph, glyphBytes.Length - row.FirstGlyph);
                 if (baseLeft > 0) take = rubyLeft * rowBytes / baseLeft / 2 * 2;
             }
-            shares.Add(Cp932.GetString(rubyBytes, rubyAt, take));
+            shares.Add(units ? ruby.Substring(rubyAt, take) : Cp932.GetString(rubyBytes, rubyAt, take));
             rubyAt += take;
         }
         return shares;
@@ -96,7 +100,8 @@ public static class RubyTextLayout
     /// <list type="bullet">
     /// <item>With the ruby narrower than the base, an equal gap of <c>(base - ruby) / d</c> goes before, between
     /// and after its characters, d being <c>bytes / 2 + 1</c> (SYS4422) or <c>(bytes + 3) >> 1</c> (SYS4433), bytes the
-    /// ruby's CP932 length. SYS4433 follows a single-byte character with half the gap. Otherwise the ruby is centred
+    /// ruby's CP932 length, or twice its UTF-16 units in 5.02 (0x487b60). SYS4433 follows a single-byte character with
+    /// half the gap, and 5.02 one below U+0100. Otherwise the ruby is centred
     /// and overhangs both sides by half the difference.</item>
     /// <item>The cells start at <c>baseTop + lfHeight</c> plus the rules' top offset (live or History), lfHeight being
     /// minus the ruby pixel height, and a mode-3 effect raises them by the effect's y offset when the rules say
@@ -128,13 +133,14 @@ public static class RubyTextLayout
         GlyphCoverageAlpha coverageAlpha = GlyphCoverageAlpha.Sixteenths,
         GlyphRoom? dashJoin = null,
         FontSizeRule fontSizes = FontSizeRule.Adjusted,
-        GlyphBackdrop? backdrop = null)
+        GlyphBackdrop? backdrop = null,
+        TextCharacters characters = TextCharacters.Cp932Bytes)
     {
         ArgumentNullException.ThrowIfNull(rasterizer);
         ArgumentNullException.ThrowIfNull(ruby);
         ArgumentNullException.ThrowIfNull(rules);
         string drawn = rules.HalfWidthAwareSpacing ? ControlCharactersAsSpaces(ruby) : ruby;
-        IReadOnlyList<GlyphRasterRequest> requests = CreateRequests(drawn, style, policy, antialias, fontSizes);
+        IReadOnlyList<GlyphRasterRequest> requests = CreateRequests(drawn, style, policy, antialias, fontSizes, characters);
         var masks = new GlyphMask[requests.Count];
         int rubyWidth = 0;
         for (int index = 0; index < requests.Count; index++)
@@ -147,7 +153,7 @@ public static class RubyTextLayout
         int gap = 0, overhang = 0;
         if (difference > 0)
         {
-            int bytes = Cp932.GetByteCount(ruby);
+            int bytes = characters == TextCharacters.Utf16Units ? ruby.Length * 2 : Cp932.GetByteCount(ruby);
             int divisor = rules.HalfWidthAwareSpacing ? (bytes + 3) >> 1 : bytes / 2 + 1;
             gap = (int)((uint)difference / (uint)divisor);
         }
@@ -180,13 +186,15 @@ public static class RubyTextLayout
         RubyLayoutRules rules,
         GlyphCoverageAlpha coverageAlpha = GlyphCoverageAlpha.Sixteenths,
         GlyphRoom? dashJoin = null,
-        FontSizeRule fontSizes = FontSizeRule.Adjusted)
+        FontSizeRule fontSizes = FontSizeRule.Adjusted,
+        TextCharacters characters = TextCharacters.Cp932Bytes)
     {
         ArgumentNullException.ThrowIfNull(rasterizer);
         ArgumentNullException.ThrowIfNull(ruby);
         ArgumentNullException.ThrowIfNull(rules);
         IReadOnlyList<GlyphRasterRequest> requests = CreateRequests(
-            rules.HalfWidthAwareSpacing ? ControlCharactersAsSpaces(ruby) : ruby, style, policy, antialias, fontSizes);
+            rules.HalfWidthAwareSpacing ? ControlCharactersAsSpaces(ruby) : ruby, style, policy, antialias, fontSizes,
+            characters);
         GlyphMask[] masks = requests.Select(rasterizer.Rasterize).ToArray();
         return DrawCells(destination, requests, masks, x, y, 0, style, style.RenderMode, rules, coverageAlpha, dashJoin, null);
     }
@@ -207,28 +215,31 @@ public static class RubyTextLayout
     {
         AdvTextStyle plain = style with { RenderMode = drawnMode };
         var records = new List<AdvRetainedGlyphRecord>(requests.Count);
-        int inkY = checked(y - rules.InkRaise);
+        int cellInkY = checked(y - rules.InkRaise);
         for (int index = 0; index < requests.Count; index++)
         {
             GlyphMask mask = masks[index];
             int right = checked(x + mask.CellWidth);
+            int size = requests[index].PixelHeight;
+            int ascent = AgeGlyphMaskCompositor.CellTopToBaseline(mask, size);
+            int inkY = rules.RaisesTallFont && mask.Ascent >= size ? checked(cellInkY - (ascent - size + 1)) : cellInkY;
             if (destination != null)
             {
                 backdrop?.Under(destination, x, inkY, CharacterCells.HalfCells(requests[index]),
                                 style.RubyFontSize > 0 ? style.RubyFontSize : DefaultSize);
                 AgeGlyphMaskCompositor.DrawGlyph(
                     destination, mask, x, inkY,
-                    AgeGlyphMaskCompositor.CellTopToBaseline(mask, requests[index].PixelHeight), plain, coverageAlpha);
+                    ascent, plain, coverageAlpha);
                 // The style keeps the primary size and the effect offset the join reads.
-                if (dashJoin != null && ExtendedDashJoin.Applies(requests[index].Cp932Code))
+                if (dashJoin != null && ExtendedDashJoin.Applies(requests[index].Code))
                     ExtendedDashJoin.AfterGlyph(destination, requests[index], mask, x, inkY,
-                                                AgeGlyphMaskCompositor.CellTopToBaseline(mask, requests[index].PixelHeight),
+                                                ascent,
                                                 checked(x + dashJoin.Of(requests[index]).Advance), style,
                                                 dashJoin.DashStrip);
             }
             int chain = rules.ChainEveryRubyRecord || index > 0 ? 1 : 0;
             records.Add(new AdvRetainedGlyphRecord(chain, x, y, right, checked(y + mask.CellHeight)));
-            bool singleByte = requests[index].Cp932Code is < 0x100;
+            bool singleByte = requests[index].Code is { Value: < 0x100 };
             x = checked(right + (rules.HalfWidthAwareSpacing && singleByte ? gap / 2 : gap));
         }
         return records;

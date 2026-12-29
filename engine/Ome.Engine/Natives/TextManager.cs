@@ -75,6 +75,7 @@ public sealed partial class TextManager : ISurfaceListener
     private readonly bool _keepsIndicatorForCallbacks;
     private readonly Sys4RegIniStore? _settingsStore;   // display:VirtualFullScreenType, which op 0x82's pen reads
     private readonly FontSizeRule _fontSizes;   // the build's TextRules.FontSizes
+    private readonly TextCharacters _characters;   // the build's TextRules.Characters
     private readonly bool _blankExtentMode;
     private Func<bool> _inputWaiting = static () => false;
     private ITextListener[] _listeners = [];
@@ -84,6 +85,7 @@ public sealed partial class TextManager : ISurfaceListener
     private sealed class TextPipeline(GlyphRasterizerBackendInfo info, CachedGlyphMaskRasterizer cache,
                                       GlyphCoverageAlpha coverageAlpha, LineEndCharacters lineEnd,
                                       bool joinsExtendedDashes, DashStripRows dashStrip, FontSizeRule fontSizes,
+                                      TextCharacters characters,
                                       Func<AspectFontRealization?> realization)
     {
         private Lazy<AspectFontRealization?> _realization = new(realization);
@@ -92,9 +94,9 @@ public sealed partial class TextManager : ISurfaceListener
         public GlyphRasterPolicy Policy => Info.Policy;
         public CachedGlyphMaskRasterizer Cache { get; } = cache;
         public ImmediateSurfaceTextRenderer Pixels { get; } =
-            new(cache, info.Policy, coverageAlpha, joinsExtendedDashes, dashStrip, fontSizes);
+            new(cache, info.Policy, coverageAlpha, joinsExtendedDashes, dashStrip, fontSizes, characters);
         public RetainedGlyphLayoutEngine Layout { get; } =
-            new(cache, coverageAlpha, lineEnd, joinsExtendedDashes, dashStrip, fontSizes);
+            new(cache, coverageAlpha, lineEnd, joinsExtendedDashes, dashStrip, fontSizes, characters);
 
         /// <summary>The aspect-mode font list (<see cref="AspectFontRealization"/>), or null when the rasterizer does
         /// not measure (<see cref="IFontMetricsProbe"/>): its glyphs then draw at <c>-height / 2</c>.</summary>
@@ -233,6 +235,7 @@ public sealed partial class TextManager : ISurfaceListener
     /// (<see cref="GlyphBackdrop"/>). The first version, which clears a layout's surface, is not modelled.</param>
     /// <param name="keepsIndicatorForCallbacks">The catalog's <c>CONTROLDISIBLECURSOR</c>, which only a build that copies
     /// its glyphs' cells reads (<see cref="StopWaitIndicatorForCallback"/>).</param>
+    /// <param name="characters">The engine build's <c>TextRules.Characters</c>.</param>
     public TextManager(Graphics graphics, SkipAndAuto skip, FrameClock clock, TextDevices? devices,
                        RubyLayoutRules ruby, bool blankExtentMode = false, Sys4RegIniStore? settings = null,
                        PageLocatorState? locator = null, TimelineLog? timeline = null, AdvTextHistory? history = null,
@@ -246,7 +249,8 @@ public sealed partial class TextManager : ISurfaceListener
                        bool drawsIntoSurfaces = false, bool copiesGlyphCells = false,
                        TextRedrawStyle redraw = TextRedrawStyle.CurrentMode, bool recordsLineBreaks = true,
                        bool rubyRecordsKeepMode = false, int textVersion = 2,
-                       bool keepsIndicatorForCallbacks = false)
+                       bool keepsIndicatorForCallbacks = false,
+                       TextCharacters characters = TextCharacters.Cp932Bytes)
     {
         lineEnd ??= LineEndCharacters.FixedThree;
         _copiesGlyphCells = copiesGlyphCells;
@@ -256,6 +260,7 @@ public sealed partial class TextManager : ISurfaceListener
         _redrawRestartsPen = redrawRestartsPen;
         _settingsStore = settings;
         _fontSizes = fontSizes;
+        _characters = characters;
         _liveTextRedraw = liveTextRedraw;
         _liveTextRedrawFirstLayout = Math.Clamp(liveTextRedrawFirstLayout, 0, AdvTextHistory.LayoutCount);
         _liveTextRedrawClearsEmptyLayouts = liveTextRedrawClearsEmptyLayouts;
@@ -290,7 +295,8 @@ public sealed partial class TextManager : ISurfaceListener
                                                                   capacity: devices.GameplayCacheCapacity);
             IFontMetricsProbe? metrics = devices.FontMetrics;
             TextPipeline source = new(backend, _surfaceTextMaskCache, devices.CoverageAlpha, lineEnd,
-                                      extendedGlyphFace != null, dashStrip, fontSizes, () => Realization(metrics));
+                                      extendedGlyphFace != null, dashStrip, fontSizes, characters,
+                                      () => Realization(metrics));
             _sourceText = source;
             _presentedText = new Lazy<TextPipeline>(() =>
             {
@@ -307,7 +313,7 @@ public sealed partial class TextManager : ISurfaceListener
                 return new TextPipeline(info,
                                         new CachedGlyphMaskRasterizer(Faces(rasterizer), devices.PresentedCacheCapacity),
                                         devices.CoverageAlpha, lineEnd, extendedGlyphFace != null, dashStrip,
-                                        fontSizes, () => Realization(rasterizer as IFontMetricsProbe));
+                                        fontSizes, characters, () => Realization(rasterizer as IFontMetricsProbe));
             }, LazyThreadSafetyMode.ExecutionAndPublication);
         }
         Func<IReadOnlyList<EnumeratedFontFamily>>? familySource = devices?.FontFamilies;
@@ -320,7 +326,7 @@ public sealed partial class TextManager : ISurfaceListener
     /// <summary>Aspect mode's fonts measured with <paramref name="probe"/>, over the installed-font list the scripts
     /// see; none without a probe.</summary>
     private AspectFontRealization? Realization(IFontMetricsProbe? probe)
-        => probe != null ? new AspectFontRealization(_fontFamilies.Value, probe, _aspectCalibration) : null;
+        => probe != null ? new AspectFontRealization(_fontFamilies.Value, probe, _aspectCalibration, _characters) : null;
 
     /// <summary>A text manager that draws nothing, for a VM given none and for headless runs: it keeps every layout,
     /// cursor, setting and indicator, and records the shown text, as a host without text pixels did.
@@ -334,7 +340,8 @@ public sealed partial class TextManager : ISurfaceListener
                copiesGlyphCells: rules?.CopiesGlyphCells ?? false,
                redraw: rules?.Redraw ?? TextRedrawStyle.CurrentMode,
                recordsLineBreaks: rules?.RecordsLineBreaks ?? true,
-               rubyRecordsKeepMode: rules?.RubyRecordsKeepMode ?? false);
+               rubyRecordsKeepMode: rules?.RubyRecordsKeepMode ?? false,
+               characters: rules?.Characters ?? TextCharacters.Cp932Bytes);
 
     /// <summary>Add a listener that hears what the text native does (<see cref="ITextListener"/>).</summary>
     public void Listen(ITextListener listener)
@@ -424,7 +431,7 @@ public sealed partial class TextManager : ISurfaceListener
     /// every layout rule applies to it as to the source text.</summary>
     private IReadOnlyList<GlyphRasterRequest> Requests(string text, AdvTextStyle style, TextPipeline pipeline)
         => ImmediateSurfaceTextRenderer.CreateRequests(text, style, pipeline.Policy, _textAntialias,
-                                                       pipeline.Realization, _fontSizes);
+                                                       pipeline.Realization, _fontSizes, _characters);
 
     // ---- the installed fonts (SYS4433 ops 0x2dc-0x2de) ----
 

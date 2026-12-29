@@ -55,7 +55,7 @@ public sealed class WindowsGdiFontFamilySource : IFontFamilySource, IDisposable
 
     /// <summary>A failed GGO_METRICS query leaves AGE's metrics from the previous probe; the port counts it as a
     /// present glyph.</summary>
-    public bool HasGlyph(string faceName, ushort code)
+    public bool HasGlyph(string faceName, GlyphCode code)
     {
         ArgumentNullException.ThrowIfNull(faceName);
         IntPtr font = ProbeFont(faceName);
@@ -64,8 +64,11 @@ public sealed class WindowsGdiFontFamilySource : IFontFamilySource, IDisposable
         try
         {
             Mat2 identity = Mat2.Identity;
-            uint size = NativeMethods.GetGlyphOutlineA(
-                _ic.Handle, code, GgoMetrics, out GlyphMetrics metrics, 0, IntPtr.Zero, ref identity);
+            uint size = code.IsUnicode
+                ? NativeMethods.GetGlyphOutlineW(
+                    _ic.Handle, (uint)code.Value, GgoMetrics, out GlyphMetrics metrics, 0, IntPtr.Zero, ref identity)
+                : NativeMethods.GetGlyphOutlineA(
+                    _ic.Handle, (uint)code.Value, GgoMetrics, out metrics, 0, IntPtr.Zero, ref identity);
             return size == GdiError || metrics.BlackBoxX >= 2 || metrics.BlackBoxY >= 2;
         }
         finally
@@ -203,6 +206,11 @@ public sealed class WindowsGdiFontFamilySource : IFontFamilySource, IDisposable
 
         [DllImport("gdi32.dll", EntryPoint = "GetGlyphOutlineA")]
         public static extern uint GetGlyphOutlineA(
+            IntPtr deviceContext, uint character, uint format, out GlyphMetrics metrics, uint bufferSize,
+            IntPtr buffer, ref Mat2 transform);
+
+        [DllImport("gdi32.dll", EntryPoint = "GetGlyphOutlineW")]
+        public static extern uint GetGlyphOutlineW(
             IntPtr deviceContext, uint character, uint format, out GlyphMetrics metrics, uint bufferSize,
             IntPtr buffer, ref Mat2 transform);
     }

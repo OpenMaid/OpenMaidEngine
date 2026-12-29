@@ -201,14 +201,18 @@ public static class GdiFontRules
         return text.Length == 0 ? Cp932Replacement : char.ConvertToUtf32(text, 0);
     }
 
+    /// <summary>The character GDI takes <paramref name="code"/> for.</summary>
+    public static int Character(GlyphCode code) => code.Cp932 is { } cp932 ? Cp932Character(cp932) : code.Value;
+
     /// <summary>
     /// The glyph GDI draws CP932 <paramref name="code"/> with in the face: the character map's glyph for its character
-    /// (<see cref="Cp932Character"/>), else the face's default character's, else <c>.notdef</c>.
+    /// (<see cref="Cp932Character"/>), else the face's default character's, else <c>.notdef</c>. GDI's wide calls take a
+    /// Unicode one as it is.
     /// </summary>
-    public static int GlyphFor(OpenTypeFace face, ushort code)
+    public static int GlyphFor(OpenTypeFace face, GlyphCode code)
     {
         ArgumentNullException.ThrowIfNull(face);
-        int glyph = face.GlyphIndex(Cp932Character(code));
+        int glyph = face.GlyphIndex(Character(code));
         if (glyph == 0 && face.DefaultChar != 0) glyph = face.GlyphIndex(face.DefaultChar);
         return glyph;
     }
@@ -218,7 +222,7 @@ public static class GdiFontRules
     /// reports a black box of 2 pixels or more in either direction. A glyph whose outline spans at least one pixel at
     /// 64 pixels per em passes; an empty glyph (a blank <c>.notdef</c>) does not.
     /// </summary>
-    public static bool HasCheckerGlyph(OpenTypeFace face, ushort code)
+    public static bool HasCheckerGlyph(OpenTypeFace face, GlyphCode code)
     {
         ArgumentNullException.ThrowIfNull(face);
         return face.HasInk(GlyphFor(face, code), Math.Max(1, face.UnitsPerEm / 64));

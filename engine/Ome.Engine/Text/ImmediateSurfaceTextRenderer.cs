@@ -28,18 +28,22 @@ public sealed class ImmediateSurfaceTextRenderer
     private readonly bool _joinsExtendedDashes;
     private readonly DashStripRows _dashStrip;
     private readonly FontSizeRule _fontSizes;
+    private readonly TextCharacters _characters;
 
     /// <param name="joinsExtendedDashes">Whether a 0xF042 or 0xF043 dash is joined to its neighbours after it is
     /// drawn (<see cref="ExtendedDashJoin"/>): the builds that draw the user-defined area with their own face.</param>
     /// <param name="dashStrip">Which rows that join copies (the build's <c>TextRules.DashStrip</c>).</param>
     /// <param name="fontSizes">How a size becomes a font's height (the build's <c>TextRules.FontSizes</c>).</param>
+    /// <param name="characters">What the build's text counts (its <c>TextRules.Characters</c>), which gives each glyph its
+    /// code (<see cref="GlyphCode"/>).</param>
     public ImmediateSurfaceTextRenderer(
         IGlyphMaskRasterizer rasterizer,
         GlyphRasterPolicy policy = GlyphRasterPolicy.NativeCp932Gray4,
         GlyphCoverageAlpha coverageAlpha = GlyphCoverageAlpha.Sixteenths,
         bool joinsExtendedDashes = false,
         DashStripRows dashStrip = DashStripRows.Cell,
-        FontSizeRule fontSizes = FontSizeRule.Adjusted)
+        FontSizeRule fontSizes = FontSizeRule.Adjusted,
+        TextCharacters characters = TextCharacters.Cp932Bytes)
     {
         _rasterizer = rasterizer ?? throw new ArgumentNullException(nameof(rasterizer));
         _policy = policy;
@@ -47,6 +51,7 @@ public sealed class ImmediateSurfaceTextRenderer
         _joinsExtendedDashes = joinsExtendedDashes;
         _dashStrip = dashStrip;
         _fontSizes = fontSizes;
+        _characters = characters;
     }
 
     /// <param name="antialias">message:UseAntiFont (text manager +0x544). draw_string_to_surface@0x450150 calls the
@@ -70,7 +75,7 @@ public sealed class ImmediateSurfaceTextRenderer
         int widthPercent = 100)
     {
         ArgumentNullException.ThrowIfNull(text);
-        IReadOnlyList<GlyphRasterRequest> requests = CreateRequests(text, style, _policy, antialias, realization, _fontSizes);
+        IReadOnlyList<GlyphRasterRequest> requests = CreateRequests(text, style, _policy, antialias, realization, _fontSizes, _characters);
         if (widthPercent < 100)
             requests = requests.Select(request => request with { WidthPercent = widthPercent }).ToArray();
         if (style.AspectMode != 0)
@@ -94,7 +99,7 @@ public sealed class ImmediateSurfaceTextRenderer
         int inkRight = x;
         foreach (GlyphRasterRequest request in requests)
         {
-            if (BlankHalves(request.Cp932Code) is int halves)
+            if (BlankHalves(request.Code) is int halves)
             {
                 cursorX = checked(cursorX + GlyphMaskNarrowing.Scale(-halves * request.RequestedWidth,
                                                                       request.WidthPercent));
@@ -147,7 +152,7 @@ public sealed class ImmediateSurfaceTextRenderer
     {
         if (requests.Count == 0) return new ImmediateSurfaceTextResult(0, x, y);
         AdvTextStyle referenceStyle = style with { FontFace = AspectFontRealization.ReferenceFace };
-        GlyphMask reference = _rasterizer.Rasterize(CreateRequests("激", referenceStyle, _policy, antialias, fontSizes: _fontSizes)[0]);
+        GlyphMask reference = _rasterizer.Rasterize(CreateRequests("激", referenceStyle, _policy, antialias, fontSizes: _fontSizes, characters: _characters)[0]);
         GlyphRasterRequest first = requests[0];
         int pixelHeight = first.PixelHeight;
         int baseline;
@@ -157,7 +162,7 @@ public sealed class ImmediateSurfaceTextRenderer
         {
             // GetTextMetrics on the primary font, whatever single-byte font a glyph is drawn in; its width does not
             // change its ascent.
-            GlyphRasterRequest primary = CreateRequests("激", style, _policy, antialias, fontSizes: _fontSizes)[0];
+            GlyphRasterRequest primary = CreateRequests("激", style, _policy, antialias, fontSizes: _fontSizes, characters: _characters)[0];
             baseline = AgeGlyphMaskCompositor.CellTopToBaseline(_rasterizer.Rasterize(primary), pixelHeight);
         }
 
@@ -169,15 +174,15 @@ public sealed class ImmediateSurfaceTextRenderer
         {
             // One half cell (CharacterCells): a single-byte character, or one CP932 lacks that is not Wide.
             bool singleByte = CharacterCells.HalfCells(request) == 1;
-            if (IsBlank(request.Cp932Code))
+            if (IsBlank(request.Code))
             {
                 int advance = effect
                     ? pixelHeight / (singleByte ? 2 : 1)
                     : reference.CellAdvanceX / (singleByte ? 2 : 1);
-                if (blankExtentMode && request.Cp932Code is 0x20 or 0x8140 && (!effect || style.AspectMode == 1))
+                if (blankExtentMode && IsSpace(request) && (!effect || style.AspectMode == 1))
                     advance = _rasterizer.Rasterize(
                         CreateRequests(char.ConvertFromUtf32(request.UnicodeScalar), referenceStyle, _policy, antialias,
-                                       fontSizes: _fontSizes)[0])
+                                       fontSizes: _fontSizes, characters: _characters)[0])
                         .CellWidth;
                 cursorX = checked(cursorX + GlyphMaskNarrowing.Scale(advance, request.WidthPercent));
                 continue;
@@ -237,13 +242,13 @@ public sealed class ImmediateSurfaceTextRenderer
         bool blankExtentMode = false)
     {
         ArgumentNullException.ThrowIfNull(text);
-        GlyphRasterRequest[] requests = CreateRequests(text, style, _policy, antialias, realization, _fontSizes)
+        GlyphRasterRequest[] requests = CreateRequests(text, style, _policy, antialias, realization, _fontSizes, _characters)
             .Select(request => request with { Vertical = true }).ToArray();
         if (requests.Length == 0) return new ImmediateSurfaceTextResult(0, x, y);
         // The size as op 0x75 wrote it (+0x313d4), the vertical font's lfWidth (+0x18e58) and its ascent, which the
         // drawers' GetTextMetrics give.
         int size = style.PrimaryFontSize > 0 ? style.PrimaryFontSize : FontSizes.Unset;
-        GlyphRasterRequest font = CreateRequests("激", style, _policy, antialias, realization, _fontSizes)[0]
+        GlyphRasterRequest font = CreateRequests("激", style, _policy, antialias, realization, _fontSizes, _characters)[0]
             with { Vertical = true };
         int width = font.RequestedWidth;
         int ascent = AgeGlyphMaskCompositor.CellTopToBaseline(_rasterizer.Rasterize(font), font.PixelHeight);
@@ -255,12 +260,12 @@ public sealed class ImmediateSurfaceTextRenderer
             if (IsVerticalBlank(request))
             {
                 int advance = singleByte ? -width : -2 * width;
-                if (blankExtentMode && request.UnicodeScalar is 0x20 or 0x3000)
+                if (blankExtentMode && IsSpace(request))
                 {
                     GlyphRasterRequest blank = style.AspectMode != 0
                         ? CreateRequests(char.ConvertFromUtf32(request.UnicodeScalar),
                                          style with { FontFace = AspectFontRealization.ReferenceFace }, _policy, antialias,
-                                         fontSizes: _fontSizes)[0]
+                                         fontSizes: _fontSizes, characters: _characters)[0]
                         : request;
                     GlyphMask extent = _rasterizer.Rasterize(blank);
                     advance = singleByte ? extent.CellWidth : extent.CellHeight;
@@ -306,9 +311,14 @@ public sealed class ImmediateSurfaceTextRenderer
     /// <summary>The characters the vertical drawers skip as blanks: a space, the full-width space and the control bytes
     /// (0x7F among them).</summary>
     private static bool IsVerticalBlank(GlyphRasterRequest request)
-        => request.Cp932Code is { } code
-            ? code is < 0x21 or 0x7f or 0x8140
-            : request.UnicodeScalar is < 0x21 or 0x7f or 0x3000;
+        => request.Code is { IsUnicode: true }
+            ? IsSpace(request)
+            : request.Code is { } code
+                ? code.Value is < 0x21 or 0x7f or 0x8140
+                : request.UnicodeScalar is < 0x21 or 0x7f or 0x3000;
+
+    /// <summary>A space or the full-width space, which <c>BLANKEXTENTMODE</c> measures.</summary>
+    private static bool IsSpace(GlyphRasterRequest request) => request.UnicodeScalar is 0x20 or 0x3000;
 
     /// <summary>text_draw_glyph_string_effect's aspect-mode advance outside the ADV layout: the reference 激's
     /// <c>gmCellIncX</c>, halved for one byte, rounded half up (<c>_ftol</c> of <c>cell / 2.0f + 0.5</c>).</summary>
@@ -316,12 +326,16 @@ public sealed class ImmediateSurfaceTextRenderer
         (int)(reference.CellAdvanceX / (singleByte ? 2.0f : 1.0f) + 0.5);
 
     /// <summary>The characters AGE's glyph-string draws skip as blanks: a space, the full-width space and the control
-    /// bytes.</summary>
-    private static bool IsBlank(ushort? code) => code is < 0x21 or 0x8140;
+    /// bytes. AGE 5.02's skip the two spaces alone (0x49cc90, 0x49d570).</summary>
+    private static bool IsBlank(GlyphCode? code)
+        => code is { } value && (value.IsUnicode ? value.Value is 0x20 or 0x3000 : value.Value is < 0x21 or 0x8140);
 
     /// <summary>A blank of the raster workers outside aspect mode, in half widths: 1 for a space or a single-byte
-    /// control byte (0x7F among them), 2 for 0x8140; null for a glyph they draw.</summary>
-    internal static int? BlankHalves(ushort? code) => code switch
+    /// control byte (0x7F among them), 2 for 0x8140; null for a glyph they draw. In UTF-16 text
+    /// only the two spaces are blanks.</summary>
+    internal static int? BlankHalves(GlyphCode? code) => code is { IsUnicode: true } unicode
+        ? unicode.Value switch { 0x20 => 1, 0x3000 => 2, _ => null }
+        : code?.Value switch
     {
         < 0x21 or 0x7f => 1,
         0x8140 => 2,
@@ -334,7 +348,8 @@ public sealed class ImmediateSurfaceTextRenderer
         GlyphRasterPolicy policy = GlyphRasterPolicy.NativeCp932Gray4,
         bool antialias = true,
         AspectFontRealization? realization = null,
-        FontSizeRule fontSizes = FontSizeRule.Adjusted)
+        FontSizeRule fontSizes = FontSizeRule.Adjusted,
+        TextCharacters characters = TextCharacters.Cp932Bytes)
     {
         ArgumentNullException.ThrowIfNull(text);
         int requestedHeight = style.PrimaryFontSize > 0 ? style.PrimaryFontSize : FontSizes.Unset;
@@ -351,15 +366,15 @@ public sealed class ImmediateSurfaceTextRenderer
 
         foreach (Rune rune in text.EnumerateRunes())
         {
-            ushort? cp932Code = null;
-            try
+            GlyphCode? code = characters == TextCharacters.Utf16Units ? GlyphCode.Unicode(rune.Value) : null;
+            if (code == null) try
             {
                 byte[] encoded = Cp932.GetBytes(rune.ToString());
                 if (encoded.Length is < 1 or > 2)
                     throw new ArgumentException(
                         $"U+{rune.Value:X4} encoded to unsupported CP932 length {encoded.Length}.",
                         nameof(text));
-                cp932Code = encoded.Length == 1
+                code = encoded.Length == 1
                     ? encoded[0]
                     : (ushort)((encoded[0] << 8) | encoded[1]);
             }
@@ -372,12 +387,13 @@ public sealed class ImmediateSurfaceTextRenderer
             }
             // Outside ruby, aspect mode draws a single-byte glyph in a font calibrated against that character
             // (text_create_calibrated_single_byte_font@0x451b70). Ruby requests come without a realization.
-            int width = realization != null && cp932Code is { } code && code <= 0xff && !IsBlank(code)
-                ? realization.SingleByteWidth(fontFace, pixelHeight, weight, code, style.AspectMode)
+            int width = realization != null && code is { } known && CharacterCells.HalfCells(known) == 1
+                        && !IsBlank(known)
+                ? realization.SingleByteWidth(fontFace, pixelHeight, weight, known, style.AspectMode)
                 : requestedWidth;
             requests.Add(new GlyphRasterRequest(
                 fontFace, pixelHeight, width, weight,
-                rune.Value, cp932Code, policy, antialias));
+                rune.Value, code, policy, antialias));
         }
         return requests;
     }

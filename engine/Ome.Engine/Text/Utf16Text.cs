@@ -1,7 +1,6 @@
 namespace Ome.Engine.Text;
 
-/// <summary>What a build's string opcodes and its fixed-pitch text count as a character (<see cref="TextRules.Characters"/>).
-/// </summary>
+/// <summary>What a build's string opcodes and its text count as a character (<see cref="TextRules.Characters"/>).</summary>
 public enum TextCharacters
 {
     /// <summary>cp932 bytes, one or two to a character (<see cref="Sys4.Cp932Text"/>): every SYS3 and SYS4 build.</summary>

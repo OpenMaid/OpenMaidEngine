@@ -90,8 +90,9 @@ namespace Ome.Engine.Text;
 /// indicator stay on for a clicked control's callback too, as it does for a hover's and a bound action's. 3.30D's poll
 /// (0x409580) asks it there. Every other build read stops the indicator for a click before it looks for a control under the
 /// pointer (3.32A, 3.32I, 3.35E's 0x408f70, 3.37C, 4.15D, 4.24J).</param>
-/// <param name="Characters">What the string opcodes count (0x1a6, 0x1c5, 0x2c2 and 0x2c5 to 0x2c8): cp932 bytes, or UTF-16
-/// units in AGE 5.02 (<see cref="TextCharacters"/>; docs/engine-re.md, "Characters in 5.02").</param>
+/// <param name="Characters">What the string opcodes count (0x1a6, 0x1c5, 0x2c2 and 0x2c5 to 0x2c8) and the form of a glyph's
+/// code (<see cref="GlyphCode"/>): cp932 bytes, or UTF-16 units in AGE 5.02 (<see cref="TextCharacters"/>; docs/engine-re.md,
+/// "Characters in 5.02" and "Glyphs in 5.02").</param>
 public sealed record TextRules(GlyphCoverageAlpha GlyphCoverage, RubyRule Ruby, bool FuriganaArmsGlyphTimer,
                                bool HistoryLookupTestsSign, LineEndRule LineEnd, string? ExtendedGlyphFace,
                                AspectCalibration AspectCalibration, bool PublisherGrowsGlyphCells,

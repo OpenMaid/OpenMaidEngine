@@ -1,6 +1,6 @@
 namespace Ome.Engine.Text;
 
-/// <summary>GDI measurements of one CP932 glyph: GetTextMetricsA's <c>tmAveCharWidth</c> and <c>tmHeight</c>, and
+/// <summary>GDI measurements of one glyph: GetTextMetricsA's <c>tmAveCharWidth</c> and <c>tmHeight</c>, and
 /// GetGlyphOutlineA (GGO_METRICS)'s <c>gmBlackBoxX</c>, <c>gmCellIncX</c> and <c>gmptGlyphOrigin.y</c>
 /// (<paramref name="OriginY"/>, null when the probe does not know it). GGO_METRICS can report a box one pixel off the
 /// one an antialiased raster has: ＭＳ ゴシック bold at 22 pixels is 19 wide there and 21 in GGO_GRAY4_BITMAP, and
@@ -13,12 +13,12 @@ public interface IFontMetricsProbe
 {
     /// <summary>Measure <paramref name="code"/> in the LOGFONT {lfHeight -<paramref name="pixelHeight"/>, lfWidth
     /// <paramref name="width"/>, lfWeight <paramref name="weight"/>, DEFAULT_CHARSET, face} on a display IC.</summary>
-    FontProbeMetrics Measure(string faceName, int pixelHeight, int width, int weight, ushort code);
+    FontProbeMetrics Measure(string faceName, int pixelHeight, int width, int weight, GlyphCode code);
 
     /// <summary>Measure <paramref name="code"/> in the reference face, ＭＳ ゴシック itself: native measures the
     /// reference (text_measure_reference_gothic_glyph@0x44ff60) by that name whatever face the text draws with, so a
     /// language font that replaces ＭＳ ゴシック (<see cref="Replacement"/>) does not replace it here.</summary>
-    FontProbeMetrics MeasureReference(int pixelHeight, int width, int weight, ushort code)
+    FontProbeMetrics MeasureReference(int pixelHeight, int width, int weight, GlyphCode code)
         => Measure(AspectFontRealization.ReferenceFace, pixelHeight, width, weight, code);
 
     /// <summary>The face that draws <paramref name="faceName"/> in its place as a whole, as the player's choice in a
@@ -54,6 +54,12 @@ public sealed class AspectFontRealization
     /// <summary>CP932 激, the glyph both the reference metrics and the calibration measure.</summary>
     public const ushort ReferenceCode = 0x8c83;
 
+    /// <summary>激 as a build's text has it: 5.02 measures U+6FC0 (0x499e00, 0x49a070).</summary>
+    public static GlyphCode Reference(TextCharacters characters)
+        => characters == TextCharacters.Utf16Units ? GlyphCode.Unicode('激') : ReferenceCode;
+
+    private readonly GlyphCode _reference;
+
     /// <summary>The reference face (text_measure_reference_gothic_glyph@0x44ff60).</summary>
     public const string ReferenceFace = "ＭＳ ゴシック";
 
@@ -61,16 +67,19 @@ public sealed class AspectFontRealization
     private readonly IFontMetricsProbe _probe;
     private readonly AspectCalibration _calibration;
     private readonly Dictionary<(string Face, int Height, int Weight), int> _calibrated = new();
-    private readonly Dictionary<(string Face, int Height, int Weight, ushort Code), int> _singleByte = new();
+    private readonly Dictionary<(string Face, int Height, int Weight, GlyphCode Code), int> _singleByte = new();
     private readonly Dictionary<(int Height, int Weight), int> _referenceBlackBox = new();
     private readonly Dictionary<(string Face, int Height, int Weight), int?> _referenceOriginY = new();
     private readonly object _gate = new();
 
     /// <param name="calibration">How mode 1 divides the two glyphs' measures (the build's
     /// <c>TextRules.AspectCalibration</c>).</param>
+    /// <param name="characters">What the build's text counts (<see cref="TextRules.Characters"/>).</param>
     public AspectFontRealization(IReadOnlyList<EnumeratedFontFamily> installedFamilies, IFontMetricsProbe probe,
-                                 AspectCalibration calibration = AspectCalibration.BlackBoxOverCellIncrement)
+                                 AspectCalibration calibration = AspectCalibration.BlackBoxOverCellIncrement,
+                                 TextCharacters characters = TextCharacters.Cp932Bytes)
     {
+        _reference = Reference(characters);
         ArgumentNullException.ThrowIfNull(installedFamilies);
         _probe = probe ?? throw new ArgumentNullException(nameof(probe));
         _calibration = calibration;
@@ -110,10 +119,11 @@ public sealed class AspectFontRealization
     /// The font keeps the height. The same faces as <see cref="RequestedWidth"/>'s are calibrated; any other gets
     /// <c>-height / 2</c>.
     /// </summary>
-    public int SingleByteWidth(string faceName, int pixelHeight, int weight, ushort code, int aspectMode)
+    public int SingleByteWidth(string faceName, int pixelHeight, int weight, GlyphCode code, int aspectMode)
     {
         ArgumentNullException.ThrowIfNull(faceName);
-        if (code > 0xff) throw new ArgumentOutOfRangeException(nameof(code), "Not a single-byte CP932 code.");
+        if (CharacterCells.HalfCells(code) != 1)
+            throw new ArgumentOutOfRangeException(nameof(code), "Not a half-width character.");
         int uncalibrated = -(pixelHeight / 2);
         if (aspectMode != 1 || !Calibrates(faceName)) return uncalibrated;
         lock (_gate)
@@ -141,7 +151,7 @@ public sealed class AspectFontRealization
         {
             if (!_referenceBlackBox.TryGetValue((pixelHeight, weight), out int width))
             {
-                width = (int)_probe.MeasureReference(pixelHeight, -(pixelHeight / 2), weight, ReferenceCode).BlackBoxX;
+                width = (int)_probe.MeasureReference(pixelHeight, -(pixelHeight / 2), weight, _reference).BlackBoxX;
                 _referenceBlackBox.Add((pixelHeight, weight), width);
             }
             return width;
@@ -170,8 +180,8 @@ public sealed class AspectFontRealization
             if (!_referenceOriginY.TryGetValue(key, out int? originY))
             {
                 originY = calibrates
-                    ? _probe.Measure(faceName, pixelHeight, width, weight, ReferenceCode).OriginY
-                    : _probe.MeasureReference(pixelHeight, -(pixelHeight / 2), weight, ReferenceCode).OriginY;
+                    ? _probe.Measure(faceName, pixelHeight, width, weight, _reference).OriginY
+                    : _probe.MeasureReference(pixelHeight, -(pixelHeight / 2), weight, _reference).OriginY;
                 _referenceOriginY.Add(key, originY);
             }
             return originY;
@@ -205,7 +215,7 @@ public sealed class AspectFontRealization
         return _pitchByFace.TryGetValue(drawn, out pitch);
     }
 
-    private int? CalibrateSingleByteMode1(string faceName, int pixelHeight, int weight, ushort code)
+    private int? CalibrateSingleByteMode1(string faceName, int pixelHeight, int weight, GlyphCode code)
     {
         FontProbeMetrics natural = _probe.Measure(faceName, pixelHeight, 0, weight, code);
         if (natural.Height <= 0) return null;
@@ -213,7 +223,7 @@ public sealed class AspectFontRealization
         int smallHeight = (int)((double)pixelHeight / natural.Height * pixelHeight);
         if (smallHeight <= 0) return null;
         FontProbeMetrics small = _probe.Measure(faceName, smallHeight, 0, weight, code);
-        FontProbeMetrics reference = _probe.MeasureReference(pixelHeight, -(pixelHeight / 2), weight, ReferenceCode);
+        FontProbeMetrics reference = _probe.MeasureReference(pixelHeight, -(pixelHeight / 2), weight, _reference);
         if (reference.BlackBoxX >> 1 >= small.BlackBoxX) return -small.AverageCharWidth;
         // The half black box is stored as a float before the division.
         double width = (float)(reference.BlackBoxX * 0.5) / (double)small.BlackBoxX * -small.AverageCharWidth;
@@ -222,8 +232,8 @@ public sealed class AspectFontRealization
 
     private int? CalibrateMode1(string faceName, int pixelHeight, int weight)
     {
-        FontProbeMetrics reference = _probe.MeasureReference(pixelHeight, -(pixelHeight / 2), weight, ReferenceCode);
-        FontProbeMetrics natural = _probe.Measure(faceName, pixelHeight, 0, weight, ReferenceCode);
+        FontProbeMetrics reference = _probe.MeasureReference(pixelHeight, -(pixelHeight / 2), weight, _reference);
+        FontProbeMetrics natural = _probe.Measure(faceName, pixelHeight, 0, weight, _reference);
         bool referenceNarrower = reference.BlackBoxX <= natural.BlackBoxX;
         double narrower = referenceNarrower ? reference.BlackBoxX : natural.BlackBoxX;
         double divisor = _calibration switch

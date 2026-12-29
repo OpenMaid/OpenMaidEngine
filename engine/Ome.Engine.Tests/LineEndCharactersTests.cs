@@ -37,7 +37,7 @@ public sealed class LineEndCharactersTests
             ("VALIDFONTCHECKER", "悪"), ("JUSTIFYCHAR", "、"), ("JUSTIFYCHAR", "。"), ("justifychar", "」"),
             ("JUSTIFYCHAR", "）"), ("SAVEWINPOS", "1")));
 
-        Assert.Equal(new ushort[] { 0x8141, 0x8142, 0x816a, 0x8176 }, characters.Codes.Order());
+        Assert.Equal(new ushort[] { 0x8141, 0x8142, 0x816a, 0x8176 }, characters.Codes.Select(code => code.Cp932!.Value).Order());
         Assert.False(characters.Contains(0x88ab)); // 悪 belongs to another key
     }
 
@@ -56,7 +56,7 @@ public sealed class LineEndCharactersTests
         // Native compares the glyph's one or two bytes with the whole entry.
         LineEndCharacters characters = LineEndCharacters.Of(["!", "ab", "、。", "", "ｱ", "\u00e9"]);
 
-        Assert.Equal(new ushort[] { 0x21, 0xb1 }, characters.Codes.Order());
+        Assert.Equal(new ushort[] { 0x21, 0xb1 }, characters.Codes.Select(code => code.Cp932!.Value).Order());
     }
 
     [Fact]

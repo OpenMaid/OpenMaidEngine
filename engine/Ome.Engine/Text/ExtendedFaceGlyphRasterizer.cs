@@ -21,6 +21,10 @@ namespace Ome.Engine.Text;
 /// </summary>
 public sealed class ExtendedFaceGlyphRasterizer : IGlyphMaskRasterizer
 {
+    /// <summary>The last character of the user-defined area that AGE 5.02 draws with the face, from U+E000 on: its drawers
+    /// test <c>code - 0xe000 &lt; 0x120</c> (0x49cc90, 0x49d570).</summary>
+    public const int LastUnicode = 0xe11f;
+
     /// <summary>The first and last code drawn with the face.</summary>
     public const ushort FirstCode = 0xf040, LastCode = 0xf9fc;
 
@@ -34,18 +38,20 @@ public sealed class ExtendedFaceGlyphRasterizer : IGlyphMaskRasterizer
         _face = face;
     }
 
-    /// <summary>Whether native draws a glyph with this CP932 code in the extended face: the test is
+    /// <summary>Whether native draws a glyph with this code in the extended face: the test of a CP932 code is
     /// <c>(ushort)(code + 0xfc0) &lt; 0x9bd</c>.</summary>
-    public static bool IsExtended(ushort? code) => code is >= FirstCode and <= LastCode;
+    public static bool IsExtended(GlyphCode? code)
+        => code is { } value && (value.IsUnicode ? value.Value is >= 0xe000 and <= LastUnicode
+                                                 : value.Value is >= FirstCode and <= LastCode);
 
     public GlyphMask Rasterize(GlyphRasterRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (!IsExtended(request.Cp932Code)) return _inner.Rasterize(request);
+        if (!IsExtended(request.Code)) return _inner.Rasterize(request);
         ExtendedGlyphFont font = request.ExtendedFont ?? new ExtendedGlyphFont(request.PixelHeight, request.Weight);
         GlyphMask glyph = _inner.Rasterize(new GlyphRasterRequest(
             _face, font.PixelHeight, -(font.PixelHeight / 2), font.Weight, request.UnicodeScalar,
-            request.Cp932Code, request.Policy, request.Antialias)
+            request.Code, request.Policy, request.Antialias)
         {
             WidthPercent = request.WidthPercent,
             // A vertical string's user-defined character is drawn in "@AGE Extend" at escapement 2700 (+0x39644 in
