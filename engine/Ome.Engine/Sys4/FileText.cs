@@ -85,6 +85,22 @@ public sealed class FileText
         return unit < 0 ? -1 : unit * 2;
     }
 
+    /// <summary>A string as a save holds it: its characters and a NUL. A character the text lacks becomes <c>?</c>, so a name
+    /// typed into the port never fails a save; cp932 keeps every byte a script string can hold.</summary>
+    public byte[] TerminatedBytes(string text)
+        => this == Utf16 ? UnitBytes(text + '\0') : Sys4TextEncoding.Replacing.GetBytes(text + '\0');
+
+    /// <summary>The next of the NUL-terminated strings in <paramref name="blob"/>, or null when it ends before a NUL.</summary>
+    public string? ReadTerminated(ReadOnlySpan<byte> blob, ref int at)
+    {
+        if (at < 0 || at > blob.Length) return null;
+        ReadOnlySpan<byte> rest = blob[at..];
+        int end = IndexOfNul(rest);
+        if (end < 0) return null;
+        at += end + CharacterSize;
+        return this == Utf16 ? UnitText(rest[..end]) : Sys4TextEncoding.Replacing.GetString(rest[..end]);
+    }
+
     /// <summary>
     /// A script's inline (operand type 2) string at <paramref name="start"/>: dwords stored XOR 0xFFFFFFFF, characters up to
     /// the first NUL. Native AGE reads every character before the NUL (vm_operand_read_string_buffer@0x418ff0 in SYS4433) and

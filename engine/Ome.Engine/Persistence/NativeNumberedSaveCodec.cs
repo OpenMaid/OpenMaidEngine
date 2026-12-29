@@ -1,5 +1,5 @@
 using System.Buffers.Binary;
-using System.Text;
+using Ome.Engine.Sys4;
 
 namespace Ome.Engine.Persistence;
 
@@ -79,9 +79,8 @@ public static class NativeNumberedSaveCodec
     private const int FrameSize = 0x414;
     private const int FixedSuffixSize = 0x414;
     private const int FrameReturnCapacity = 256;
-    private static readonly Encoding NativeEncoding = CreateNativeEncoding();
-
-    public static byte[] Encode(NativeNumberedSaveState state)
+    /// <param name="text">How the save holds its strings, cp932 by default (<see cref="NativeSaveMetadata.Text"/>).</param>
+    public static byte[] Encode(NativeNumberedSaveState state, FileText? text = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ValidateState(state);
@@ -90,7 +89,7 @@ public static class NativeNumberedSaveCodec
             : null;
 
         int cutoff = state.Frames.Count - 1;
-        byte[] strings = EncodeStrings(state.StringGlobals);
+        byte[] strings = EncodeStrings(state.StringGlobals, text ?? FileText.Cp932);
         int stringDwords = strings.Length / 4;
         int bankDwords = checked(
             state.IntegerGlobals.Count + state.FloatGlobals.Count + state.StringGlobals.Count
@@ -155,9 +154,11 @@ public static class NativeNumberedSaveCodec
 
     /// <param name="soundEffects">The build's sound-effect ids (<see cref="SaveRules.NumberedSoundEffects"/>).</param>
     /// <param name="saveLayout">The save's SaveVersion1.</param>
+    /// <param name="text">How the save holds its strings, cp932 by default (<see cref="NativeSaveMetadata.Text"/>).</param>
     public static NativeNumberedSaveState Decode(ReadOnlySpan<byte> payload, int? expectedGfxRecordSize = null,
                                                  int soundEffects = NativeNumberedSaveState.ClassicSoundEffectCount,
-                                                 int saveLayout = RetainedGraphicsLayout)
+                                                 int saveLayout = RetainedGraphicsLayout,
+                                                 FileText? text = null)
     {
         if (saveLayout is not (RetainedGraphicsLayout or PictureLayout))
             throw new InvalidDataException($"A numbered save of layout {saveLayout} cannot be read.");
@@ -191,7 +192,7 @@ public static class NativeNumberedSaveCodec
         at += 4;
         int stringBytes = checked(stringDwords * 4);
         Require(payload, at, stringBytes, "numbered-save string blob");
-        string[] strings = DecodeStrings(payload.Slice(at, stringBytes), counts[2]);
+        string[] strings = DecodeStrings(payload.Slice(at, stringBytes), counts[2], text ?? FileText.Cp932);
         at += stringBytes;
         int[] pointers = ReadInts(payload, at, counts[3]);
         at = checked(at + counts[3] * 4);
@@ -322,35 +323,24 @@ public static class NativeNumberedSaveCodec
         };
     }
 
-    private static byte[] EncodeStrings(IReadOnlyList<string> strings)
+    private static byte[] EncodeStrings(IReadOnlyList<string> strings, FileText fileText)
     {
         using var stream = new MemoryStream();
         foreach (string text in strings)
-        {
-            byte[] encoded = NativeEncoding.GetBytes(text ?? "");
-            stream.Write(encoded);
-            stream.WriteByte(0);
-        }
-        // AGE sizes the blob as (unpadded bytes / 4) + 1 DWORDs, adding a whole zero DWORD when the strings already
-        // end on a DWORD boundary (as for SAVE.DAT's string cells).
-        stream.SetLength(checked((stream.Length / 4 + 1) * 4));
+            stream.Write(fileText.TerminatedBytes(text ?? ""));
+        // AGE appends four NUL characters and keeps the whole DWORDs, so there is always padding: one DWORD of it with
+        // cp932 text when the strings end on a DWORD boundary, and with UTF-16 one or two.
+        stream.SetLength(checked((stream.Length + 4 * fileText.CharacterSize) / 4 * 4));
         return stream.ToArray();
     }
 
-    private static string[] DecodeStrings(ReadOnlySpan<byte> blob, int count)
+    private static string[] DecodeStrings(ReadOnlySpan<byte> blob, int count, FileText text)
     {
         var result = new string[count];
         int at = 0;
         for (int i = 0; i < count; i++)
-        {
-            if (at >= blob.Length)
-                throw new InvalidDataException("Numbered-save string blob ended before its declared string count.");
-            int end = blob[at..].IndexOf((byte)0);
-            if (end < 0)
-                throw new InvalidDataException("Numbered-save string blob ended before its declared string count.");
-            result[i] = NativeEncoding.GetString(blob.Slice(at, end));
-            at += end + 1;
-        }
+            result[i] = text.ReadTerminated(blob, ref at)
+                ?? throw new InvalidDataException("Numbered-save string blob ended before its declared string count.");
         return result;
     }
 
@@ -425,7 +415,4 @@ public static class NativeNumberedSaveCodec
         if (offset < 0 || count < 0 || offset > source.Length - count)
             throw new InvalidDataException($"{name} is truncated.");
     }
-
-    // A saved string keeps every byte a script string can hold (Sys4TextEncoding).
-    private static Encoding CreateNativeEncoding() => Sys4.Sys4TextEncoding.Replacing;
 }

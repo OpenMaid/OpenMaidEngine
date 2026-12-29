@@ -57,7 +57,7 @@ public class NumberedSavePairTests
                 try
                 {
                     using var stream = File.OpenRead(path);
-                    byte[] header = new byte[NativeSaveContainerCodec.HeaderSize];
+                    byte[] header = new byte[NativeSaveContainerCodec.HeaderSize(FileText.Cp932)];
                     stream.ReadExactly(header);
                     NativeSaveMetadata metadata = NativeSaveContainerCodec.ReadMetadata(header);
                     return metadata.GameId == "姫狩りダンジョンマイスター"
@@ -94,7 +94,7 @@ public class NumberedSavePairTests
             store.SaveNumbered(4, [1, 2, 3, 4], Timestamp, 54321);
             string path = Path.Combine(root, "SAVE04.DAT");
             using (var stream = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.None))
-                stream.SetLength(NativeSaveContainerCodec.HeaderSize);
+                stream.SetLength(NativeSaveContainerCodec.HeaderSize(FileText.Cp932));
 
             NativeSaveMetadata metadata = store.QueryNumberedMetadata(4)!;
 

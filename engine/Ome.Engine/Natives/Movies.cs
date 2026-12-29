@@ -54,6 +54,7 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
     // first, finished or not) to SurfaceReleased.
     private MovieSurfaceRelease _releasing;
     private readonly Func<int, float>? _streamVolumeDb;
+    private readonly bool _skip;
     private int _releasingSlot = -1;
 
     /// <param name="graphics">The graphics native: movies draw into its surfaces, and this native attaches itself to it
@@ -68,11 +69,14 @@ public sealed partial class Movies : IGraphicsMovies, ISurfaceListener
     /// <param name="print">Where the movie log lines go.</param>
     /// <param name="streamVolumeDb">A sound's own volume through each mixer category's bus, which the audio native
     /// gives (<see cref="Audio.MovieStreamVolumeDb"/>); none is 0 dB.</param>
+    /// <param name="skip">system:MovieSkip (AGE 5.02, which reads it once, as it starts): no movie is opened, and each
+    /// completes at once.</param>
     public Movies(Graphics graphics, IMovieAssets assets, IMovieDecoderFactory? decoders, IAudioStreamDevice? sound,
                   int dependMovieSound, TimeProvider? time = null, TimelineLog? timeline = null,
-                  Action<string>? print = null, Func<int, float>? streamVolumeDb = null)
+                  Action<string>? print = null, Func<int, float>? streamVolumeDb = null, bool skip = false)
     {
         _streamVolumeDb = streamVolumeDb;
+        _skip = skip;
         _graphics = graphics ?? throw new ArgumentNullException(nameof(graphics));
         _assets = assets ?? throw new ArgumentNullException(nameof(assets));
         _decoders = decoders;

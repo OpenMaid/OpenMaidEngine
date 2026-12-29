@@ -357,7 +357,7 @@ public class NativeNumberedSaveCodecTests
         // Native oracles for what the port writes: the +0xf0 checked logical length, and a re-encoded body with
         // AGE's string-bank rounding comes out byte-identical.
         Assert.Equal((uint)(document.Payload.Length + 8),
-            BinaryPrimitives.ReadUInt32LittleEndian(source.AsSpan(NativeSaveContainerCodec.CheckedLogicalLengthOffset)));
+            BinaryPrimitives.ReadUInt32LittleEndian(source.AsSpan(NativeSaveContainerCodec.CheckedLogicalLengthOffset(FileText.Cp932))));
         Assert.Equal(document.Payload, NativeNumberedSaveCodec.Encode(state));
         Assert.Equal(NativeNumberedSaveState.GfxRecordSize, state.RangeTransformRecord.Length);
         ReadOnlySpan<byte> systemChoiceAtlas = state.SurfaceRecords.AsSpan(15 * 20, 20);

@@ -585,7 +585,8 @@ public sealed partial class TextManager : ISurfaceListener
     // ---- a numbered save's records (spec §5.1, rule 6) ----
 
     /// <summary>The history tail a numbered save writes beside its payload (op 0x19e).</summary>
-    public byte[] WriteHistoryTail() => NativeTextHistoryCodec.Encode(History, _fontSizes);
+    /// <param name="text">How the save holds its strings.</param>
+    public byte[] WriteHistoryTail(Sys4.FileText text) => NativeTextHistoryCodec.Encode(History, _fontSizes, text);
 
     /// <summary>A full load's history tail (op 0x1a1), decoded before anything changed: the backlog it holds, less its
     /// last group, which the resumed page records again; none empties the backlog.</summary>

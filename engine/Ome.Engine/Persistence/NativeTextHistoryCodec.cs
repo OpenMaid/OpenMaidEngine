@@ -18,14 +18,14 @@ public static class NativeTextHistoryCodec
 {
     private const int HeaderSize = 12;
     private const int RecordDwords = 11;
-    private static readonly Encoding NativeEncoding = CreateNativeEncoding();
 
     /// <param name="fontSizes">How the build turned each record's size into its font's height, which the record
     /// keeps (the build's <c>TextRules.FontSizes</c>).</param>
-    public static byte[] Encode(AdvTextHistory history, FontSizeRule fontSizes = FontSizeRule.Adjusted)
+    /// <param name="text">How the save holds its strings, cp932 by default (<see cref="NativeSaveMetadata.Text"/>).</param>
+    public static byte[] Encode(AdvTextHistory history, FontSizeRule fontSizes = FontSizeRule.Adjusted, FileText? text = null)
     {
         ArgumentNullException.ThrowIfNull(history);
-        byte[] logical = EncodeLogical(history, fontSizes);
+        byte[] logical = EncodeLogical(history, fontSizes, text ?? FileText.Cp932);
         byte[] stored = LzssEncoder.EncodeOrVerbatim(logical);
         byte[] result = new byte[HeaderSize + stored.Length];
         WriteInt(result, 0, logical.Length);
@@ -35,16 +35,16 @@ public static class NativeTextHistoryCodec
         return result;
     }
 
-    public static void DecodeInto(ReadOnlySpan<byte> source, AdvTextHistory history)
+    public static void DecodeInto(ReadOnlySpan<byte> source, AdvTextHistory history, FileText? text = null)
     {
         ArgumentNullException.ThrowIfNull(history);
-        Decoded decoded = Decode(source);
+        Decoded decoded = Decode(source, text);
         history.RestorePersistenceSnapshot(decoded.Entries, decoded.Records);
     }
 
     /// <summary>The history tail's entries and records, without touching a live history, so a load can reject a
     /// damaged tail (it is outside the container checksum) before it changes anything.</summary>
-    public static Decoded Decode(ReadOnlySpan<byte> source)
+    public static Decoded Decode(ReadOnlySpan<byte> source, FileText? text = null)
     {
         if (source.Length < HeaderSize) throw new InvalidDataException("Native text-history tail is truncated.");
         int logicalLength = ReadNonNegative(source, 0, "logical length");
@@ -58,12 +58,12 @@ public static class NativeTextHistoryCodec
         byte[] logical = storedLength == logicalLength
             ? stored.ToArray()
             : LzssDecoder.Decode(stored, logicalLength, "native text history");
-        return DecodeLogical(logical);
+        return DecodeLogical(logical, text ?? FileText.Cp932);
     }
 
     public sealed record Decoded(IReadOnlyList<AdvTextHistoryEntry> Entries, IReadOnlyList<AdvTextHistoryRecord> Records);
 
-    private static byte[] EncodeLogical(AdvTextHistory history, FontSizeRule fontSizes)
+    private static byte[] EncodeLogical(AdvTextHistory history, FontSizeRule fontSizes, FileText text)
     {
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
@@ -105,10 +105,7 @@ public static class NativeTextHistoryCodec
 
         using var strings = new MemoryStream();
         foreach (AdvTextHistoryRecord record in history.Records)
-        {
-            strings.Write(NativeEncoding.GetBytes(record.Text ?? ""));
-            strings.WriteByte(0);
-        }
+            strings.Write(text.TerminatedBytes(record.Text ?? ""));
         while ((strings.Length & 3) != 0) strings.WriteByte(0);
         byte[] blob = strings.ToArray();
         writer.Write(blob.Length / 4);
@@ -117,7 +114,7 @@ public static class NativeTextHistoryCodec
         return stream.ToArray();
     }
 
-    private static Decoded DecodeLogical(ReadOnlySpan<byte> source)
+    private static Decoded DecodeLogical(ReadOnlySpan<byte> source, FileText fileText)
     {
         int at = 0;
         int entryCount = ReadCount(source, ref at, "entry", elementBytes: 8);
@@ -139,7 +136,7 @@ public static class NativeTextHistoryCodec
             uint value = ~BinaryPrimitives.ReadUInt32LittleEndian(blob.AsSpan(i, 4));
             BinaryPrimitives.WriteUInt32LittleEndian(blob.AsSpan(i, 4), value);
         }
-        string[] texts = DecodeStrings(blob, recordCount);
+        string[] texts = DecodeStrings(blob, recordCount, fileText);
         var records = new AdvTextHistoryRecord[recordCount];
         for (int i = 0; i < recordCount; i++)
         {
@@ -179,19 +176,13 @@ public static class NativeTextHistoryCodec
         return unchecked((int)((value & 0xff) << 16 | value & 0xff00 | (value >> 16) & 0xff));
     }
 
-    private static string[] DecodeStrings(ReadOnlySpan<byte> blob, int count)
+    private static string[] DecodeStrings(ReadOnlySpan<byte> blob, int count, FileText text)
     {
         var result = new string[count];
         int at = 0;
         for (int i = 0; i < count; i++)
-        {
-            if (at >= blob.Length)
-                throw new InvalidDataException("Native text-history string blob ended early.");
-            int end = blob[at..].IndexOf((byte)0);
-            if (end < 0) throw new InvalidDataException("Native text-history string blob ended early.");
-            result[i] = NativeEncoding.GetString(blob.Slice(at, end));
-            at += end + 1;
-        }
+            result[i] = text.ReadTerminated(blob, ref at)
+                ?? throw new InvalidDataException("Native text-history string blob ended early.");
         return result;
     }
 
@@ -223,7 +214,4 @@ public static class NativeTextHistoryCodec
 
     private static void WriteInt(Span<byte> destination, int offset, int value)
         => BinaryPrimitives.WriteInt32LittleEndian(destination.Slice(offset, 4), value);
-
-    // A saved string keeps every byte a script string can hold (Sys4TextEncoding).
-    private static Encoding CreateNativeEncoding() => Sys4TextEncoding.Replacing;
 }

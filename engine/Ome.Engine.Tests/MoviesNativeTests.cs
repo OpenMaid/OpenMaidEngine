@@ -63,6 +63,20 @@ public class MoviesNativeTests
         Assert.All(graphics.SurfacePixels(9)!.Pixels, value => Assert.Equal(0, value));
     }
 
+    /// <summary>system:MovieSkip 1 (AGE 5.02): native opens no movie, and LOGO's goes on at once.</summary>
+    [Fact]
+    public void ASkippedMovieIsNotOpenedAndCompletesAtOnce()
+    {
+        var rig = new MovieRig(skip: true);
+        rig.Graphics.CreateSurface(9, 280, 352);
+
+        Assert.Equal(0, rig.Movies.PlayToSurface("LOGO", 0x2be3, 9, 0, 0));
+
+        Assert.False(rig.Movies.IsSurfaceActive(9));
+        Assert.Empty(rig.Decoders.Decoders);
+        Assert.False(rig.Movies.StartModal(rig.Movies.ResolveModal(0x2be3)!, 0x2be3, 9, 0, out _));
+    }
+
     [Fact]
     public void ADecoderThatCannotOpenTheFileCompletesTheMovieAtOnce()
     {

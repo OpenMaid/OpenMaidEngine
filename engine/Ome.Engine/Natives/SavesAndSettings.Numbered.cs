@@ -79,8 +79,8 @@ public sealed partial class SavesAndSettings
             NativeSystemTime timestamp = NativeSystemTime.FromLocalDateTime(DateTime.Now);
             uint playSeconds = AccumulatedPlaySeconds;
             NativeNumberedSaveState state = CaptureNumbered(_store, records);
-            byte[] payload = NativeNumberedSaveCodec.Encode(state);
-            byte[] history = records.Text.WriteHistoryTail();
+            byte[] payload = NativeNumberedSaveCodec.Encode(state, _store.Identity.Text);
+            byte[] history = records.Text.WriteHistoryTail(_store.Identity.Text);
             if (records.Scripting is { } scripting)
                 _store.SaveNumberedFile(slot, payload, history, timestamp, playSeconds,
                     new Dictionary<string, string?>
@@ -115,10 +115,10 @@ public sealed partial class SavesAndSettings
             if (file == null) return NumberedLoad.Missing;
             NativeNumberedSaveState state = NativeNumberedSaveCodec.Decode(
                 file.Document.Payload, _store.Identity.NumberedGfxRecordSize, _store.Identity.NumberedSoundEffects,
-                _store.Identity.SaveVersion1);
+                _store.Identity.SaveVersion1, _store.Identity.Text);
             GfxPersistenceSnapshot gfxSnapshot = NativeGfxPersistenceCodec.Decode(state);
             NativeTextHistoryCodec.Decoded? history = restoreHistory && file.HistoryTail.Length != 0
-                ? NativeTextHistoryCodec.Decode(file.HistoryTail)
+                ? NativeTextHistoryCodec.Decode(file.HistoryTail, _store.Identity.Text)
                 : null;
             if (confirm != null && records.Scripting?.MissingSaveMods(file.Sidecars, file.Document.Metadata) is { Count: > 0 } missing
                 && !confirm(missing))

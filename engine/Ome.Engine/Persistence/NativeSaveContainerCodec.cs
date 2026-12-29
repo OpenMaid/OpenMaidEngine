@@ -1,6 +1,5 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
-using System.Text;
 using Ome.Engine.Sys4;
 
 namespace Ome.Engine.Persistence;
@@ -9,8 +8,23 @@ public enum NativeSaveMagic
 {
     S3SD,
     S4SD,
-    /// <summary>SYS5's, in UTF-16. This codec does not write or read one yet.</summary>
+    /// <summary>SYS5's, whose file holds its text, the magic included, in UTF-16.</summary>
     S5SD,
+}
+
+public static class NativeSaveMagics
+{
+    /// <summary>How a save of this magic holds its text, in its header and in its payload.</summary>
+    public static FileText Text(this NativeSaveMagic magic)
+        => magic == NativeSaveMagic.S5SD ? FileText.Utf16 : FileText.Cp932;
+
+    /// <summary>The magic a file starts with, or null when it is not a save.</summary>
+    public static NativeSaveMagic? Of(ReadOnlySpan<byte> source)
+    {
+        foreach (NativeSaveMagic magic in Enum.GetValues<NativeSaveMagic>())
+            if (magic.Text().StartsWith(source, magic.ToString())) return magic;
+        return null;
+    }
 }
 
 public readonly record struct NativeSystemTime(
@@ -39,7 +53,11 @@ public sealed record NativeSaveMetadata(
     NativeSystemTime Timestamp,
     uint AccumulatedPlaySeconds,
     int SaveVersion1,
-    int SaveVersion2);
+    int SaveVersion2)
+{
+    /// <summary>How the save holds its text.</summary>
+    public FileText Text => Magic.Text();
+}
 
 public sealed record NativeSaveDocument(
     NativeSaveMetadata Metadata,
@@ -59,28 +77,37 @@ public sealed record NativeSaveEncodingOptions(uint XorSeed, ushort Multiplier)
 }
 
 /// <summary>
-/// AGE's common S3SD/S4SD wrapper used by shared SAVE.DAT and numbered SAVE##.DAT files.
+/// AGE's common wrapper used by shared SAVE.DAT and numbered SAVE##.DAT files.
 /// Payload serializers own the bytes inside this wrapper; this class owns the native header,
 /// integrity checks, optional LZSS layer, and reversible DWORD transform.
+/// <para>The header is a magic of eight characters (the last four the writing engine's version), the game id in 0xe8
+/// characters, and 0x34 bytes that hold no text. So SYS5's header, of UTF-16 characters, is SYS4's with everything
+/// after the id 0xf0 bytes later; what follows the header is the same (docs/sys4-format-notes.md).</para>
 /// </summary>
 public static class NativeSaveContainerCodec
 {
-    public const int HeaderSize = 0x124;
     public const int CodecFrameSize = 0x14;
-    public const int FixedPrefixSize = HeaderSize + CodecFrameSize;
-    /// <summary>The game id is a NUL-terminated string in header bytes 0x08..0xf0.</summary>
-    public const int GameIdAreaSize = 0xe8;
-    /// <summary>Header +0xf0: the byte length of the checked logical buffer (the payload plus its two CRC
+    /// <summary>The header of a file whose characters are UTF-16, the longest.</summary>
+    public const int LongestHeaderSize = 0x214;
+    /// <summary>The game id is a NUL-terminated string of up to 0xe7 characters.</summary>
+    public const int GameIdCharacters = 0xe8;
+    // From the end of the game id.
+    private const int TimestampAt = 0x18, PlaySecondsAt = 0x28, SaveVersion1At = 0x2c, SaveVersion2At = 0x30, AfterIdSize = 0x34;
+
+    /// <summary>0x124 with cp932 text, 0x214 with UTF-16.</summary>
+    public static int HeaderSize(FileText text) => CheckedLogicalLengthOffset(text) + AfterIdSize;
+    /// <summary>The header and the codec's frame: where the encoded payload starts.</summary>
+    public static int FixedPrefixSize(FileText text) => HeaderSize(text) + CodecFrameSize;
+    /// <summary>Right after the game id (header +0xf0 with cp932 text): the byte length of the checked logical buffer (the payload plus its two CRC
     /// DWORDs). AGE's readers allocate <c>length / 4 + 1</c> DWORDs from it before decoding (shared
     /// <c>shared_profile_payload_read</c> and the numbered loader), so a zero makes them decode into a single DWORD
     /// and fail ("out of memory" on load). Every native file holds it; decoding does not need it.</summary>
-    public const int CheckedLogicalLengthOffset = 0xf0;
+    public static int CheckedLogicalLengthOffset(FileText text) => text.MagicSize + GameIdCharacters * text.CharacterSize;
 
     private const uint SeedIncrement = 0x0b0b0b0b;
     private const ushort MultiplierIncrement = 0x0b02;
     private const uint MsbPolynomial = 0x04c11db7;
     private const uint ReflectedPolynomial = 0xedb88320;
-    private static readonly Encoding ShiftJis = CreateShiftJis();
 
     public static byte[] Encode(
         ReadOnlySpan<byte> payload,
@@ -104,37 +131,38 @@ public static class NativeSaveContainerCodec
             : checkedLogical;
         byte[] encoded = ExpandTransform(transformInput, options.XorSeed, options.Multiplier);
 
-        byte[] result = new byte[checked(HeaderSize + CodecFrameSize + encoded.Length)];
-        WriteHeader(result.AsSpan(0, HeaderSize), metadata);
+        int headerSize = HeaderSize(metadata.Text);
+        byte[] result = new byte[checked(headerSize + CodecFrameSize + encoded.Length)];
+        WriteHeader(result.AsSpan(0, headerSize), metadata);
         BinaryPrimitives.WriteUInt32LittleEndian(
-            result.AsSpan(CheckedLogicalLengthOffset), checked((uint)checkedLogical.Length));
-        Span<byte> frame = result.AsSpan(HeaderSize, CodecFrameSize);
+            result.AsSpan(CheckedLogicalLengthOffset(metadata.Text)), checked((uint)checkedLogical.Length));
+        Span<byte> frame = result.AsSpan(headerSize, CodecFrameSize);
         BinaryPrimitives.WriteUInt32LittleEndian(frame, checked((uint)(encoded.Length / 4)));
         BinaryPrimitives.WriteUInt32LittleEndian(frame[4..], Crc32Msb(encoded));
         BinaryPrimitives.WriteUInt32LittleEndian(frame[8..], Crc32Reflected(encoded));
         BinaryPrimitives.WriteUInt32LittleEndian(frame[12..], options.XorSeed);
         BinaryPrimitives.WriteUInt32LittleEndian(frame[16..], options.Multiplier);
-        encoded.CopyTo(result.AsSpan(FixedPrefixSize));
+        encoded.CopyTo(result.AsSpan(headerSize + CodecFrameSize));
         return result;
     }
 
     public static NativeSaveDocument Decode(ReadOnlySpan<byte> source)
     {
-        if (source.Length < FixedPrefixSize)
-            throw new InvalidDataException("Native save container is shorter than its fixed header.");
-
         NativeSaveMetadata metadata = ReadMetadata(source);
-        ReadOnlySpan<byte> frame = source.Slice(HeaderSize, CodecFrameSize);
+        int prefixSize = FixedPrefixSize(metadata.Text);
+        if (source.Length < prefixSize)
+            throw new InvalidDataException("Native save container is shorter than its fixed header.");
+        ReadOnlySpan<byte> frame = source.Slice(prefixSize - CodecFrameSize, CodecFrameSize);
         uint encodedDwordCount = BinaryPrimitives.ReadUInt32LittleEndian(frame);
         if ((encodedDwordCount & 1) != 0)
             throw new InvalidDataException("Native save encoded DWORD count is not even.");
         if (encodedDwordCount > int.MaxValue / 4)
             throw new InvalidDataException("Native save encoded DWORD count is too large.");
         int encodedLength = (int)encodedDwordCount * 4;
-        if (encodedLength > source.Length - FixedPrefixSize)
+        if (encodedLength > source.Length - prefixSize)
             throw new InvalidDataException("Native save encoded payload is truncated.");
 
-        ReadOnlySpan<byte> encoded = source.Slice(FixedPrefixSize, encodedLength);
+        ReadOnlySpan<byte> encoded = source.Slice(prefixSize, encodedLength);
         uint expectedMsb = BinaryPrimitives.ReadUInt32LittleEndian(frame[4..]);
         uint expectedReflected = BinaryPrimitives.ReadUInt32LittleEndian(frame[8..]);
         if (Crc32Msb(encoded) != expectedMsb || Crc32Reflected(encoded) != expectedReflected)
@@ -163,7 +191,7 @@ public static class NativeSaveContainerCodec
         return new NativeSaveDocument(
             metadata,
             payload.ToArray(),
-            checked(FixedPrefixSize + encodedLength));
+            checked(prefixSize + encodedLength));
     }
 
     /// <summary>Whether the logical buffer goes through the LZSS wrapper: where the major version, SaveVersion1 at
@@ -175,9 +203,12 @@ public static class NativeSaveContainerCodec
     /// <summary>Read only the fixed native header, matching metadata-query opcode 0x1a0.</summary>
     public static NativeSaveMetadata ReadMetadata(ReadOnlySpan<byte> source)
     {
-        if (source.Length < HeaderSize)
+        NativeSaveMagic magic = NativeSaveMagics.Of(source)
+            ?? throw new InvalidDataException("Native save magic is invalid.");
+        int size = HeaderSize(magic.Text());
+        if (source.Length < size)
             throw new InvalidDataException("Native save container is shorter than its metadata header.");
-        return ReadHeader(source[..HeaderSize]);
+        return ReadHeader(source[..size], magic);
     }
 
     public static uint Crc32Msb(ReadOnlySpan<byte> data)
@@ -207,18 +238,15 @@ public static class NativeSaveContainerCodec
     private static void WriteHeader(Span<byte> header, NativeSaveMetadata metadata)
     {
         header.Clear();
-        WriteMagic(header, metadata.Magic);
-        BinaryPrimitives.WriteUInt32LittleEndian(header[4..], metadata.CompatibilityId);
+        FileText text = metadata.Text;
+        WriteMagic(header, metadata);
 
         if (metadata.GameId.Contains('\0'))
             throw new ArgumentException("Native save game id cannot contain NUL.", nameof(metadata));
-        byte[] gameId = ShiftJis.GetBytes(metadata.GameId);
-        if (gameId.Length >= GameIdAreaSize)
-            throw new ArgumentException(
-                $"Native save game id must fit in {GameIdAreaSize - 1} Shift-JIS bytes.", nameof(metadata));
-        gameId.CopyTo(header[8..]);
+        int afterId = CheckedLogicalLengthOffset(text);
+        text.WriteField(header[text.MagicSize..afterId], metadata.GameId, "the native save game id");
 
-        Span<byte> systemTime = header[0x108..0x118];
+        Span<byte> numbers = header[afterId..], systemTime = numbers[TimestampAt..PlaySecondsAt];
         BinaryPrimitives.WriteUInt16LittleEndian(systemTime, metadata.Timestamp.Year);
         BinaryPrimitives.WriteUInt16LittleEndian(systemTime[2..], metadata.Timestamp.Month);
         BinaryPrimitives.WriteUInt16LittleEndian(systemTime[4..], metadata.Timestamp.DayOfWeek);
@@ -227,30 +255,23 @@ public static class NativeSaveContainerCodec
         BinaryPrimitives.WriteUInt16LittleEndian(systemTime[10..], metadata.Timestamp.Minute);
         BinaryPrimitives.WriteUInt16LittleEndian(systemTime[12..], metadata.Timestamp.Second);
         BinaryPrimitives.WriteUInt16LittleEndian(systemTime[14..], metadata.Timestamp.Milliseconds);
-        BinaryPrimitives.WriteUInt32LittleEndian(header[0x118..], metadata.AccumulatedPlaySeconds);
-        BinaryPrimitives.WriteInt32LittleEndian(header[0x11c..], metadata.SaveVersion1);
-        BinaryPrimitives.WriteInt32LittleEndian(header[0x120..], metadata.SaveVersion2);
+        BinaryPrimitives.WriteUInt32LittleEndian(numbers[PlaySecondsAt..], metadata.AccumulatedPlaySeconds);
+        BinaryPrimitives.WriteInt32LittleEndian(numbers[SaveVersion1At..], metadata.SaveVersion1);
+        BinaryPrimitives.WriteInt32LittleEndian(numbers[SaveVersion2At..], metadata.SaveVersion2);
     }
 
-    private static NativeSaveMetadata ReadHeader(ReadOnlySpan<byte> header)
+    private static NativeSaveMetadata ReadHeader(ReadOnlySpan<byte> header, NativeSaveMagic magic)
     {
-        NativeSaveMagic magic = ReadMagic(header);
-        uint compatibilityId = BinaryPrimitives.ReadUInt32LittleEndian(header[4..]);
-        ReadOnlySpan<byte> gameIdBytes = header.Slice(8, GameIdAreaSize);
-        int terminator = gameIdBytes.IndexOf((byte)0);
-        if (terminator < 0)
+        FileText text = magic.Text();
+        uint compatibilityId = 0;
+        for (int i = 0; i < 4; i++) compatibilityId |= (uint)header[(4 + i) * text.CharacterSize] << i * 8;
+        int afterId = CheckedLogicalLengthOffset(text);
+        ReadOnlySpan<byte> gameIdField = header[text.MagicSize..afterId];
+        if (text.IndexOfNul(gameIdField) < 0)
             throw new InvalidDataException("Native save game id is not NUL-terminated.");
-        string gameId;
-        try
-        {
-            gameId = ShiftJis.GetString(gameIdBytes[..terminator]);
-        }
-        catch (DecoderFallbackException error)
-        {
-            throw new InvalidDataException("Native save game id is not valid Shift-JIS.", error);
-        }
+        string gameId = text.ReadField(gameIdField);
 
-        ReadOnlySpan<byte> systemTime = header[0x108..0x118];
+        ReadOnlySpan<byte> numbers = header[afterId..], systemTime = numbers[TimestampAt..PlaySecondsAt];
         var timestamp = new NativeSystemTime(
             BinaryPrimitives.ReadUInt16LittleEndian(systemTime),
             BinaryPrimitives.ReadUInt16LittleEndian(systemTime[2..]),
@@ -266,9 +287,9 @@ public static class NativeSaveContainerCodec
             compatibilityId,
             gameId,
             timestamp,
-            BinaryPrimitives.ReadUInt32LittleEndian(header[0x118..]),
-            BinaryPrimitives.ReadInt32LittleEndian(header[0x11c..]),
-            BinaryPrimitives.ReadInt32LittleEndian(header[0x120..]));
+            BinaryPrimitives.ReadUInt32LittleEndian(numbers[PlaySecondsAt..]),
+            BinaryPrimitives.ReadInt32LittleEndian(numbers[SaveVersion1At..]),
+            BinaryPrimitives.ReadInt32LittleEndian(numbers[SaveVersion2At..]));
     }
 
     private static byte[] BuildCompressedWrapper(ReadOnlySpan<byte> checkedLogical)
@@ -349,40 +370,21 @@ public static class NativeSaveContainerCodec
         BinaryPrimitives.WriteUInt32LittleEndian(checkedLogical[4..], Crc32Reflected(payload));
     }
 
-    private static void WriteMagic(Span<byte> destination, NativeSaveMagic magic)
+    // The magic's four characters, then the engine version's: "424J" is the compatibility id 0x4a343234.
+    private static void WriteMagic(Span<byte> header, NativeSaveMetadata metadata)
     {
-        destination[0] = (byte)'S';
-        destination[1] = magic switch
+        string name = metadata.Magic.ToString();
+        int size = metadata.Text.CharacterSize;
+        for (int i = 0; i < 4; i++)
         {
-            NativeSaveMagic.S3SD => (byte)'3',
-            NativeSaveMagic.S4SD => (byte)'4',
-            _ => throw new NotSupportedException($"{magic} saves cannot be written yet"),
-        };
-        destination[2] = (byte)'S';
-        destination[3] = (byte)'D';
-    }
-
-    private static NativeSaveMagic ReadMagic(ReadOnlySpan<byte> source)
-    {
-        if (source[0] != 'S' || source[2] != 'S' || source[3] != 'D')
-            throw new InvalidDataException("Native save magic is invalid.");
-        return source[1] switch
-        {
-            (byte)'3' => NativeSaveMagic.S3SD,
-            (byte)'4' => NativeSaveMagic.S4SD,
-            _ => throw new InvalidDataException("Native save generation is unsupported."),
-        };
+            header[i * size] = (byte)name[i];
+            header[(4 + i) * size] = (byte)(metadata.CompatibilityId >> i * 8);
+        }
     }
 
     private static void ValidateMultiplier(ushort multiplier)
     {
         if (multiplier == 0 || (multiplier & 1) == 0)
             throw new InvalidDataException("Native save multiplier must be a nonzero odd value.");
-    }
-
-    private static Encoding CreateShiftJis()
-    {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        return Encoding.GetEncoding(932, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
     }
 }

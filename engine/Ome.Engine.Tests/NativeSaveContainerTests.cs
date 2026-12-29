@@ -110,10 +110,10 @@ public class NativeSaveContainerTests
         uint mixed = NativeSaveContainerCodec.Crc32Msb(payload) ^ 0xabcdef01;
         Assert.Equal((mixed >> 16) * 3,
             BinaryPrimitives.ReadUInt32LittleEndian(
-                file.AsSpan(NativeSaveContainerCodec.FixedPrefixSize)));
+                file.AsSpan(NativeSaveContainerCodec.FixedPrefixSize(FileText.Cp932))));
         Assert.Equal((mixed & 0xffff) * 3,
             BinaryPrimitives.ReadUInt32LittleEndian(
-                file.AsSpan(NativeSaveContainerCodec.FixedPrefixSize + 4)));
+                file.AsSpan(NativeSaveContainerCodec.FixedPrefixSize(FileText.Cp932) + 4)));
     }
 
     /// <summary>The major version, not the minor, decides the LZSS wrapper (the writer tests the argument it stores at
@@ -150,7 +150,7 @@ public class NativeSaveContainerTests
             () => NativeSaveContainerCodec.Decode(crcFailure)).Message);
 
         byte[] divisionFailure = file.ToArray();
-        int encodedOffset = NativeSaveContainerCodec.FixedPrefixSize;
+        int encodedOffset = NativeSaveContainerCodec.FixedPrefixSize(FileText.Cp932);
         uint firstProduct = BinaryPrimitives.ReadUInt32LittleEndian(divisionFailure.AsSpan(encodedOffset));
         BinaryPrimitives.WriteUInt32LittleEndian(divisionFailure.AsSpan(encodedOffset), firstProduct + 1);
         ReadOnlySpan<byte> encoded = divisionFailure.AsSpan(encodedOffset);

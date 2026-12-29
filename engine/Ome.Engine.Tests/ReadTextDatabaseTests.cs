@@ -40,7 +40,7 @@ public class ReadTextDatabaseTests
 
         byte[] encoded = ReadTextDatabaseCodec.Encode(snapshot, Identity);
 
-        Assert.Equal(ReadTextDatabaseCodec.HeaderSize + 2 * 12 + 5 * 4, encoded.Length);
+        Assert.Equal(ReadTextDatabaseCodec.HeaderSize(FileText.Cp932) + 2 * 12 + 5 * 4, encoded.Length);
         Assert.Equal("S3RT", Encoding.ASCII.GetString(encoded, 0, 4));
         Assert.Equal(Identity.CompatibilityId,
             BinaryPrimitives.ReadUInt32LittleEndian(encoded.AsSpan(4)));
