@@ -1,0 +1,21 @@
+<Project Sdk="Godot.NET.Sdk/4.7.0">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>OME</AssemblyName>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <OmeProgram>true</OmeProgram>
+    <SharedGodot>../../godot</SharedGodot>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../hosting/Ome.Android.Hosting.csproj" />
+    <ProjectReference Include="../../engine/Ome.Engine.Frontend/Ome.Engine.Frontend.csproj" />
+    <ProjectReference Include="../../engine/Ome.Mods/Ome.Mods.csproj" />
+    <ProjectReference Include="../../engine/Ome.Scripting.Lua/Ome.Scripting.Lua.csproj" />
+    <Compile Include="$(SharedGodot)/GpuRetainedRenderer.cs;$(SharedGodot)/GodotTextServerGlyphMaskRasterizer.cs;$(SharedGodot)/PortableTextRenderingPolicy.cs;$(SharedGodot)/OmeRuntimeMetadata.cs;$(SharedGodot)/PortJson.cs;$(SharedGodot)/ShellAssets.cs;$(SharedGodot)/Win32VirtualKeyTranslator.cs"
+             Link="Shared/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(SharedGodot)/assets/NotoSansJP-Regular.otf" LogicalName="OME.Assets.NotoSansJP-Regular.otf" />
+    <EmbeddedResource Include="assets/ome-icon.svg" LogicalName="OME.Assets.ome-icon.svg" />
+  </ItemGroup>
+</Project>
