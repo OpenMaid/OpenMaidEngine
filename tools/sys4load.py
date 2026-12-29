@@ -2,9 +2,9 @@
 """sys4load — loader / disassembler-ish dumper for Eushully SYS4 `.BIN` scripts.
 
 Parses the confirmed container format (see ../sys4-format-notes.md):
-  * 60-byte header: magic "SYS4422 " + 13 little-endian u32 fields
+  * 60-byte header: magic "SYS4422 " + 13 little-endian u32 fields (68 bytes in SYS5, whose magic is UTF-16)
   * body (dword stream) = CODE + three 1-dword pointer tables + inline strings
-  * strings: XOR-0xFF cp932, NUL-terminated, referenced by a `0x02 <dword-off>` pair
+  * strings: XOR-0xFF cp932 (UTF-16 in SYS5), NUL-terminated, referenced by a `0x02 <dword-off>` pair
 
 The container format is byte-verified across all 481 DATA1 scripts. Opcodes are now
 DECODED using the canonical AGE opcode registry (vm-map/opcodes.toml, generated into
@@ -32,6 +32,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import paths
+import sys_generation
+from sys_generation import CP932, UTF16, FileText
 
 try:
     from age_opcodes import (OPCODES, ARG_TYPES, CONTROL_FLOW, ARRAY_OPCODE,
@@ -107,10 +109,8 @@ def display_label(op: int) -> str:
     return lbl
 
 MAGIC = b"SYS4422 "         # canonical; also seen: SYS4424 (patch scripts)
-MAGIC_FAMILIES = (b"SYS4", b"SYS3")   # the script family of each SYS generation (the runtime's SysGeneration.All)
 NUM_FIELDS = 13
 # F6 counts the bytes from itself to the body: a count and an offset for each table. AGE 0.87D's scripts have no T3.
-LENGTH_FIELD_AT = 0x20
 HEADER_LENGTHS = {0x14: "two tables", 0x1C: "three tables"}
 
 # Tag dword found at the target of each pointer table (100% pure across corpus).
@@ -141,7 +141,7 @@ class Sys4Script:
     path: Path
     fields: tuple           # 13 header u32s (F0..F12); a header without T3 has 0 for F11 and F12
     dwords: tuple           # body as tuple[int], length = nbody
-    magic: str = "SYS4422 " # actual 8-byte magic (SYS4422 / SYS4424 / ...)
+    magic: str = "SYS4422 " # actual 8-character magic (SYS4422 / SYS4424 / ...)
     strings: dict = field(default_factory=dict)   # start_dword -> (text, ndwords)
     string_refs: dict = field(default_factory=dict)  # value-operand dword index -> string start
     instructions: list = field(default_factory=list)  # decoded Instruction list
@@ -173,9 +173,15 @@ class Sys4Script:
         return self.fields[6] == 0x1C
 
     @property
+    def text(self) -> FileText:
+        """How the script holds text, which its magic says."""
+        generation = sys_generation.of_revision(self.magic)
+        return generation.text if generation else CP932
+
+    @property
     def body_off(self):
         """The body's byte offset in the file."""
-        return LENGTH_FIELD_AT + self.fields[6]
+        return sys_generation.length_field_at(self.text) + self.fields[6]
 
     def table_entries(self, which):
         count, off, _ = getattr(self, which.lower())
@@ -272,49 +278,55 @@ def encode_text(text: str) -> bytes:
     return b"".join(_encode_char(char) for char in text)
 
 
-def _decode_string(dwords, start, limit=4096):
-    """Decode a XOR-0xFF string beginning at dword `start` (Sys4StringCodec.cs, the runtime's twin).
+def _decode_string(dwords, start, limit=4096, text: FileText = CP932):
+    """Decode a XOR-0xFF string beginning at dword `start` (FileText.DecodeScriptString, the runtime's twin).
 
-    Returns (text, ndwords), or (None, 0) when no NUL ends it within `limit` dwords. Native reads every byte before the
-    NUL and checks none, so every such string decodes, byte for byte (decode_text).
+    Returns (text, ndwords), or (None, 0) when no NUL ends it within `limit` dwords. Native reads every character
+    before the NUL and checks none, so every such string decodes, byte for byte: cp932 through decode_text, and UTF-16 with a
+    lone surrogate kept as it is.
     """
     raw = bytearray()
     n = len(dwords)
     end = min(start + limit, n)
     for j in range(start, end):
         raw += struct.pack("<I", dwords[j] ^ 0xFFFFFFFF)
-        if 0 in raw[-4:]:
+        last = text.until_nul(raw[-4:])
+        if last is not None:
             break
     else:
         return None, 0
-    s = bytes(raw).split(b"\0")[0]
-    if len(s) < 1:
-        return "", 1
-    return decode_text(s), (len(s) // 4) + 1  # include the NUL dword
+    s = bytes(raw[:len(raw) - 4]) + bytes(last)
+    value = s.decode(UTF16.encoding, "surrogatepass") if text is UTF16 else decode_text(s)
+    return value, len(raw) // 4  # include the NUL dword
 
 
 def load_bytes(data: bytes, name: str | Path = "<memory>.BIN") -> Sys4Script:
     """Parse one script payload already read from an archive or other byte source."""
     path = Path(name)
-    if len(data) < LENGTH_FIELD_AT + 4:
+    if len(data) < sys_generation.length_field_at(CP932) + 4:
         raise Sys4Error(f"{path.name}: too small ({len(data)} bytes)")
-    if data[:4] not in MAGIC_FAMILIES:
+    generation = sys_generation.of_script(data)
+    if generation is None:
         raise Sys4Error(f"{path.name}: bad magic {data[:8]!r}")
+    text = generation.text
+    fields_at, length_field_at = text.magic_size, sys_generation.length_field_at(text)
+    if len(data) < length_field_at + 4:
+        raise Sys4Error(f"{path.name}: too small ({len(data)} bytes)")
     if len(data) % 4:
         raise Sys4Error(f"{path.name}: length {len(data)} not dword-aligned")
-    header_length = struct.unpack_from("<I", data, LENGTH_FIELD_AT)[0]
+    header_length = struct.unpack_from("<I", data, length_field_at)[0]
     if header_length not in HEADER_LENGTHS:
         raise Sys4Error(f"{path.name}: F6={header_length:#x} is no known header length")
-    body_off = LENGTH_FIELD_AT + header_length
+    body_off = length_field_at + header_length
     if len(data) < body_off:
         raise Sys4Error(f"{path.name}: too small ({len(data)} bytes)")
-    held = (body_off - 8) // 4
-    fields = struct.unpack_from(f"<{held}I", data, 8) + (0,) * (NUM_FIELDS - held)
+    held = (body_off - fields_at) // 4
+    fields = struct.unpack_from(f"<{held}I", data, fields_at) + (0,) * (NUM_FIELDS - held)
     nbody = (len(data) - body_off) // 4
     dwords = struct.unpack_from(f"<{nbody}I", data, body_off)
 
     scr = Sys4Script(path=path, fields=fields, dwords=dwords,
-                     magic=data[:8].decode("ascii", "replace"))
+                     magic=text.magic(data))
     _check_invariants(scr)
     decode_code(scr)
     return scr
@@ -358,7 +370,7 @@ def decode_code(scr: Sys4Script):
             if atype == 2 and 0 <= aval < nbody:        # inline string operand
                 code_end = min(code_end, aval)
                 if aval not in strings:
-                    text, nd = _decode_string(dw, aval)
+                    text, nd = _decode_string(dw, aval, text=scr.text)
                     if text is not None:
                         strings[aval] = (text, nd)
                 refs[base + 2 * a + 1] = aval

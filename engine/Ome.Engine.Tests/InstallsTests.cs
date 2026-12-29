@@ -89,7 +89,7 @@ public sealed class InstallsTests : IDisposable
     [Fact]
     public void AFolderWithoutAnAgeCatalogIsNotAnInstall()
     {
-        Assert.Contains("holds no SYS4INI.BIN or SYS3INI.BIN",
+        Assert.Contains("holds no SYS5INI.BIN or SYS4INI.BIN or SYS3INI.BIN",
                         Installs.Recognize(_root, GameProfileRegistry.BuiltIn, NoRegistry).Problem);
         string truncated = Path.Combine(_root, "truncated");
         Directory.CreateDirectory(truncated);

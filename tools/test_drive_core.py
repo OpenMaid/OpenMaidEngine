@@ -16,6 +16,7 @@ import drive_core as core
 import drive_native as native
 import drive_port as port
 import parse_sys4ini
+import sys_generation
 import paths
 
 FAILS = []
@@ -1069,9 +1070,9 @@ def test_settings_trailer():
     strings = b"".join(key.encode("ascii") + b"\0" + value.encode("cp932") + b"\0" for key, value in pairs)
     directory = struct.pack("<I", 1) + b"DATA1.ALF".ljust(256, b"\0") + struct.pack("<I", 0)
     blob = directory + struct.pack("<I", 4) + b"meta" + struct.pack("<II", len(strings), len(pairs)) + strings
-    check(parse_sys4ini.directory_end(blob) == len(directory), "the directory end skips names and records")
-    check(parse_sys4ini.settings_trailer(blob, len(directory)) == pairs, "trailer pairs decode in order")
-    check(parse_sys4ini.settings_trailer(directory, len(directory)) == [], "append catalogs have no trailer")
+    check(parse_sys4ini.directory_end(blob, sys_generation.CP932) == len(directory), "the directory end skips names and records")
+    check(parse_sys4ini.settings_trailer(blob, len(directory), sys_generation.CP932) == pairs, "trailer pairs decode in order")
+    check(parse_sys4ini.settings_trailer(directory, len(directory), sys_generation.CP932) == [], "append catalogs have no trailer")
 
 
 def test_port_build():

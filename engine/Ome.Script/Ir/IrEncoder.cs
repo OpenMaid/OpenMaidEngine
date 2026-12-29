@@ -12,8 +12,9 @@ public static class IrEncoder
     public static byte[] Encode(IrScript script)
     {
         ArgumentNullException.ThrowIfNull(script);
-        if (script.Magic.Length != 8)
-            throw new ArgumentException("magic must be eight bytes", nameof(script));
+        FileText text = script.FileText;
+        if (script.Magic.Length != text.MagicSize)
+            throw new ArgumentException("magic must be eight characters", nameof(script));
         if (!ScriptHeaderLayout.IsKnown(script.Field6))
             throw new ArgumentException($"unknown header length 0x{script.Field6:x}", nameof(script));
         if (script.LocalCounts.Length != IrScript.LocalBankCount)
@@ -73,11 +74,11 @@ public static class IrEncoder
         fields[11] = (uint)t3.Count;
         fields[12] = (uint)(dataEnd + t1.Count + t2.Count);
 
-        int bodyAt = ScriptHeaderLayout.BodyAt(script.Field6);
+        int bodyAt = ScriptHeaderLayout.BodyAt(text, script.Field6);
         var bytes = new byte[bodyAt + body.Count * 4];
         script.Magic.CopyTo(bytes, 0);
         for (int k = 0; k < ScriptHeaderLayout.FieldCount(script.Field6); k++)
-            BitConverter.GetBytes(fields[k]).CopyTo(bytes, ScriptHeaderLayout.FieldsAt + k * 4);
+            BitConverter.GetBytes(fields[k]).CopyTo(bytes, ScriptHeaderLayout.FieldsAt(text) + k * 4);
         for (int k = 0; k < body.Count; k++) BitConverter.GetBytes(body[k]).CopyTo(bytes, bodyAt + k * 4);
         return bytes;
     }

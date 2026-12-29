@@ -18,7 +18,13 @@ public sealed class SysGenerationTests
         Assert.Same(SysGeneration.Sys3, SysGeneration.OfScript("SYS3288 "u8));
         Assert.Null(SysGeneration.OfCatalog("S4AC422 "u8));
         Assert.Null(SysGeneration.OfCatalog("S4"u8));
-        Assert.Null(SysGeneration.OfScript("SYS5000 "u8));
+        Assert.Null(SysGeneration.OfScript("SYS6000 "u8));
+        // SYS5's marks are UTF-16, so the same characters in cp932 are none of its files.
+        Assert.Same(SysGeneration.Sys5, SysGeneration.OfCatalog(FileText.Utf16.MagicBytes("S5IC502")));
+        Assert.Same(SysGeneration.Sys5, SysGeneration.OfAppendCatalog(FileText.Utf16.MagicBytes("S5AC502")));
+        Assert.Same(SysGeneration.Sys5, SysGeneration.OfScript(FileText.Utf16.MagicBytes("SYS5502")));
+        Assert.Null(SysGeneration.OfScript("SYS5502 "u8));
+        Assert.Null(SysGeneration.OfScript(FileText.Utf16.MagicBytes("SYS4422")));
         Assert.All(SysGeneration.All, generation => Assert.Same(generation, SysGeneration.Find(generation.Id)));
     }
 
@@ -41,10 +47,26 @@ public sealed class SysGenerationTests
         Assert.Equal("S4AC433 ", Sys4AssetCatalog.Parse(SyntheticCatalog.Build(["A.BIN"], "S4IC433 ")).AppendMagic);
     }
 
+    /// <summary>The settings block counts characters and the font list bytes, which differ in SYS5.</summary>
+    [Fact]
+    public void ASys5CatalogReadsWithItsSettingsAndFonts()
+    {
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Parse(SyntheticCatalog.Wrap(SyntheticCatalog.Expanded(
+            [("SCREENX", "1600"), ("FONT", "メイリオ"), ("EMPTY", "")], fileNames: ["A.BIN", "@", "絵.AGF"],
+            text: FileText.Utf16, fonts: [(0x26, "AGE Extend")]), "S5IC502 ", "百千"), "SYS5INI.BIN");
+        Assert.Equal((SysGeneration.Sys5, "S5IC502 ", "百千"), (catalog.SysGeneration, catalog.Magic, catalog.Title));
+        Assert.Equal(("メイリオ", "", 3), (catalog.StartupSettings.GetValueOrDefault("FONT"),
+            catalog.StartupSettings.GetValueOrDefault("EMPTY"), catalog.StartupSettings.Count));
+        Assert.Equal([new Sys4CatalogFont(0x26, "AGE Extend")], catalog.Fonts);
+        Assert.Equal(["A.BIN", "絵.AGF"], catalog.Files.Select(file => file.Name));
+        Assert.Equal(1600, catalog.LogicalCanvas.Width);
+    }
+
     /// <summary>A profile keeps the settings in the file of its game's generation.</summary>
     [Theory]
     [InlineData("S3IC087 ", "SYS3REG.INI")]
     [InlineData("S4IC422 ", "SYS4REG.INI")]
+    [InlineData("S5IC502 ", "SYS5REG.INI")]
     public void TheSettingsFileIsTheGenerations(string magic, string file)
     {
         Sys4StartupSettings settings = Sys4AssetCatalog.Parse(
@@ -137,8 +159,8 @@ public sealed class SysGenerationTests
             himegari.EngineBuildId, himegari.EngineAbiId, himegari.NaturalBootScript, null, himegari.Persistence);
 
         Assert.Equal("SYS3", With("SYS3", "S3IC087").SysGenerationId);
-        Assert.Contains("unknown SYS generation 'SYS5'; known: SYS4, SYS3",
-                        Assert.Throws<ArgumentException>(() => With("SYS5", "S3IC087")).Message);
+        Assert.Contains("unknown SYS generation 'SYS6'; known: SYS5, SYS4, SYS3",
+                        Assert.Throws<ArgumentException>(() => With("SYS6", "S3IC087")).Message);
         Assert.Contains("'S3IC087' is not of generation SYS4",
                         Assert.Throws<ArgumentException>(() => With("SYS4", "S3IC087")).Message);
     }

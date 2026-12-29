@@ -91,7 +91,7 @@ public sealed class GameRootSelectionTests
             Path.Combine(executableDirectory, "OpenMaidEngine.exe"),
             currentDirectory));
 
-        Assert.Contains("does not contain SYS4INI.BIN or SYS3INI.BIN", error.Message);
+        Assert.Contains("does not contain SYS5INI.BIN or SYS4INI.BIN or SYS3INI.BIN", error.Message);
     }
 
     [Fact]

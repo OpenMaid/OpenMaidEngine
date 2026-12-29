@@ -20,7 +20,7 @@ def test_semantic_annotation_uses_generated_registry() -> None:
 
 
 def test_strings_keep_every_byte() -> None:
-    # Sys4StringCodecTests.KeepsBytesOutsideJisX0208ByteForByte, the runtime's twin.
+    # FileTextTests.KeepsBytesOutsideJisX0208ByteForByte, the runtime's twin.
     raw = bytes.fromhex("8740 FA40 ED40 F040 EB40 8041 A042 FD43 8120 00")
     padded = raw + bytes(-len(raw) % 4)
     dwords = [x ^ 0xFFFFFFFF for x in struct.unpack(f"<{len(padded) // 4}I", padded)]
@@ -57,6 +57,23 @@ def _script(magic: bytes, tables: int, length: int | None = None) -> bytes:
     return magic + struct.pack(f"<{len(fields)}I", *fields) + struct.pack(f"<{len(body)}I", *body)
 
 
+def test_a_sys5_script_reads_its_magic_and_strings_as_utf16() -> None:
+    texts = ("「あ", "", "a\ud842")       # an odd and an even length, an empty one, a lone surrogate
+    pool, starts = b"", []
+    for text in texts:
+        starts.append(3 * len(texts) + len(pool) // 4)
+        raw = (text + "\0").encode("utf-16-le", "surrogatepass")
+        pool += raw + bytes(-len(raw) % 4)
+    code = [word for start in starts for word in (0x4, 2, start)]
+    body = struct.pack(f"<{len(code)}I", *code) + bytes(byte ^ 0xFF for byte in pool)
+    end = len(body) // 4
+    script = load_bytes("SYS5502 ".encode("utf-16-le")
+                        + struct.pack("<13I", *([0] * 6), 0x1C, 0, end, 0, end, 0, end) + body)
+    assert (script.magic, script.body_off) == ("SYS5502 ", 0x44)
+    assert [script.strings[start][0] for start in starts] == list(texts)
+    assert [script.strings[start][1] for start in starts] == [2, 1, 2]
+
+
 def test_both_script_headers_read() -> None:
     three, two = load_bytes(_script(b"SYS4422 ", 3)), load_bytes(_script(b"SYS3087 ", 2))
     assert (three.body_off, two.body_off) == (0x3C, 0x34)
@@ -66,7 +83,8 @@ def test_both_script_headers_read() -> None:
     assert two.dword_to_file_off(2) == 0x34 + 8
     assert "table T3    none" in render_summary(two)
 
-    for data, wanted in ((_script(b"SYS4422 ", 3, length=0), "header length"), (_script(b"SYS5000 ", 3), "bad magic")):
+    for data, wanted in ((_script(b"SYS4422 ", 3, length=0), "header length"), (_script(b"SYS5502 ", 3), "bad magic"),   # SYS5's, but not in its text
+                         (_script(b"SYS6000 ", 3), "bad magic")):
         try:
             load_bytes(data)
         except ValueError as error:
@@ -77,6 +95,7 @@ def test_both_script_headers_read() -> None:
 
 if __name__ == "__main__":
     test_both_script_headers_read()
+    test_a_sys5_script_reads_its_magic_and_strings_as_utf16()
     test_semantic_annotation_uses_generated_registry()
     test_strings_keep_every_byte()
     test_every_unit_round_trips_as_windows_encodes()

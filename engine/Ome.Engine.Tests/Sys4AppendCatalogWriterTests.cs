@@ -36,9 +36,24 @@ public class Sys4AppendCatalogWriterTests
     {
         Assert.Equal("S3AC288", Sys4AssetCatalog.Parse(
             Sys4AppendCatalogWriter.Write("S3AC288 ", "戦女神2", 1, "APPEND01.ALF", Files).Catalog).Magic.TrimEnd());
-        foreach (string magic in new[] { "S3IC288 ", "S5AC100 ", "S3AC288" })
-            Assert.Contains("starting with S4AC or S3AC", Assert.Throws<ArgumentException>(
+        foreach (string magic in new[] { "S3IC288 ", "S6AC100 ", "S3AC288" })
+            Assert.Contains("starting with S5AC or S4AC or S3AC", Assert.Throws<ArgumentException>(
                 () => Sys4AppendCatalogWriter.Write(magic, "t", 1, "APPEND01.ALF", Files)).Message);
+    }
+
+    /// <summary>S5AC catalogs hold their magic, title and names in UTF-16, and the numbers after them further on.</summary>
+    [Fact]
+    public void ASys5CatalogReadsBackAndMountsOnItsOwnGenerationsList()
+    {
+        Sys4AssetCatalog list = Sys4AssetCatalog.Parse(SyntheticCatalog.Build(["A.BIN", "絵한.AGF"], "S5IC502 ", "かわたれ한"), "SYS5INI.BIN");
+        var (bytes, _) = Sys4AppendCatalogWriter.Write(list.AppendMagic, list.Title, 2, "APPEND02.ALF", Files);
+        Assert.Equal(2, BitConverter.ToInt32(bytes, 0x210));
+        Assert.Equal(bytes.Length - 0x220, BitConverter.ToInt32(bytes, 0x21c));
+        Sys4AssetCatalog append = Sys4AssetCatalog.Parse(bytes, "APPEND02.AAI");
+        Assert.Equal((SysGeneration.Sys5, "S5AC502 ", "かわたれ한", 2), (append.SysGeneration, append.Magic, append.Title, append.PackId));
+        list.MountAppend(append);
+        Assert.Equal("$2$OMSHELLO.BIN", list.ResolvePacked(0x02000001)!.Name);
+        Assert.Equal((300L, 8L), (list.ResolvePacked(0x02000001)!.Offset, list.ResolvePacked(0x02000001)!.Size));
     }
 
     [Theory]

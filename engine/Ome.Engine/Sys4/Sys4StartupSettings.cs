@@ -213,11 +213,11 @@ public sealed class Sys4StartupSettings
     /// (docs/sys4-format-notes.md, "SYS4INI trailer"). Anything after the last block the reader knows is refused, so
     /// no game runs past bytes nobody has reversed.</summary>
     internal static Sys4StartupSettings ParseTrailer(
-        byte[] blob, ref int offset, string source, out IReadOnlyList<Sys4CatalogFont> fonts,
+        byte[] blob, ref int offset, string source, FileText text, out IReadOnlyList<Sys4CatalogFont> fonts,
         out IReadOnlyList<int> bgmTracks)
     {
-        Sys4StartupSettings settings = ReadSettings(blob, ref offset, source, out bgmTracks);
-        fonts = offset == blob.Length ? [] : ReadFonts(blob, ref offset, source);
+        Sys4StartupSettings settings = ReadSettings(blob, ref offset, source, text, out bgmTracks);
+        fonts = offset == blob.Length ? [] : ReadFonts(blob, ref offset, source, text);
         if (offset != blob.Length)
             throw new InvalidDataException($"{source}: the catalog trailer has {blob.Length - offset} trailing bytes");
         return settings;
@@ -231,7 +231,7 @@ public sealed class Sys4StartupSettings
     /// this reading.
     /// </summary>
     internal static Sys4StartupSettings ParseTrailerLeniently(
-        byte[] blob, ref int offset, string source, out IReadOnlyList<Sys4CatalogFont> fonts,
+        byte[] blob, ref int offset, string source, FileText text, out IReadOnlyList<Sys4CatalogFont> fonts,
         out IReadOnlyList<int> bgmTracks, out byte[] unread, out string? problem)
     {
         int start = offset;
@@ -240,7 +240,7 @@ public sealed class Sys4StartupSettings
         Sys4StartupSettings settings;
         try
         {
-            settings = ReadSettings(blob, ref offset, source, out bgmTracks);
+            settings = ReadSettings(blob, ref offset, source, text, out bgmTracks);
         }
         catch (InvalidDataException error)
         {
@@ -256,7 +256,7 @@ public sealed class Sys4StartupSettings
         {
             try
             {
-                fonts = ReadFonts(blob, ref offset, source);
+                fonts = ReadFonts(blob, ref offset, source, text);
                 if (offset != blob.Length) problem = $"{blob.Length - offset} bytes follow the font list";
             }
             catch (InvalidDataException error)
@@ -273,7 +273,7 @@ public sealed class Sys4StartupSettings
 
     /// <summary>Reads the BGM track lists and the settings pairs, and leaves <paramref name="offset"/> after them. A
     /// catalog may end before either (an append catalog's has neither).</summary>
-    private static Sys4StartupSettings ReadSettings(byte[] blob, ref int offset, string source,
+    private static Sys4StartupSettings ReadSettings(byte[] blob, ref int offset, string source, FileText text,
                                                     out IReadOnlyList<int> bgmTracks)
     {
         bgmTracks = [];
@@ -288,25 +288,27 @@ public sealed class Sys4StartupSettings
         offset = listsEnd;
         if (offset == blob.Length) return Empty;
 
-        uint stringBytes = ReadU32(blob, ref offset, source, "settings string length");
-        if (stringBytes == 0) return Empty;
+        // In characters, where the font list's length below is in bytes.
+        uint characters = ReadU32(blob, ref offset, source, "settings string length");
+        if (characters == 0) return Empty;
         if (offset > blob.Length - 4)
             throw new InvalidDataException($"{source}: settings pair count is truncated");
+        long stringBytes = (long)characters * text.CharacterSize;
         if (stringBytes > blob.Length - offset - 4)
             throw new InvalidDataException(
-                $"{source}: settings string length {stringBytes} exceeds the remaining block");
+                $"{source}: settings string length {characters} exceeds the remaining block");
 
         uint pairCount = ReadU32(blob, ref offset, source, "settings pair count");
-        if (pairCount > stringBytes / 2)
+        if (pairCount > characters / 2)
             throw new InvalidDataException(
-                $"{source}: settings pair count {pairCount} cannot fit in {stringBytes} string bytes");
+                $"{source}: settings pair count {pairCount} cannot fit in {characters} characters");
 
         int end = checked(offset + (int)stringBytes);
         var pairs = new List<KeyValuePair<string, string>>(checked((int)pairCount));
         for (int i = 0; i < pairCount; i++)
         {
-            string key = ReadCString(blob, ref offset, end, source, $"settings key {i}");
-            string value = ReadCString(blob, ref offset, end, source, $"settings value {i}");
+            string key = ReadCString(blob, ref offset, end, source, text, $"settings key {i}");
+            string value = ReadCString(blob, ref offset, end, source, text, $"settings value {i}");
             pairs.Add(new KeyValuePair<string, string>(key, value));
         }
         if (offset != end)
@@ -355,7 +357,7 @@ public sealed class Sys4StartupSettings
     /// 創刻のアテリアル's build): a byte count, then records of a catalog file id and a NUL-terminated face name until
     /// that many bytes are read. A count below 1 means no fonts, as native reads it.
     /// </summary>
-    private static IReadOnlyList<Sys4CatalogFont> ReadFonts(byte[] blob, ref int offset, string source)
+    private static IReadOnlyList<Sys4CatalogFont> ReadFonts(byte[] blob, ref int offset, string source, FileText text)
     {
         int listBytes = unchecked((int)ReadU32(blob, ref offset, source, "font list length"));
         if (listBytes < 1) return [];
@@ -370,7 +372,7 @@ public sealed class Sys4StartupSettings
             if (offset > end - 4)
                 throw new InvalidDataException($"{source}: font record {fonts.Count} is truncated");
             int fileId = unchecked((int)ReadU32(blob, ref offset, source, $"font {fonts.Count} file id"));
-            string faceName = ReadCString(blob, ref offset, end, source, $"font {fonts.Count} face name");
+            string faceName = ReadCString(blob, ref offset, end, source, text, $"font {fonts.Count} face name");
             fonts.Add(new Sys4CatalogFont(fileId, faceName));
         }
         return fonts;
@@ -386,16 +388,15 @@ public sealed class Sys4StartupSettings
     }
 
     private static string ReadCString(
-        byte[] blob, ref int offset, int end, string source, string field)
+        byte[] blob, ref int offset, int end, string source, FileText text, string field)
     {
         if (offset >= end)
             throw new InvalidDataException($"{source}: {field} is missing");
-        int zero = blob.AsSpan(offset, end - offset).IndexOf((byte)0);
+        int zero = text.IndexOfNul(blob.AsSpan(offset, end - offset));
         if (zero < 0)
             throw new InvalidDataException($"{source}: {field} is not NUL-terminated");
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        string value = Encoding.GetEncoding(932).GetString(blob, offset, zero);
-        offset += zero + 1;
+        string value = text.ReadField(blob.AsSpan(offset, zero));
+        offset += zero + text.CharacterSize;
         return value;
     }
 }

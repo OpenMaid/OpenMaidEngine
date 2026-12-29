@@ -56,8 +56,20 @@ public class Sys4LoaderTests
             => Enumerable.Repeat(new Operand(0, 0), table.Argc(opcode)).ToArray();
     }
 
+    [Fact]
+    public void AnAssembledSys5ScriptHoldsItsStringsInUtf16()
+    {
+        OpcodeTable table = OpcodeTableJson.LoadEmbedded();
+        byte[] bytes = ScriptAssembler.AssembleBytes([(0x4, [new Operand(2, 0)]), (0x4, [new Operand(2, 1)])], ["한글", "é"], "SYS5502");
+        Assert.True(bytes.AsSpan().StartsWith(System.Text.Encoding.Unicode.GetBytes("SYS5502 ")));
+        Script script = Sys4Loader.Parse(bytes, table, "A.BIN");
+        Assert.Equal("SYS5502", script.EngineRevision);
+        Assert.Equal(["한글", "é"], script.Strings.Values);
+    }
+
     [Theory]
-    [InlineData("SYS5000 ", 0x1c, "bad magic")]
+    [InlineData("SYS6000 ", 0x1c, "bad magic")]
+    [InlineData("SYS5502 ", 0x1c, "bad magic")]   // SYS5's, but not in its text
     [InlineData("SYS4422 ", 0, "unsupported header length 0x0")]
     [InlineData("SYS3087 ", 0x18, "unsupported header length 0x18")]
     public void AnotherFamilyOrHeaderLengthIsRefused(string magic, int headerLength, string problem)

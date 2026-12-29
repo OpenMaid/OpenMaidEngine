@@ -251,7 +251,8 @@ public static class OmsSourceRoundTrip
     private static string FirstDifference(byte[] original, byte[] rebuilt)
     {
         int limit = Math.Min(original.Length, rebuilt.Length);
-        int bodyAt = ScriptHeaderLayout.BodyAt(ScriptHeaderLayout.Read(original, "original"));
+        FileText text = SysGeneration.OfScript(original)?.Text ?? FileText.Cp932;
+        int bodyAt = ScriptHeaderLayout.BodyAt(text, ScriptHeaderLayout.Read(original, text, "original"));
         for (int k = 0; k < limit; k++)
             if (original[k] != rebuilt[k])
                 return $"first difference at byte 0x{k:x} (dword 0x{(k - bodyAt) / 4:x} of the body; "

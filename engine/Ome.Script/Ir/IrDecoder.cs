@@ -25,13 +25,13 @@ public static class IrDecoder
                                   out int literalCodeValues)
     {
         ArgumentNullException.ThrowIfNull(bytes);
-        if (bytes.Length < ScriptHeaderLayout.LengthFieldAt + 4 || bytes.Length % 4 != 0)
+        if (bytes.Length < ScriptHeaderLayout.SmallestSize || bytes.Length % 4 != 0)
             throw new InvalidDataException($"{name}: not a script ({bytes.Length} bytes)");
-        if (SysGeneration.OfScript(bytes) == null) throw new InvalidDataException($"{name}: bad magic");
-        int headerLength = ScriptHeaderLayout.Read(bytes, name), bodyAt = ScriptHeaderLayout.BodyAt(headerLength);
+        FileText text = SysGeneration.OfScript(bytes)?.Text ?? throw new InvalidDataException($"{name}: bad magic");
+        int headerLength = ScriptHeaderLayout.Read(bytes, text, name), bodyAt = ScriptHeaderLayout.BodyAt(text, headerLength);
         var fields = new uint[ScriptHeaderLayout.MaxFields];
         for (int k = 0; k < ScriptHeaderLayout.FieldCount(headerLength); k++)
-            fields[k] = BitConverter.ToUInt32(bytes, ScriptHeaderLayout.FieldsAt + k * 4);
+            fields[k] = BitConverter.ToUInt32(bytes, ScriptHeaderLayout.FieldsAt(text) + k * 4);
         int nbody = (bytes.Length - bodyAt) / 4;
         var body = new uint[nbody];
         for (int k = 0; k < nbody; k++) body[k] = BitConverter.ToUInt32(bytes, bodyAt + k * 4);
@@ -102,11 +102,11 @@ public static class IrDecoder
             }
             else if (stringRefs.Contains(start))
             {
-                var (text, ndwords) = Sys4StringCodec.Decode(body, start);
-                if (text != null && ndwords > 0 && ndwords <= end - start)
+                var (value, ndwords) = text.DecodeScriptString(body, start);
+                if (value != null && ndwords > 0 && ndwords <= end - start)
                 {
                     itemByOffset[start] = data.Count;
-                    data.Add(new IrDataItem(IrDataKind.String, Slice(body, start, ndwords), text, start));
+                    data.Add(new IrDataItem(IrDataKind.String, Slice(body, start, ndwords), value, start));
                     used = ndwords;
                 }
             }
@@ -148,7 +148,7 @@ public static class IrDecoder
         return new IrScript
         {
             Name = name,
-            Magic = bytes[..8],
+            Magic = bytes[..text.MagicSize],
             LocalCounts = Enumerable.Range(0, IrScript.LocalBankCount).Select(k => Checked(fields[k])).ToArray(),
             Field6 = headerLength,
             Code = code,

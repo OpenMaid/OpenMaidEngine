@@ -47,7 +47,7 @@ for name, p in sorted(files.items()):
             atype = dw[base + 2*a]; aval = dw[base + 2*a + 1]
             if atype == 2:  # inline string
                 if 0 <= aval < scr.nbody:
-                    txt, nd = sys4load._decode_string(dw, aval)
+                    txt, nd = sys4load._decode_string(dw, aval, text=scr.text)
                     if txt is None: str_bad += 1
                     else: str_ok += 1
                 else:

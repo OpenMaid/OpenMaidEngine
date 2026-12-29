@@ -67,10 +67,10 @@ public static class OmsCompiler
                                    ICollection<OmsWarning>? warnings = null, OmsResourceScope? resources = null)
     {
         ArgumentNullException.ThrowIfNull(unit);
-        var generator = new CodeGenerator(table, intrinsics, layout, modules, warnings, null, false, resources: resources);
+        var generator = new CodeGenerator(abiId, table, intrinsics, layout, modules, warnings, null, false, resources: resources);
         generator.EmitAll(unit.Body, unit.Span);
         generator.ResolveLabels();
-        return generator.Build(unit.Name, abiId);
+        return generator.Build(unit.Name);
     }
 
     /// <summary>Compiles a unit and reports where every label and linked library sub landed, for building decompiler
@@ -80,10 +80,10 @@ public static class OmsCompiler
                                         IntrinsicCatalog? intrinsics, Func<string, GameModule?>? modules, bool linkAll)
     {
         ArgumentNullException.ThrowIfNull(unit);
-        var generator = new CodeGenerator(table, intrinsics, layout, modules, null, null, linkAll);
+        var generator = new CodeGenerator(abiId, table, intrinsics, layout, modules, null, null, linkAll);
         generator.EmitAll(unit.Body, unit.Span);
         generator.ResolveLabels();
-        IrScript script = generator.Build(unit.Name, abiId);
+        IrScript script = generator.Build(unit.Name);
         return new OmsImage(script, generator.Labels, generator.Linked);
     }
 
@@ -100,12 +100,12 @@ public static class OmsCompiler
     {
         ArgumentNullException.ThrowIfNull(unit);
         ArgumentNullException.ThrowIfNull(reference);
-        var generator = new CodeGenerator(table, intrinsics, layout, modules, null, reference, false);
+        var generator = new CodeGenerator(abiId, table, intrinsics, layout, modules, null, reference, false);
         generator.EmitAll(unit.Body, unit.Span);
         generator.ResolveLabels();
         temps = generator.Fitted;
         derivedTempBase = generator.DerivedTempBase;
-        return generator.Build(unit.Name, abiId);
+        return generator.Build(unit.Name);
     }
 
     /// <summary>
@@ -120,11 +120,11 @@ public static class OmsCompiler
         ArgumentNullException.ThrowIfNull(unit);
         ArgumentNullException.ThrowIfNull(patchBase);
         if (!unit.IsPatch) throw new OmsCompileException(unit.Span, "not a patch unit");
-        var generator = new CodeGenerator(table, intrinsics, null, modules, warnings, null, false, patchBase, resources);
+        var generator = new CodeGenerator(abiId, table, intrinsics, null, modules, warnings, null, false, patchBase, resources);
         generator.EmitAll(unit.Body, unit.Span);
         generator.ResolveLabels();
-        IrScript built = generator.Build(unit.Name, abiId);
-        return generator.ToPlan(built, unit, abiId);
+        IrScript built = generator.Build(unit.Name);
+        return generator.ToPlan(built, unit);
     }
 
     /// <summary>First slot of the probe range <see cref="Fit"/> and pattern builders use for temporaries.</summary>
@@ -153,11 +153,13 @@ public static class OmsCompiler
 
     private sealed record LibrarySub(SubStatement Sub, string Module, IReadOnlyList<string> Labels);
 
-    private sealed class CodeGenerator(OpcodeTable? table, IntrinsicCatalog? intrinsics, OmsLayout? layout,
+    private sealed class CodeGenerator(string abiId, OpcodeTable? table, IntrinsicCatalog? intrinsics, OmsLayout? layout,
                                        Func<string, GameModule?>? modules, ICollection<OmsWarning>? warnings,
                                        IrScript? reference, bool linkAll, OmsPatchBase? patchBase = null,
                                        OmsResourceScope? resources = null)
     {
+        private readonly FileText _fileText = OmsCanonical.TextFor(layout?.Magic ?? abiId);
+
         /// <summary>The symbolic references of resource operands, in first-use order.</summary>
         private readonly List<string> _resources = new();
 
@@ -1491,7 +1493,7 @@ public static class OmsCompiler
                 case RawLabelRef label:
                     return LabelOperand(label.Name, label.Span);
                 case RawString text:
-                    _occurrences.Add(new Occurrence(EncodeText(text.Text, text.Span), text.Span));
+                    _occurrences.Add(new Occurrence(EncodeText(text.Text, _fileText, text.Span), text.Span));
                     return IrOperand.Data(2, _occurrences.Count - 1);
                 case RawArray array:
                     _occurrences.Add(new Occurrence(IrDataItem.FromInts(array.Values), array.Span));
@@ -1637,7 +1639,7 @@ public static class OmsCompiler
         }
 
         /// <summary>Patch mode: the plan of a built fragment (spec §10.3).</summary>
-        public OmsPatchPlan ToPlan(IrScript built, ScriptUnit unit, string abiId)
+        public OmsPatchPlan ToPlan(IrScript built, ScriptUnit unit)
         {
             OmsPatchBase base_ = patchBase!;
             List<IrInstruction> code = built.Code;
@@ -1738,7 +1740,7 @@ public static class OmsCompiler
         private static bool IsPending(IrOperand operand)
             => operand.Kind == IrOperandKind.CodeLabel && (operand.Value & PendingTag) != 0;
 
-        public IrScript Build(string name, string abiId)
+        public IrScript Build(string name)
         {
             // Occurrences are numbered in code order (expressions may create them in another order).
             var createdAt = new List<int>();
@@ -1812,8 +1814,7 @@ public static class OmsCompiler
             return new IrScript
             {
                 Name = name,
-                Magic = layout?.Magic != null
-                    ? System.Text.Encoding.ASCII.GetBytes(layout.Magic) : OmsCanonical.MagicFor(abiId),
+                Magic = OmsCanonical.MagicFor(layout?.Magic ?? abiId),
                 LocalCounts = layout?.LocalCounts ?? OmsCanonical.LocalCounts(_code, header, _declaredLocals),
                 Field6 = layout?.Field6 ?? header.Length,
                 Code = _code,
@@ -1829,15 +1830,15 @@ public static class OmsCompiler
     private static bool SameContent(IrDataItem a, IrDataItem b)
         => a.Text == null || b.Text == null || a.Text == b.Text;
 
-    private static IrDataItem EncodeText(string text, SourceSpan span)
+    private static IrDataItem EncodeText(string text, FileText fileText, SourceSpan span)
     {
         try
         {
-            return IrDataItem.FromText(text);
+            return IrDataItem.FromText(text, fileText);
         }
         catch (System.Text.EncoderFallbackException error)
         {
-            throw new OmsCompileException(span, $"text is not encodable in CP932: {error.Message}");
+            throw new OmsCompileException(span, $"text is not encodable in {fileText}: {error.Message}");
         }
     }
 }

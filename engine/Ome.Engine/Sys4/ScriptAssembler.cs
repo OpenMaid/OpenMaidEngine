@@ -8,12 +8,11 @@ namespace Ome.Engine.Sys4;
 ///
 /// <para>A string operand is written as <c>new Operand(2, stringIndex)</c>; the assembler lays strings
 /// out immediately after the code and patches each such operand's value to the string's dword offset,
-/// exactly as the compiler does. Strings are cp932, null-terminated, stored XOR-0xFFFFFFFF per dword
-/// (matching <see cref="Sys4StringCodec"/>).</para></summary>
+/// exactly as the compiler does. Strings are stored as the ABI's generation holds them
+/// (<see cref="FileText.EncodeScriptString"/>).</para></summary>
 public static class ScriptAssembler
 {
     private const int StringArgType = 2;
-    private static readonly Encoding Cp932 = Sys4TextEncoding.Replacing;
 
     /// <summary>A script of <paramref name="table"/>'s ABI, parsed with that table.</summary>
     public static Script Assemble(OpcodeTable table, string name,
@@ -29,8 +28,9 @@ public static class ScriptAssembler
                                        string abiId, int headerLength = ScriptHeaderLayout.ThreeTables)
     {
         ArgumentNullException.ThrowIfNull(abiId);
-        string magic = SysGeneration.All.Any(generation => abiId.StartsWith(generation.ScriptFamily, StringComparison.Ordinal))
-                       && abiId.Length <= 8 ? abiId : SysGeneration.Sys4.ScriptFamily;
+        SysGeneration? named = abiId.Length <= FileText.MagicLength ? SysGeneration.OfScript(abiId) : null;
+        FileText text = (named ?? SysGeneration.Sys4).Text;
+        string magic = named != null ? abiId : SysGeneration.Sys4.ScriptFamily;
         int codeLen = 0;
         foreach (var ins in instrs) codeLen += 1 + 2 * ins.Args.Length;
         var messageOffsets = new List<uint>();
@@ -47,7 +47,7 @@ public static class ScriptAssembler
         for (int i = 0; i < strings.Count; i++)
         {
             strOffset[i] = codeLen + messageOffsets.Count + strDwords.Count;
-            strDwords.AddRange(EncodeString(strings[i]));
+            strDwords.AddRange(text.EncodeScriptString(strings[i], replace: true));
         }
 
         var body = new List<uint>(codeLen + strDwords.Count);
@@ -64,7 +64,7 @@ public static class ScriptAssembler
         body.AddRange(messageOffsets);
         body.AddRange(strDwords);
 
-        int headerSize = ScriptHeaderLayout.BodyAt(headerLength);
+        int headerSize = ScriptHeaderLayout.BodyAt(text, headerLength);
         var fields = new int[ScriptHeaderLayout.MaxFields];
         fields[6] = headerLength;                  // F6 = bytes from itself to the body
         fields[7] = messageOffsets.Count;            // F7 = T1/read-message boundary count
@@ -73,21 +73,10 @@ public static class ScriptAssembler
         fields[12] = codeLen + messageOffsets.Count;
 
         var bytes = new byte[headerSize + body.Count * 4];
-        Encoding.ASCII.GetBytes(magic.PadRight(8)).CopyTo(bytes, 0);
+        text.MagicBytes(magic).CopyTo(bytes, 0);
         for (int k = 0; k < ScriptHeaderLayout.FieldCount(headerLength); k++)
-            BitConverter.GetBytes(fields[k]).CopyTo(bytes, ScriptHeaderLayout.FieldsAt + k * 4);
+            BitConverter.GetBytes(fields[k]).CopyTo(bytes, ScriptHeaderLayout.FieldsAt(text) + k * 4);
         for (int i = 0; i < body.Count; i++) BitConverter.GetBytes(body[i]).CopyTo(bytes, headerSize + i * 4);
         return bytes;
-    }
-
-    private static IEnumerable<uint> EncodeString(string text)
-    {
-        var raw = new List<byte>(Cp932.GetBytes(text)) { 0 };   // null terminator
-        while (raw.Count % 4 != 0) raw.Add(0);
-        for (int i = 0; i < raw.Count; i += 4)
-        {
-            uint le = (uint)(raw[i] | raw[i + 1] << 8 | raw[i + 2] << 16 | raw[i + 3] << 24);
-            yield return le ^ 0xFFFFFFFFu;
-        }
     }
 }

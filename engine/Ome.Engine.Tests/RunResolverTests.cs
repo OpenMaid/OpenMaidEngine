@@ -254,7 +254,7 @@ public sealed class RunResolverTests : IDisposable
 
         var error = Assert.Throws<RunResolutionException>(() => Resolve("--data-root", profile));
 
-        Assert.Contains($"install.root: {Path.Combine(_root, "install")} holds no readable SYS4INI.BIN", error.Message);
+        Assert.Contains($"install.root: {Path.Combine(_root, "install")} holds no readable SYS5INI.BIN", error.Message);
     }
 
     [Fact]

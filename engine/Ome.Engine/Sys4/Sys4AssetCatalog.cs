@@ -28,18 +28,17 @@ public sealed record AssetEntry(
 /// <summary>A real catalog entry paired with the packed resource id AGE uses at runtime.</summary>
 public sealed record PackedAssetEntry(long PackedId, AssetEntry Asset);
 
-/// <summary>Runtime parser and lookup views for a base catalog, SYS4INI.BIN or SYS3INI.BIN, which share one layout, and
+/// <summary>Runtime parser and lookup views for a base catalog of any generation, which share one layout, and
 /// its append mounts.</summary>
 public sealed class Sys4AssetCatalog
 {
-    private const int ArchiveNameSize = 256;
-    private const int RecordSize = 80;
-
     private readonly Dictionary<string, AssetEntry> _byName;
     private readonly Dictionary<string, (int Start, int End)> _sceneRanges;
     private readonly Dictionary<int, Sys4AssetCatalog> _appendPacks = new();
 
     public SysGeneration SysGeneration { get; }
+    /// <summary>How the catalog holds text, its generation's way.</summary>
+    public FileText Text => SysGeneration.Text;
     public string Magic { get; }
     public string Title { get; }
     public int PackId { get; }
@@ -176,19 +175,19 @@ public sealed class Sys4AssetCatalog
             ?? throw new InvalidDataException($"{name}: expected a catalog that starts with "
                 + string.Join(", ", SysGeneration.All.SelectMany(known => new[] { known.CatalogMagic, known.AppendMagic })));
 
-        int expandedSizeOffset = isAppend ? 0x110 : 0x12c;
-        int packedSizeOffset = isAppend ? 0x114 : 0x134;
-        if (data.Length < packedSizeOffset + 4)
+        var fields = new Sys4CatalogFields(generation.Text);
+        CatalogHeaderLayout header = isAppend ? CatalogHeaderLayout.OfAppend(generation.Text) : CatalogHeaderLayout.OfList(generation.Text);
+        if (data.Length < header.StreamAt)
             throw new InvalidDataException($"{name}: catalog header is truncated");
 
-        uint expandedSize = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(expandedSizeOffset, 4));
-        uint packedSize = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(packedSizeOffset, 4));
-        if (packedSize > data.Length - (packedSizeOffset + 4))
+        uint expandedSize = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(header.SizesAt + 4 * (isAppend ? 1 : 0), 4));
+        uint packedSize = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(header.PackedSizeAt, 4));
+        if (packedSize > data.Length - header.StreamAt)
             throw new InvalidDataException($"{name}: packed directory is truncated");
         if (expandedSize == 0 || expandedSize > int.MaxValue)
             throw new InvalidDataException($"{name}: invalid expanded size {expandedSize}");
 
-        var blob = LzssDecoder.Decode(data.AsSpan(packedSizeOffset + 4, checked((int)packedSize)),
+        var blob = LzssDecoder.Decode(data.AsSpan(header.StreamAt, checked((int)packedSize)),
                                       checked((int)expandedSize), name);
         int p = 0;
         uint ReadU32()
@@ -200,50 +199,50 @@ public sealed class Sys4AssetCatalog
         }
 
         uint archiveCount = ReadU32();
-        if (archiveCount is 0 or >= 0x1000 || archiveCount > (blob.Length - p) / ArchiveNameSize)
+        if (archiveCount is 0 or >= 0x1000 || archiveCount > (blob.Length - p) / fields.ArchiveNameSize)
             throw new InvalidDataException($"{name}: invalid archive count {archiveCount}");
         var archives = new List<string>(checked((int)archiveCount));
-        for (int i = 0; i < archiveCount; i++, p += ArchiveNameSize)
-            archives.Add(ReadCString(blob.AsSpan(p, ArchiveNameSize)));
+        for (int i = 0; i < archiveCount; i++, p += fields.ArchiveNameSize)
+            archives.Add(generation.Text.ReadField(blob.AsSpan(p, fields.ArchiveNameSize)));
 
         uint fileCount = ReadU32();
-        if (fileCount is 0 or >= 0x400000 || fileCount > (blob.Length - p) / RecordSize)
+        if (fileCount is 0 or >= 0x400000 || fileCount > (blob.Length - p) / fields.RecordSize)
             throw new InvalidDataException($"{name}: invalid file count {fileCount}");
         int packId = isAppend
-            ? checked((int)BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x108, 4))) : 0;
+            ? checked((int)BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(header.SelectorAt, 4))) : 0;
         // AGE uses SAR 24 before indexing its mount table, so selectors with the sign bit set do
         // not address slots 0x80..0xff. Reject them instead of inventing unsigned behavior.
         if (isAppend && packId is not (> 0 and < 0x80))
             throw new InvalidDataException($"{name}: invalid append pack selector {packId}");
 
         var slots = new List<AssetEntry>(checked((int)fileCount));
-        for (int i = 0; i < fileCount; i++, p += RecordSize)
+        for (int i = 0; i < fileCount; i++, p += fields.RecordSize)
         {
-            var row = blob.AsSpan(p, RecordSize);
-            string fileName = ReadCString(row[..64]);
-            int archiveId = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(row.Slice(64, 4)));
-            int fileNumber = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(row.Slice(68, 4)));
-            long offset = BinaryPrimitives.ReadUInt32LittleEndian(row.Slice(72, 4));
-            long size = BinaryPrimitives.ReadUInt32LittleEndian(row.Slice(76, 4));
+            var row = blob.AsSpan(p, fields.RecordSize);
+            string fileName = generation.Text.ReadField(row[..fields.NameSize]);
+            int archiveId = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(row.Slice(fields.NameSize, 4)));
+            int fileNumber = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(row.Slice(fields.NameSize + 4, 4)));
+            long offset = BinaryPrimitives.ReadUInt32LittleEndian(row.Slice(fields.NameSize + 8, 4));
+            long size = BinaryPrimitives.ReadUInt32LittleEndian(row.Slice(fields.NameSize + 12, 4));
             string archive = archiveId >= 0 && archiveId < archives.Count ? archives[archiveId] : "";
             bool placeholder = fileName is "" or "@";
             slots.Add(new AssetEntry(fileName, archive, offset, size, i, archiveId, fileNumber,
                                      placeholder, packId));
         }
 
-        string magic = ReadCString(data.AsSpan(0, Math.Min(8, data.Length)));
-        string title = ReadCString(data.AsSpan(8, Math.Min(256, data.Length - 8)));
+        string magic = generation.Text.ReadMagic(data);
+        string title = generation.Text.ReadField(data.AsSpan(header.TitleAt, header.TitleSize));
         IReadOnlyList<Sys4CatalogFont> fonts = [];
         IReadOnlyList<int> bgmTracks = [];
         Sys4StartupSettings startupSettings = isAppend ? Sys4StartupSettings.Empty
             : lenient ? Sys4StartupSettings.ParseTrailerLeniently(
-                blob, ref p, name, out fonts, out bgmTracks, out unreadTrailer, out trailerProblem)
-            : Sys4StartupSettings.ParseTrailer(blob, ref p, name, out fonts, out bgmTracks);
+                blob, ref p, name, generation.Text, out fonts, out bgmTracks, out unreadTrailer, out trailerProblem)
+            : Sys4StartupSettings.ParseTrailer(blob, ref p, name, generation.Text, out fonts, out bgmTracks);
         // A base catalog's header has the default screen; an append's has its selector there.
         Sys4LogicalCanvas canvas = isAppend ? Sys4LogicalCanvas.FromSettings(startupSettings)
             : Sys4LogicalCanvas.FromSettings(startupSettings,
-                BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(0x108, 4)),
-                BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(0x10c, 4)));
+                BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(header.CanvasAt, 4)),
+                BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(header.CanvasAt + 4, 4)));
         return new Sys4AssetCatalog(generation, magic, title, packId, archives, slots,
                                     startupSettings.Of(generation), fonts, bgmTracks,
                                     canvas);
@@ -382,13 +381,4 @@ public sealed class Sys4AssetCatalog
         }
         return ranges;
     }
-
-    private static string ReadCString(ReadOnlySpan<byte> bytes)
-    {
-        int zero = bytes.IndexOf((byte)0);
-        if (zero >= 0) bytes = bytes[..zero];
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        return Encoding.GetEncoding(932).GetString(bytes);
-    }
-
 }

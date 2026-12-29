@@ -1,4 +1,3 @@
-using System.Text;
 using Ome.Engine.Sys4;
 
 namespace Ome.Script.Ir;
@@ -37,7 +36,7 @@ public sealed record IrInstruction(int Opcode, IReadOnlyList<IrOperand> Operands
 
 public enum IrDataKind
 {
-    /// <summary>An XOR-0xFF CP932 string with its NUL and padding.</summary>
+    /// <summary>A masked string with its NUL and padding.</summary>
     String,
     /// <summary>An op-0x64 inline integer array: count followed by the values.</summary>
     IntArray,
@@ -51,22 +50,9 @@ public enum IrDataKind
 /// </summary>
 public sealed record IrDataItem(IrDataKind Kind, IReadOnlyList<uint> Dwords, string? Text = null, int? OriginalOffset = null)
 {
-    private static readonly Encoding Cp932 = CreateCp932();
-
-    // Encodes a decoded string back to its bytes, raw units included (Sys4TextEncoding).
-    private static Encoding CreateCp932() => Ome.Engine.Sys4.Sys4TextEncoding.Strict;
-
-    /// <summary>A string item in canonical layout: CP932 bytes, NUL, zero padding to a dword, each dword XOR 0xFFFFFFFF.</summary>
-    public static IrDataItem FromText(string text)
-    {
-        var bytes = new List<byte>(Cp932.GetBytes(text)) { 0 };
-        while (bytes.Count % 4 != 0) bytes.Add(0);
-        byte[] packed = bytes.ToArray();
-        var dwords = new uint[packed.Length / 4];
-        for (int i = 0; i < dwords.Length; i++)
-            dwords[i] = BitConverter.ToUInt32(packed, i * 4) ^ 0xFFFFFFFFu;
-        return new IrDataItem(IrDataKind.String, dwords, text);
-    }
+    /// <summary>A string item as a script of that text holds it (<see cref="FileText.EncodeScriptString"/>).</summary>
+    public static IrDataItem FromText(string text, FileText fileText)
+        => new(IrDataKind.String, fileText.EncodeScriptString(text), text);
 
     /// <summary>An inline integer array item: the count followed by the values, stored plainly.</summary>
     public static IrDataItem FromInts(IReadOnlyList<int> values)
@@ -98,8 +84,10 @@ public sealed class IrScript
     public const int LocalBankCount = 6;
 
     public string Name { get; init; } = "";
-    /// <summary>The eight-byte magic, e.g. "SYS4422 ".</summary>
+    /// <summary>The magic's bytes, eight characters in the generation's text, e.g. "SYS4422 ".</summary>
     public required byte[] Magic { get; init; }
+    /// <summary>How the script holds text, which its magic says.</summary>
+    public FileText FileText => SysGeneration.OfScript(Magic)?.Text ?? FileText.Cp932;
     /// <summary>Header F0..F5: integer, float, string, integer-reference, float-reference and string-reference local counts.</summary>
     public required int[] LocalCounts { get; init; }
     /// <summary>Header F6, the header's length from the field itself, which says how many tables it has

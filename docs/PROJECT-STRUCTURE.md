@@ -173,6 +173,10 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                         packages that no tool runs (`KOZUKURI_101.EXE`, `KOZUKURI_101M.EXE`,
 │   │                                         `KOZUKURI_AP01_SETUP.EXE` to `KOZUKURI_AP03_SETUP.EXE`). Its `AGE.EXE` is
 │   │                                         packed.
+│   ├── hyakusen/                             百千の定にかわたれし剋 (AGE 5.02, catalog `S5IC502`), the first SYS5 game, being
+│   │                                         added (backlog "Onboard 百千の定にかわたれし剋"). It has no profile yet.
+│   │                                         `SYS5INI.BIN` and loose files sit in its root, beside its archives and three
+│   │                                         official appends (`APPEND01`, `APPEND02` and `APPEND12`, `.AAI` and `.ALF`)
 │   └── labyrinth/                            天結いラビリンスマイスター (AGE 4.85Q, catalog `S4IC485`), the `labyrinth`
 │                                             profile's install, being added (backlog "Onboard
 │                                             天結いラビリンスマイスター"). 91 .BIN scripts (6 `$1$` append records
@@ -321,6 +325,7 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
     │   │   test_publish_github_release.py, test_write_ffmpeg_source_notice.py,
     │   │   test_release_workflow.py, test_reference_bundle.py,
     │   │   test_verify_windows_native.py       source-only bootstrap/package/publish/native regressions
+    │   ├── sys_generation.py                   the SYS generations: file marks, text, header offsets
     │   ├── sys4load.py                         loader + disassembler (opcode-decoding)
     │   ├── age_opcodes.py                      GENERATED complete Python ABI view (do not hand-edit)
     │   ├── opcodes_build.py                    generator/linter: vm-map/opcodes.toml -> derived runtime/reference views

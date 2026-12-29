@@ -48,7 +48,7 @@ public class OmsSourceTests
             Op(0x8c, IrOperand.Label(0, 0)),
             Op(0x05),
         ],
-        Data = [IrDataItem.FromText("「テスト\"引用\"」\\"), IrDataItem.FromInts([4, -2, 5])],
+        Data = [IrDataItem.FromText("「テスト\"引用\"」\\", FileText.Cp932), IrDataItem.FromInts([4, -2, 5])],
     };
 
     private static (byte[] Original, byte[] Rebuilt, OmsDecompilation Decompiled) RoundTrip(IrScript script)
@@ -132,7 +132,7 @@ public class OmsSourceTests
         IrScript added = OmsCompiler.Compile(Parser.ParseScript("script \"NEW.BIN\"\nrun 5\nexit\n", "new.oms"), table.AbiId,
             table, null, intrinsics);
         byte[] bytes = IrEncoder.Encode(added);
-        Assert.Equal(ScriptHeaderLayout.TwoTables, BitConverter.ToInt32(bytes, ScriptHeaderLayout.LengthFieldAt));
+        Assert.Equal(ScriptHeaderLayout.TwoTables, BitConverter.ToInt32(bytes, ScriptHeaderLayout.LengthFieldAt(FileText.Cp932)));
         Script loaded = Sys4Loader.Parse(bytes, table, "NEW.BIN");
         Assert.Equal(("SYS3087", 1, 0), (loaded.EngineRevision, loaded.ScriptCallOffsets.Count, loaded.LocalCallOffsets.Count));
 

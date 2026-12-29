@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Text;
 using Ome.Engine.Sys4;
 
 namespace Ome.Engine.Profiles;
@@ -24,40 +23,23 @@ public sealed record GameCatalogIdentity
         => string.Equals(CatalogRevision, other.CatalogRevision, StringComparison.Ordinal)
            && string.Equals(Title, other.Title, StringComparison.Ordinal);
 
-    /// <summary>Read only the fixed identity header of a catalog, SYS4INI's or SYS3INI's; no directory decompression
-    /// occurs.</summary>
+    /// <summary>Read only the fixed identity header of a game's catalog, of any generation; no directory decompression
+    /// occurs. One of no known generation reads as cp932, for a message that names it.</summary>
     public static GameCatalogIdentity ReadSys4IniHeader(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        const int magicSize = 8;
-        const int titleSize = 256;
-        var header = new byte[magicSize + titleSize];
+        var header = new byte[FileText.MagicLength * FileText.Utf16.CharacterSize + CatalogHeaderLayout.OfList(FileText.Utf16).TitleSize];
+        int read;
         using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
-        {
-            int total = 0;
-            while (total < header.Length)
-            {
-                int read = stream.Read(header, total, header.Length - total);
-                if (read == 0) break;
-                total += read;
-            }
-            if (total < header.Length)
-                throw new InvalidDataException(
-                    $"{Path.GetFileName(path)}: catalog identity header is truncated");
-        }
+            read = stream.ReadAtLeast(header, header.Length, throwOnEndOfStream: false);
 
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        Encoding cp932 = Encoding.GetEncoding(932);
+        FileText text = SysGeneration.OfCatalog(header)?.Text ?? FileText.Cp932;
+        CatalogHeaderLayout layout = CatalogHeaderLayout.OfList(text);
+        if (read < layout.TitleAt + layout.TitleSize)
+            throw new InvalidDataException(
+                $"{Path.GetFileName(path)}: catalog identity header is truncated");
         return new GameCatalogIdentity(
-            DecodeFixed(header.AsSpan(0, magicSize), Encoding.ASCII),
-            DecodeFixed(header.AsSpan(magicSize, titleSize), cp932));
-    }
-
-    private static string DecodeFixed(ReadOnlySpan<byte> bytes, Encoding encoding)
-    {
-        int zero = bytes.IndexOf((byte)0);
-        if (zero >= 0) bytes = bytes[..zero];
-        return encoding.GetString(bytes);
+            text.ReadMagic(header), text.ReadField(header.AsSpan(layout.TitleAt, layout.TitleSize)));
     }
 }
 

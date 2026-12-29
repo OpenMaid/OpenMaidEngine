@@ -8,11 +8,10 @@ namespace Ome.Script.Compile;
 public static class OmsCanonical
 {
     /// <summary>The script magic implied by an engine ABI id: "SYS4422" → "SYS4422 ".</summary>
-    public static byte[] MagicFor(string abiId)
-    {
-        string text = abiId.Length >= 8 ? abiId[..8] : abiId.PadRight(8);
-        return System.Text.Encoding.ASCII.GetBytes(text);
-    }
+    public static byte[] MagicFor(string abiId) => TextFor(abiId).MagicBytes(abiId);
+
+    /// <summary>How a script of an engine ABI holds text: as its generation's files do.</summary>
+    public static FileText TextFor(string abiId) => SysGeneration.OfScript(abiId)?.Text ?? FileText.Cp932;
 
     /// <summary>Header F0..F5: per local bank, the slots up to the highest one used, and <paramref name="header"/>'s spare
     /// ones (1, and 2 for <c>SYS3087</c>), which an unused bank has too. Declared local

@@ -1,5 +1,4 @@
 using Ome.Engine.Model;
-using System.Text;
 namespace Ome.Engine.Sys4;
 public static class Sys4Loader
 {
@@ -10,18 +9,18 @@ public static class Sys4Loader
 
     public static Script Parse(byte[] data, OpcodeTable table, string name = "", uint packedId = 0)
     {
-        if (data.Length < ScriptHeaderLayout.LengthFieldAt + 4) throw new InvalidDataException($"{name}: too small");
-        if (SysGeneration.OfScript(data) == null) throw new InvalidDataException($"{name}: bad magic");
+        if (data.Length < ScriptHeaderLayout.SmallestSize) throw new InvalidDataException($"{name}: too small");
+        FileText text = SysGeneration.OfScript(data)?.Text ?? throw new InvalidDataException($"{name}: bad magic");
         if (data.Length % 4 != 0) throw new InvalidDataException($"{name}: not dword-aligned");
-        string engineRevision = Encoding.ASCII.GetString(data, 0, 8).TrimEnd('\0', ' ');
+        string engineRevision = text.ReadMagic(data).TrimEnd(' ');
 
-        int headerLength = ScriptHeaderLayout.Read(data, name);
-        int bodyAt = ScriptHeaderLayout.BodyAt(headerLength);
+        int headerLength = ScriptHeaderLayout.Read(data, text, name);
+        int bodyAt = ScriptHeaderLayout.BodyAt(text, headerLength);
 
         // A header without T3 leaves its count and offset at 0: an empty table.
         var fields = new int[ScriptHeaderLayout.MaxFields];
         for (int k = 0; k < ScriptHeaderLayout.FieldCount(headerLength); k++)
-            fields[k] = BitConverter.ToInt32(data, ScriptHeaderLayout.FieldsAt + k * 4);
+            fields[k] = BitConverter.ToInt32(data, ScriptHeaderLayout.FieldsAt(text) + k * 4);
         int nbody = (data.Length - bodyAt) / 4;
         var dw = new uint[nbody];
         for (int k = 0; k < nbody; k++) dw[k] = BitConverter.ToUInt32(data, bodyAt + k * 4);
@@ -34,7 +33,7 @@ public static class Sys4Loader
             || messageTableOffset > nbody || messageCount > nbody - messageTableOffset)
             throw new InvalidDataException($"{name}: invalid T1 read-message table");
         var (instrs, strings) = DecodeCode(
-            dw, fields, nbody, table, engineRevision, name, packedId);
+            dw, fields, nbody, table, text, engineRevision, name, packedId);
         int[] messageOffsets = ReadOffsetTable(dw, messageCount, messageTableOffset, nbody, name, "T1 read-message");
         int[] scriptCallOffsets = ReadOffsetTable(dw, fields[9], fields[10], nbody, name, "T2 script-call");
         int[] localCallOffsets = ReadOffsetTable(dw, fields[11], fields[12], nbody, name, "T3 local-call");
@@ -70,7 +69,7 @@ public static class Sys4Loader
     }
 
     private static (Instruction[], Dictionary<int, string>)
-        DecodeCode(uint[] dw, int[] fields, int nbody, OpcodeTable table,
+        DecodeCode(uint[] dw, int[] fields, int nbody, OpcodeTable table, FileText fileText,
                    string engineRevision, string scriptName, uint packedId)
     {
         int codeEnd = fields[8];                       // F8; shrinks to first inline string/array offset
@@ -101,7 +100,7 @@ public static class Sys4Loader
                     if (aval < codeEnd) codeEnd = (int)aval;
                     if (!strings.ContainsKey((int)aval))
                     {
-                        var (text, _) = Sys4StringCodec.Decode(dw, (int)aval);
+                        var (text, _) = fileText.DecodeScriptString(dw, (int)aval);
                         if (text != null) strings[(int)aval] = text;
                     }
                 }

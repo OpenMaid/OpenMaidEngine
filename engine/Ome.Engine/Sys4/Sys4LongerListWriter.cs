@@ -11,9 +11,6 @@ namespace Ome.Engine.Sys4;
 /// </summary>
 public static class Sys4LongerListWriter
 {
-    /// <summary>The sizes in the header: the directory's as it was before compression, its size once expanded, and its
-    /// packed size, before the stream itself.</summary>
-    private const int SizesOffset = 0x12c, StreamOffset = SizesOffset + 12;
     private const string EmptyName = "@";
 
     /// <summary>A new file: the number the game's scripts use for it, and its record's name.</summary>
@@ -38,29 +35,32 @@ public static class Sys4LongerListWriter
         if (files.GroupBy(file => file.Number).FirstOrDefault(group => group.Count() > 1) is { } twice)
             throw new ArgumentException($"{string.Join(" and ", twice.Select(file => file.Name))} both have number {twice.Key}", nameof(archives));
 
-        int packedSize = BinaryPrimitives.ReadInt32LittleEndian(installed.AsSpan(SizesOffset + 8));
-        byte[] directory = LzssDecoder.Decode(installed.AsSpan(StreamOffset, packedSize),
-                                              BinaryPrimitives.ReadInt32LittleEndian(installed.AsSpan(SizesOffset)), name);
-        int archivesEnd = 4 + ownArchives * Sys4CatalogFields.ArchiveNameSize;
-        int recordsEnd = archivesEnd + 4 + own * Sys4CatalogFields.RecordSize;
+        FileText text = list.Text;
+        var fields = new Sys4CatalogFields(text);
+        CatalogHeaderLayout header = CatalogHeaderLayout.OfList(text);
+        int packedSize = BinaryPrimitives.ReadInt32LittleEndian(installed.AsSpan(header.PackedSizeAt));
+        byte[] directory = LzssDecoder.Decode(installed.AsSpan(header.StreamAt, packedSize),
+                                              BinaryPrimitives.ReadInt32LittleEndian(installed.AsSpan(header.SizesAt)), name);
+        int archivesEnd = 4 + ownArchives * fields.ArchiveNameSize;
+        int recordsEnd = archivesEnd + 4 + own * fields.RecordSize;
         int count = files.Max(file => file.Number) + 1;
-        var longer = new byte[directory.Length + archives.Count * Sys4CatalogFields.ArchiveNameSize
-                              + (count - own) * Sys4CatalogFields.RecordSize];
+        var longer = new byte[directory.Length + archives.Count * fields.ArchiveNameSize
+                              + (count - own) * fields.RecordSize];
 
         BinaryPrimitives.WriteInt32LittleEndian(longer, ownArchives + archives.Count);
         directory.AsSpan(4, archivesEnd - 4).CopyTo(longer.AsSpan(4));
         int p = archivesEnd;
         foreach (Archive archive in archives)
         {
-            Sys4CatalogFields.Text(longer.AsSpan(p, Sys4CatalogFields.ArchiveNameSize), archive.Name, "archive name");
-            p += Sys4CatalogFields.ArchiveNameSize;
+            text.WriteField(longer.AsSpan(p, fields.ArchiveNameSize), archive.Name, "archive name");
+            p += fields.ArchiveNameSize;
         }
         BinaryPrimitives.WriteInt32LittleEndian(longer.AsSpan(p), count);
         p += 4;
         directory.AsSpan(archivesEnd + 4, recordsEnd - archivesEnd - 4).CopyTo(longer.AsSpan(p));
-        Span<byte> RowOf(int number) => longer.AsSpan(p + number * Sys4CatalogFields.RecordSize, Sys4CatalogFields.RecordSize);
+        Span<byte> RowOf(int number) => longer.AsSpan(p + number * fields.RecordSize, fields.RecordSize);
         for (int number = own; number < count; number++)
-            Sys4CatalogFields.Record(RowOf(number), EmptyName, 0, 0, uint.MaxValue, 0);
+            fields.Record(RowOf(number), EmptyName, 0, 0, uint.MaxValue, 0);
         var contents = new List<byte[]>();
         for (int k = 0; k < archives.Count; k++)
         {
@@ -70,18 +70,18 @@ public static class Sys4LongerListWriter
             {
                 File file = archives[k].Files[j];
                 RowOf(file.Number).Clear();
-                Sys4CatalogFields.Record(RowOf(file.Number), file.Name, ownArchives + k, j, offsets[j], file.Bytes.Length);
+                fields.Record(RowOf(file.Number), file.Name, ownArchives + k, j, offsets[j], file.Bytes.Length);
             }
         }
-        directory.AsSpan(recordsEnd).CopyTo(longer.AsSpan(p + count * Sys4CatalogFields.RecordSize));
+        directory.AsSpan(recordsEnd).CopyTo(longer.AsSpan(p + count * fields.RecordSize));
 
         byte[] packed = Sys4CatalogFields.Pack(longer);
-        var written = new byte[StreamOffset + packed.Length];
-        installed.AsSpan(0, SizesOffset).CopyTo(written);
-        BinaryPrimitives.WriteInt32LittleEndian(written.AsSpan(SizesOffset), longer.Length);
-        BinaryPrimitives.WriteInt32LittleEndian(written.AsSpan(SizesOffset + 4), longer.Length);
-        BinaryPrimitives.WriteInt32LittleEndian(written.AsSpan(SizesOffset + 8), packed.Length);
-        packed.CopyTo(written, StreamOffset);
+        var written = new byte[header.StreamAt + packed.Length];
+        installed.AsSpan(0, header.SizesAt).CopyTo(written);
+        BinaryPrimitives.WriteInt32LittleEndian(written.AsSpan(header.SizesAt), longer.Length);
+        BinaryPrimitives.WriteInt32LittleEndian(written.AsSpan(header.SizesAt + 4), longer.Length);
+        BinaryPrimitives.WriteInt32LittleEndian(written.AsSpan(header.PackedSizeAt), packed.Length);
+        packed.CopyTo(written, header.StreamAt);
         return (written, contents);
     }
 }

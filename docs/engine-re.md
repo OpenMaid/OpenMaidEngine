@@ -15511,7 +15511,7 @@ Native accepts any byte in a string, control characters included.
 A scan of every type-2 operand in Himegari and Kamidori (the clean and the translated install) found one such string,
 in the translated Kamidori: `SC2310@0x1232`'s `show-text` begins with a tab.
 
-**Port:** `Sys4StringCodec` (and its twin in `tools/sys4load.py`) decodes bytes below `0x80` as single-byte
+**Port:** `FileText.DecodeScriptString` (and its twin in `tools/sys4load.py`) decodes bytes below `0x80` as single-byte
 characters, so the string decodes whole and encodes back to the same bytes. The as-written text path encodes the tab
 back to `0x09` and draws GDI's glyph, as native does. Presented text (a language package) draws no glyph for a control
 character.

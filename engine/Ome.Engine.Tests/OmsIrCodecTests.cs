@@ -3,6 +3,8 @@ using Ome.Engine.Profiles;
 using Ome.Engine.Sys4;
 using Ome.Script.Abi;
 using Ome.Script.Ir;
+using Ome.Script.Text;
+using Ome.Script;
 using Xunit;
 
 /// <summary>Open Maid Script gate 1: the intermediate form decodes and re-encodes SYS4 scripts byte for byte.</summary>
@@ -46,7 +48,7 @@ public class OmsIrCodecTests
         ],
         Data =
         [
-            IrDataItem.FromText("「テスト」"),
+            IrDataItem.FromText("「テスト」", FileText.Cp932),
             IrDataItem.FromInts([4, 0, 5, 0, 538]),
             new IrDataItem(IrDataKind.Raw, [0xFFFFFFFF, 0x12345678]),             // unreferenced data
         ],
@@ -87,7 +89,7 @@ public class OmsIrCodecTests
         Assert.Equal((1, 1, 2), (Field(7), Field(9), Field(11)));        // one 0x71, one 0x03, two 0x8f sites
         Assert.Equal(Field(8) + Field(7), Field(10));
         Assert.Equal(Field(10) + Field(9), Field(12));
-        Assert.Equal(ScriptHeaderLayout.BodyAt(ScriptHeaderLayout.ThreeTables) + 4 * (Field(12) + Field(11)), bytes.Length);
+        Assert.Equal(ScriptHeaderLayout.BodyAt(FileText.Cp932, ScriptHeaderLayout.ThreeTables) + 4 * (Field(12) + Field(11)), bytes.Length);
     }
 
     /// <summary>AGE 0.87D's header has two tables: the body starts eight bytes earlier, and the code's local calls have no
@@ -112,16 +114,45 @@ public class OmsIrCodecTests
         Assert.Equal(sample.Code.Select(i => i.Opcode), decoded.Code.Select(i => i.Opcode));
         Assert.Equal(bytes, IrEncoder.Encode(decoded));
 
-        BitConverter.GetBytes(0x18).CopyTo(bytes, ScriptHeaderLayout.LengthFieldAt);
+        BitConverter.GetBytes(0x18).CopyTo(bytes, ScriptHeaderLayout.LengthFieldAt(FileText.Cp932));
         Assert.Contains("unsupported header length 0x18",
             Assert.Throws<InvalidDataException>(() => IrDecoder.Decode(bytes, Table, Contracts)).Message);
+    }
+
+    /// <summary>A SYS5 script holds its magic and strings in UTF-16, so its body starts eight bytes further on.</summary>
+    [Fact]
+    public void ASys5ScriptRoundTripsInItsOwnText()
+    {
+        IrScript four = Sample(), sample = new()
+        {
+            Name = four.Name, Magic = FileText.Utf16.MagicBytes("SYS5502"), LocalCounts = four.LocalCounts, Code = four.Code,
+            Data = [IrDataItem.FromText("한「テスト」", FileText.Utf16), .. four.Data.Skip(1)],
+        };
+        byte[] bytes = IrEncoder.Encode(sample);
+        Assert.Equal(0x1c, BitConverter.ToInt32(bytes, 0x28));
+        IrScript decoded = IrDecoder.Decode(bytes, Table, Contracts, sample.Name);
+        Assert.Same(FileText.Utf16, decoded.FileText);
+        Assert.Equal("한「テスト」", decoded.Data[0].Text);
+        Assert.Equal(bytes, IrEncoder.Encode(decoded));
+
+        Script loaded = Sys4Loader.Parse(bytes, Table, sample.Name);
+        Assert.Equal("SYS5502", loaded.EngineRevision);
+        Assert.Equal(["한「テスト」"], loaded.Strings.Values);
+
+        byte[] rebuilt = OmsSourceRoundTrip.RoundTrip(bytes, sample.Name, Table, Contracts, out OmsDecompilation decompiled);
+        Assert.Equal("SYS5502 ", decompiled.Layout.Magic);     // the table's ABI is another
+        Assert.Equal(bytes, rebuilt);
+        Assert.Throws<ArgumentException>(() => IrEncoder.Encode(new IrScript
+        {
+            Magic = "SYS5502 "u8.ToArray()[..7], LocalCounts = four.LocalCounts, Code = four.Code, Data = four.Data,
+        }));
     }
 
     [Fact]
     public void ExplicitTablesAndNonCanonicalStringPaddingSurviveTheRoundTrip()
     {
         IrScript sample = Sample(new IrTables([0x5u], [], [0x3u]));
-        uint[] padded = IrDataItem.FromText("あ").Dwords.ToArray();
+        uint[] padded = IrDataItem.FromText("あ", FileText.Cp932).Dwords.ToArray();
         padded[^1] ^= 0x00AA0000;                         // non-zero padding byte after the NUL
         sample.Data[0] = new IrDataItem(IrDataKind.String, padded, "あ");
         byte[] bytes = IrEncoder.Encode(sample);

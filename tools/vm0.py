@@ -82,7 +82,7 @@ class VM:
         e = self.scr.strings.get(off)
         if e is not None:
             return e[0]
-        txt, _ = sys4load._decode_string(self.scr.dwords, off)
+        txt, _ = sys4load._decode_string(self.scr.dwords, off, text=self.scr.text)
         return txt if txt is not None else ""
 
     def read(self, op):

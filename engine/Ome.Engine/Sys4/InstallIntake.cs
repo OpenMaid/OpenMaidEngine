@@ -106,7 +106,6 @@ public sealed record InstallIntakeReport
 /// </summary>
 public static class InstallIntake
 {
-    private const int HeaderBytes = 0x12c, SavedPrefixOffset = 0xf0, BankSizesOffset = 0x114;
     private const int TopScriptsShown = 5;
 
     /// <summary>The engine's executable, in the order it is looked for: めいどいんばに～'s is the second.</summary>
@@ -242,8 +241,8 @@ public static class InstallIntake
             Title = identity.Title,
             MatchingProfile = registry.Profiles.FirstOrDefault(profile => profile.Matches(identity))?.Id,
             Executable = Executable(root),
-            SavedPrefix = HeaderCounts(catalogBytes, SavedPrefixOffset),
-            BankSizes = HeaderCounts(catalogBytes, BankSizesOffset),
+            SavedPrefix = HeaderCounts(catalogBytes, header => header.SavedPrefixAt),
+            BankSizes = HeaderCounts(catalogBytes, header => header.BankSizesAt),
             CatalogProblem = catalogProblem,
             Archives = catalog?.Archives ?? [],
             Entries = catalog?.Files.Count ?? 0,
@@ -321,7 +320,7 @@ public static class InstallIntake
         {
             if (!path.EndsWith(".BIN", StringComparison.OrdinalIgnoreCase)) continue;
             byte[] data = File.ReadAllBytes(path);
-            if (data.AsSpan().StartsWith("SYS"u8))
+            if (FileText.Cp932.StartsWith(data, "SYS") || FileText.Utf16.StartsWith(data, "SYS"))
                 yield return (Path.GetFileName(path), 0, () => data);
         }
     }
@@ -345,7 +344,8 @@ public static class InstallIntake
             try
             {
                 byte[] data = read();
-                string revision = Encoding.ASCII.GetString(data, 0, Math.Min(8, data.Length)).TrimEnd('\0', ' ');
+                string revision = (SysGeneration.OfScript(data)?.Text ?? (FileText.Utf16.StartsWith(data, "SYS") ? FileText.Utf16 : FileText.Cp932))
+                    .ReadMagic(data).TrimEnd(' ');
                 revisions[revision] = revisions.GetValueOrDefault(revision) + 1;
                 Script script = Sys4Loader.Parse(data, table, name, packedId);
                 instructions += script.Instructions.Count;
@@ -390,10 +390,14 @@ public static class InstallIntake
         return types;
     }
 
-    private static int[] HeaderCounts(byte[] catalog, int offset)
-        => catalog.Length < HeaderBytes || SysGeneration.OfCatalog(catalog) == null ? []
+    private static int[] HeaderCounts(byte[] catalog, Func<CatalogHeaderLayout, int> offsetOf)
+    {
+        if (SysGeneration.OfCatalog(catalog) is not { } generation) return [];
+        CatalogHeaderLayout header = CatalogHeaderLayout.OfList(generation.Text);
+        return catalog.Length < header.SizesAt ? []
             : Enumerable.Range(0, 6)
-                .Select(k => BinaryPrimitives.ReadInt32LittleEndian(catalog.AsSpan(offset + 4 * k, 4))).ToArray();
+                .Select(k => BinaryPrimitives.ReadInt32LittleEndian(catalog.AsSpan(offsetOf(header) + 4 * k, 4))).ToArray();
+    }
 
     private static IntakeExecutable? Executable(string root)
     {

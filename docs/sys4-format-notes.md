@@ -1320,6 +1320,47 @@ dwords and then the six banks whole: `SAVEX.DAT`, written by native 0.87D with t
 30,368 bytes, 6 + 7,586 dwords. The pointer banks hold addresses of the process that wrote them, so they mean nothing to
 a reader. The port writes the same payload and header for the same cells, and native reads the port's file (2026-12-25).
 
+## SYS5 catalogs and scripts — OBSERVED (2026-12-28)
+
+Read from one install: 百千の定にかわたれし剋 (`games/hyakusen`, catalog `S5IC502 `, scripts `SYS5502 `, AGE 5.02). Its catalog has
+35,700 records in eight archives, and three appends (`S5AC502 `, selectors 1, 2 and 12) have 950, 1,689 and 264.
+
+**Every format is SYS4's, with its text in UTF-16** (little-endian): the magics, the names, the settings and the scripts' strings.
+Numbers, the LZSS stream and the instruction encoding are the same. A field that held n bytes of cp932 holds n characters of two bytes,
+so everything after it lies further on. `CatalogHeaderLayout` and `ScriptHeaderLayout` (and their twin
+`tools/sys_generation.py`) compute the offsets from that:
+
+| Field | SYS3 and SYS4 | SYS5 |
+|---|---|---|
+| Title, after the 8-character magic: 232 characters in a game's own list, 256 in an append | `0x8` | `0x10` |
+| List: the six saved-prefix counts | `0xf0` | `0x1e0` |
+| List: the default screen | `0x108` | `0x1f8` |
+| List: the six full bank sizes | `0x114` | `0x204` |
+| List: the directory's expanded size, twice | `0x12c` | `0x21c` |
+| List: its packed size, then the stream | `0x134`, `0x138` | `0x224`, `0x228` |
+| Append: its selector | `0x108` | `0x210` |
+| Append: the expanded size, twice | `0x10c` | `0x214` |
+| Append: the packed size, then the stream | `0x114`, `0x118` | `0x21c`, `0x220` |
+| Directory: an archive's name (256 characters) | 256 bytes | 512 bytes |
+| Directory: a record, a 64-character name and four numbers | 80 bytes | 144 bytes |
+| Script: the fields F0 to F12 | `0x8` | `0x10` |
+| Script: the length field, F6 | `0x20` | `0x28` |
+| Script: the body, with three tables | `0x3c` | `0x44` |
+
+- **After a name's NUL come leftovers**, not zeros, in the installed catalogs. A reader stops at the NUL.
+- **The trailer's three blocks have a unit each.** The music lists are numbers, as before. The settings block's length counts
+  characters: 1,015 for 57 pairs, so 2,030 bytes. The font list's length counts bytes: 26, for file `0x26` and `AGE Extend`.
+- **`LANGUAGE`** is a settings key no earlier game has.
+- **A script's string** ends at a zero character, not a zero byte, and is filled up to a dword. Each byte is stored XOR `0xff`,
+  as in SYS4. A lone surrogate would be kept as it is; cp932's raw scalars (`Sys4TextEncoding`) have no use here.
+
+**Checked** over all 1,279 scripts of the catalogs: 4,803,198 instructions of 356 opcodes decode with the registry's operand counts, each
+script encodes back to the same bytes from the intermediate form and from its Open Maid Script source, every header has three
+tables, and T1 to T3 are the lists SYS4's compiler writes.
+
+What the engine does with the text is in the SYS5 design (`superpowers/specs/2026-12-28-sys5-design.md`, §5) until 5.02 has its section in
+`engine-re.md`. Its saves are not read yet.
+
 ## Patch-override caveat (re-confirmed)
 
 49 loose script `.BIN` files in the game root shadow DATA1 copies at runtime and differ slightly in size;

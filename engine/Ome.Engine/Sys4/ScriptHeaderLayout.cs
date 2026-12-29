@@ -12,29 +12,40 @@ public sealed record ScriptHeaderForm(int Length = ScriptHeaderLayout.ThreeTable
 /// (<see cref="Model.OpcodeTable.ScriptHeader"/>).</summary>
 public static class ScriptHeaderLayout
 {
-    /// <summary>Where the length field is, and the two values it has in the games' scripts.</summary>
-    public const int LengthFieldAt = 0x20, TwoTables = 0x14, ThreeTables = 0x1C;
+    /// <summary>The two values the length field has in the games' scripts.</summary>
+    public const int TwoTables = 0x14, ThreeTables = 0x1C;
 
-    /// <summary>The header fields F0 to F12, which follow the eight-byte magic; a header of two tables ends at F10.</summary>
-    public const int FieldsAt = 8, MaxFields = 13;
+    /// <summary>The header fields F0 to F12; a header of two tables ends at F10.</summary>
+    public const int MaxFields = 13;
+
+    private const int LengthField = 6;
+
+    /// <summary>The fewest bytes a script of any generation has: enough to read its magic and its length field in cp932.</summary>
+    public const int SmallestSize = FileText.MagicLength + (LengthField + 1) * 4;
+
+    /// <summary>Where the fields start, after the magic.</summary>
+    public static int FieldsAt(FileText text) => text.MagicSize;
+
+    /// <summary>Where the length field is.</summary>
+    public static int LengthFieldAt(FileText text) => FieldsAt(text) + LengthField * 4;
 
     public static bool IsKnown(long length) => length is TwoTables or ThreeTables;
 
     /// <summary>Where the body starts, in bytes.</summary>
-    public static int BodyAt(int length) => LengthFieldAt + length;
+    public static int BodyAt(FileText text, int length) => LengthFieldAt(text) + length;
 
-    public static int FieldCount(int length) => (BodyAt(length) - FieldsAt) / 4;
+    public static int FieldCount(int length) => LengthField + length / 4;
 
     /// <summary>Whether the header has the third table, T3 (local-call sites).</summary>
     public static bool HasLocalCallTable(int length) => length == ThreeTables;
 
     /// <summary>The length field of a script file, checked: one of the two known values, with a body behind it.</summary>
-    public static int Read(ReadOnlySpan<byte> script, string name)
+    public static int Read(ReadOnlySpan<byte> script, FileText text, string name)
     {
-        if (script.Length < LengthFieldAt + 4) throw new InvalidDataException($"{name}: too small");
-        int length = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(script[LengthFieldAt..]);
+        if (script.Length < LengthFieldAt(text) + 4) throw new InvalidDataException($"{name}: too small");
+        int length = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(script[LengthFieldAt(text)..]);
         if (!IsKnown(length)) throw new InvalidDataException($"{name}: unsupported header length 0x{length:x}");
-        if (script.Length < BodyAt(length)) throw new InvalidDataException($"{name}: too small");
+        if (script.Length < BodyAt(text, length)) throw new InvalidDataException($"{name}: too small");
         return length;
     }
 }

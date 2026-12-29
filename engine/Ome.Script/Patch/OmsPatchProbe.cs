@@ -37,7 +37,7 @@ public static class OmsPatchProbe
         // A script with no code has nothing to probe (神のラプソディ's DEBUGADV2.BIN). The note's text would be data
         // that no instruction names, and the reader ends the code at F8, after the data, so it would read it as code.
         if (n == 0) return plan;
-        if (hasNote) plan.Data.Add(OmsPatchDataItem.From(IrDataItem.FromText(NoteText)));
+        if (hasNote) plan.Data.Add(OmsPatchDataItem.From(IrDataItem.FromText(NoteText, script.FileText)));
         OmsPatchInstruction note = hasNote
             ? new(OmsCompiler.Comment, [OmsPatchOperand.Data(2, 0)])
             : new(OmsCompiler.Mov, [OmsPatchOperand.Literal(3, 0), OmsPatchOperand.Literal(3, 0)]);

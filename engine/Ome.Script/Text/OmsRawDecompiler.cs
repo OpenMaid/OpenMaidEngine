@@ -117,7 +117,7 @@ public static class OmsRawDecompiler
     {
         var layout = new OmsLayout();
         if (!script.Magic.AsSpan().SequenceEqual(OmsCanonical.MagicFor(abiId)))
-            layout.Magic = Encoding.ASCII.GetString(script.Magic);
+            layout.Magic = script.FileText.ReadMagic(script.Magic);
         if (script.Field6 != header.Length) layout.Field6 = script.Field6;
         if (!script.LocalCounts.SequenceEqual(OmsCanonical.LocalCounts(script.Code, header)))
             layout.LocalCounts = script.LocalCounts.ToArray();
@@ -145,7 +145,7 @@ public static class OmsRawDecompiler
             IrDataItem data = script.Data[item];
             IReadOnlyList<uint>? canonicalDwords = data.Kind switch
             {
-                IrDataKind.String => TryEncode(data.Text ?? ""),
+                IrDataKind.String => TryEncode(data.Text ?? "", script.FileText),
                 IrDataKind.IntArray => IrDataItem.FromInts(data.Dwords.Skip(1).Select(d => unchecked((int)d)).ToArray()).Dwords,
                 _ => data.Dwords,
             };
@@ -161,9 +161,9 @@ public static class OmsRawDecompiler
         return layout;
     }
 
-    private static IReadOnlyList<uint>? TryEncode(string text)
+    private static IReadOnlyList<uint>? TryEncode(string text, FileText fileText)
     {
-        try { return IrDataItem.FromText(text).Dwords; }
+        try { return IrDataItem.FromText(text, fileText).Dwords; }
         catch (EncoderFallbackException) { return null; }
     }
 }

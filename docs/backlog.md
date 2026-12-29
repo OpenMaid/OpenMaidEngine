@@ -957,7 +957,7 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     - being closest in time gives SYS3 no advantage. Only 0.87D plays the tracks of a disc, and it takes no append catalog; for
       every other build the conversion makes files of the tracks;
     - bg1 asks for little: its full pictures are 640x480 in 256 colours, and 640x480 is AGE's default screen;
-    - SYS5 is not looked at yet.
+    - SYS5 is only being added now ("Onboard 百千の定にかわたれし剋").
 
     A second choice goes with it: keep to what that AGE can run (`native`), so that an original `AGE.EXE` can check the port, or
     use what only OME has (`extended`, whose compile mode is not built). The sample game can settle both. If it keeps the calls
@@ -965,6 +965,19 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 
   Done when the sample game ships and runs in CI, and bg1 and pg1 are each playable from the player's own copy or dropped with a
   reason. The first step is a design spec for games without an AGE install.
+- **Onboard 百千の定にかわたれし剋 (hyakusen, AGE 5.02, catalog `S5IC502`, scripts `SYS5502`).** The user, 2026-12-28, set its
+  install up as the next game. It is the first of SYS5, so its generation comes first, by the design
+  (`superpowers/specs/2026-12-28-sys5-design.md`), whose §9 has the milestones. The work is on `feature/sys5`, which reaches
+  `develop` only after SYS3 does.
+  - **Milestone 0 is done (2026-12-28): SYS5's files are read and written** (`sys4-format-notes.md`, "SYS5 catalogs and
+    scripts"). Every intake check passes: 1,279 scripts, 258 of them in three appends, 4,803,198 instructions, 356 distinct
+    opcodes, of which only `0x264` has no handler (9 sites in `ALLMAP`, `SHOWALLMAP` and `DRAWBF`). Saved prefix
+    `[1566473, 21, 3010, 1, 1, 1]`, full banks `[8056550, 50, 307892, 2, 2, 2]`.
+  - **Next is milestone 1:** the engine's pin, operand contracts and names, the revision diff against 4.85Q, the ABI layer,
+    the build and the profile.
+  - **To look at again:** the install's `AGE.exe` is identified by its hash for now; the user will take another look at it.
+
+  Done when it is P3 and M3 by `adding-a-game.md`.
 - **Onboard 蒼海のヴァルキュリア (soukaiv, AGE 4.24J, catalog `S4IC424`, scripts `SYS4424`).** The user, 2026-12-28, set its
   install up as the next game, the last of the Anastasia brand. The id is `soukaiv`, the install `games/soukaiv/`
   (`PROJECT-STRUCTURE.md`). It runs Himegari's engine byte for byte, the first game to share a build (`engine-re.md`,

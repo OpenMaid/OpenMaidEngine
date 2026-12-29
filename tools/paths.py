@@ -20,6 +20,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Sequence
 
+import sys_generation
+
 REPO = Path(__file__).resolve().parent.parent
 WORKSPACE = REPO.parent
 VM_MAP = REPO / "vm-map"
@@ -168,13 +170,13 @@ class ToolContext:
         )
 
 
-# The catalog of each SYS generation, in the order they are looked for (the runtime's SysGeneration.All).
-CATALOG_FILES = ("SYS4INI.BIN", "SYS3INI.BIN")
+# The catalog of each SYS generation, in the order they are looked for (sys_generation.ALL).
+CATALOG_FILES = tuple(generation.catalog_file for generation in sys_generation.ALL)
 
 
 def catalog_file(root: Path) -> Path:
     """The catalog in an install's root: the first generation's that is there, else where SYS4's would be."""
-    return next((root / name for name in CATALOG_FILES if (root / name).is_file()), root / CATALOG_FILES[0])
+    return next((root / name for name in CATALOG_FILES if (root / name).is_file()), root / sys_generation.SYS4.catalog_file)
 
 
 # The engine's executable, in the order it is looked for (the runtime's InstallIntake): 0.87D's is the second.

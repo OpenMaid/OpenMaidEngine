@@ -387,7 +387,7 @@ public class OmsPatchTests
         int[] offsets = OmsPatchBase.From(result.Script).Offsets.ToArray();
         Assert.Equal([(uint)offsets[0], (uint)offsets[4], (uint)offsets[2]], result.Script.Tables.ReadMessageSites!);
         Assert.Empty(result.Script.Tables.LocalCallSites!);
-        Assert.Equal(ScriptHeaderLayout.TwoTables, BitConverter.ToInt32(result.Bytes, ScriptHeaderLayout.LengthFieldAt));
+        Assert.Equal(ScriptHeaderLayout.TwoTables, BitConverter.ToInt32(result.Bytes, ScriptHeaderLayout.LengthFieldAt(FileText.Cp932)));
         Assert.Equal(result.Script.Tables.ReadMessageSites,
             IrDecoder.Decode(result.Bytes, Table, Contracts, Name).Tables.ReadMessageSites);
     }

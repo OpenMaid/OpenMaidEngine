@@ -15,7 +15,7 @@ Eushully built their own engine, called **AGE**, with three major generations di
 |---|---|---|---|
 | SYS3 | `sys3ini.bin` | `S3IC` / `S3IN` | 2000 (めいどいんばに～, AGE 0.87D) to mid-2000s |
 | SYS4 | `sys4ini.bin` / `.AAI` | `S4AC` / `S4IC` | late-2000s — early-2010s |
-| SYS5 | `sys5ini.bin` | `S5IN` / `S5IC` / `S5A` | ~2013+ |
+| SYS5 | `sys5ini.bin` | `S5IC` / `S5AC`, in UTF-16 | after the SYS4 games (百千の定にかわたれし剋, AGE 5.02) |
 
 **Confirmed SYS4** for this game — `extracted\DATA1\SYSTEM4.BIN` is the smoking gun, and the `APPEND01.AAI` sidecar is the SYS4 signature pattern.
 

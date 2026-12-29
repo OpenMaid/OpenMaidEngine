@@ -47,6 +47,8 @@ class ToolContextTests(unittest.TestCase):
             self.assertEqual(root / "SYS3INI.BIN", context.sys4ini)
             (root / "SYS4INI.BIN").write_bytes(b"S4IC")
             self.assertEqual(root / "SYS4INI.BIN", context.sys4ini)
+            (root / "SYS5INI.BIN").write_bytes("S5IC".encode("utf-16-le"))
+            self.assertEqual(root / "SYS5INI.BIN", context.sys4ini)
 
     def test_unknown_game_is_rejected_before_path_use(self) -> None:
         with self.assertRaisesRegex(ValueError, "unknown game 'not-a-game'; available games: "):

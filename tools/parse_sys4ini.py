@@ -8,23 +8,19 @@ archives. It maps  name <-> archive <-> offset <-> size  and is the reusable
 both names every asset and gives archive-offset->name (to rescue noisy Frida
 file-I/O offsets).
 
-Container format (little-endian x86), signature "S4IC422 " at offset 0:
-
-    0x000  char     signature[?]      "S4IC" family; "S4IC" -> data at 0x134
-    ...    (title / padding)
-    0x134  uint32   packed_size       length of the LZSS stream that follows
-    0x138  byte[]   lzss_stream       packed_size bytes, runs to EOF
+Container format (little-endian x86): a signature ("S4IC422 "), the title, a few numbers, then the length of an LZSS stream
+and the stream itself, to EOF. tools/sys_generation.py has the offsets, which in a SYS5 file are those of a UTF-16 header.
 
 The LZSS stream (GARbro-style: 0x1000 ring buffer, zero-filled, init pos 0xFEE,
 control bits LSB->MSB, 1=literal, 0=two-byte back-reference: offset=(hi&0xf0)<<4
 | lo, length=3+(hi&0xf)) begins with a plain directory:
 
     uint32   arc_count
-    { char name[256] } x arc_count        archive filenames (DATA1.ALF ..)
+    { char name[256] } x arc_count        archive filenames (DATA1.ALF ..); a SYS5 char is two bytes
     uint32   file_count
     { char name[64]; uint32 arc_id;       one record per asset
       uint32 file_number; uint32 offset;
-      uint32 size } x file_count          (80 bytes each)
+      uint32 size } x file_count          (80 bytes each, 144 in SYS5)
 
 The directory is followed by VM-bank metadata and a per-game engine-settings
 trailer (docs/sys4-format-notes.md). This tool emits only the asset directory;
@@ -51,17 +47,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import paths
-
-# S4IC family: signature -> offset of the packed-size dword that precedes the stream.
-DATA_OFFSETS = {b"S4AC": 0x114, b"S3AC": 0x114, b"S4IC": 0x134, b"S3IC": 0x134, b"S3IN": 0x12C}
-APPEND_MAGICS = (b"S4AC", b"S3AC")  # an append catalog's mark in each SYS generation (the runtime's SysGeneration.All)
+import sys_generation
+from sys_generation import ARCHIVE_NAME_LENGTH, FILE_NAME_LENGTH, FileText
 
 FRAME_SIZE = 0x1000
 FRAME_INIT_POS = 0xFEE
-ARC_NAME_LEN = 256
-FILE_NAME_LEN = 64
-FILE_ENTRY_FMT = "<64s4I"           # name[64], arc_id, file_number, offset, size
-FILE_ENTRY_LEN = struct.calcsize(FILE_ENTRY_FMT)   # 80
 NO_FILE = 0xFFFFFFFF                # a record's offset when no archive holds the file it names
 
 
@@ -92,65 +82,78 @@ def lzss_decompress(src: bytes) -> bytes:
     return bytes(out)
 
 
-def _cstr(buf: bytes) -> str:
-    """Decode a null-terminated cp932 field (filenames are ASCII in practice)."""
-    return buf.split(b"\x00", 1)[0].decode("cp932", errors="replace")
+def _entry_format(text: FileText) -> str:
+    """A file record: name, arc_id, file_number, offset, size."""
+    return f"<{FILE_NAME_LENGTH * text.character_size}s4I"
 
 
-def _decompressed(path: Path) -> tuple[bytes, bytes, int]:
-    """(raw file, decompressed stream, packed size) of an S4IC-family catalog."""
+def _decompressed(path: Path) -> tuple[bytes, bytes, int, FileText]:
+    """(raw file, decompressed stream, packed size, how it holds text) of a catalog of either kind."""
     raw = path.read_bytes()
-    sig4 = raw[:4]
-    if sig4 not in DATA_OFFSETS:
+    generation = sys_generation.of_append(raw)
+    header_of = sys_generation.append_header if generation else sys_generation.list_header
+    generation = generation or sys_generation.of_catalog(raw)
+    if generation is None:
         raise SystemExit(f"{path.name}: unknown signature {raw[:8]!r}")
-    doff = DATA_OFFSETS[sig4]
-    packed_size = struct.unpack_from("<I", raw, doff)[0]
-    stream = raw[doff + 4: doff + 4 + packed_size]
+    header = header_of(generation.text)
+    packed_size = struct.unpack_from("<I", raw, header.packed_size_at)[0]
+    stream = raw[header.stream_at: header.stream_at + packed_size]
     if len(stream) != packed_size:
         raise SystemExit(f"{path.name}: packed stream truncated "
                          f"({len(stream)} of {packed_size} bytes)")
-    return raw, lzss_decompress(stream), packed_size
+    return raw, lzss_decompress(stream), packed_size, generation.text
 
 
-def directory_end(blob: bytes) -> int:
-    """Offset just past the archive-name list and the 80-byte file records."""
+def append_selector(path: Path) -> int | None:
+    """The selector an append catalog mounts at, or None for a file that is none."""
+    raw = path.read_bytes()
+    generation = sys_generation.of_append(raw)
+    if generation is None:
+        return None
+    at = sys_generation.append_header(generation.text).selector_at
+    return int.from_bytes(raw[at:at + 4], "little") if len(raw) >= at + 4 else None
+
+
+def directory_end(blob: bytes, text: FileText) -> int:
+    """Offset just past the archive-name list and the file records."""
     (arc_count,) = struct.unpack_from("<I", blob, 0)
-    p = 4 + arc_count * ARC_NAME_LEN
+    p = 4 + arc_count * ARCHIVE_NAME_LENGTH * text.character_size
     (file_count,) = struct.unpack_from("<I", blob, p)
-    return p + 4 + file_count * FILE_ENTRY_LEN
+    return p + 4 + file_count * struct.calcsize(_entry_format(text))
 
 
-def settings_trailer(blob: bytes, offset: int) -> list[tuple[str, str]]:
+def settings_trailer(blob: bytes, offset: int, text: FileText) -> list[tuple[str, str]]:
     """Ordered (key, value) pairs after the directory: bgm_track_lists_bytes:u32, the two BGM track lists,
-    settings_string_bytes:u32, pair_count:u32, then NUL-terminated key/value strings (keys ASCII,
-    values cp932). Returns [] when the stream ends at the directory (append S4AC catalogs)."""
+    settings_string_characters:u32 (bytes in cp932), pair_count:u32, then NUL-terminated key/value strings. Returns [] when the stream ends at the directory (append S4AC catalogs)."""
     if offset + 4 > len(blob):
         return []
     (track_list_bytes,) = struct.unpack_from("<I", blob, offset)
     p = offset + 4 + track_list_bytes
     if p + 8 > len(blob):
         raise ValueError(f"settings trailer truncated at {p:#x}")
-    string_bytes, count = struct.unpack_from("<II", blob, p)
+    characters, count = struct.unpack_from("<II", blob, p)
+    string_bytes = characters * text.character_size
     p += 8
     strings = blob[p:p + string_bytes]
     if len(strings) != string_bytes:
         raise ValueError(f"settings strings truncated ({len(strings)} of {string_bytes} bytes)")
-    fields = strings.split(b"\x00")
-    if len(fields) < 2 * count + 1 or fields[2 * count:] != [b""]:
-        raise ValueError(f"settings trailer holds {len(fields) - 1} strings, expected {2 * count}")
-    return [(fields[2 * k].decode("ascii"), fields[2 * k + 1].decode("cp932"))
-            for k in range(count)]
+    fields = text.strings(strings)
+    if len(fields) != 2 * count:
+        raise ValueError(f"settings trailer holds {len(fields)} strings, expected {2 * count}")
+    return list(zip(fields[::2], fields[1::2]))
 
 
 def read_settings(path: Path) -> list[tuple[str, str]]:
-    """The per-game engine-settings pairs of a base SYS4INI.BIN, in file order."""
-    _, blob, _ = _decompressed(path)
-    return settings_trailer(blob, directory_end(blob))
+    """The per-game engine-settings pairs of a game's own catalog, in file order."""
+    _, blob, _, text = _decompressed(path)
+    return settings_trailer(blob, directory_end(blob, text), text)
 
 
 def parse(path: Path) -> dict:
-    raw, blob, packed_size = _decompressed(path)
-    magic = _cstr(raw[:8])
+    raw, blob, packed_size, text = _decompressed(path)
+    magic = text.magic(raw)
+    archive_name_size, entry_format = ARCHIVE_NAME_LENGTH * text.character_size, _entry_format(text)
+    entry_size = struct.calcsize(entry_format)
 
     p = 0
     (arc_count,) = struct.unpack_from("<I", blob, p); p += 4
@@ -158,21 +161,21 @@ def parse(path: Path) -> dict:
         raise SystemExit(f"{path.name}: implausible arc_count {arc_count}")
     archives = []
     for _ in range(arc_count):
-        archives.append(_cstr(blob[p:p + ARC_NAME_LEN])); p += ARC_NAME_LEN
+        archives.append(text.field(blob[p:p + archive_name_size])); p += archive_name_size
 
     (file_count,) = struct.unpack_from("<I", blob, p); p += 4
     if not 0 < file_count < 0x400000:
         raise SystemExit(f"{path.name}: implausible file_count {file_count}")
-    need = p + file_count * FILE_ENTRY_LEN
+    need = p + file_count * entry_size
     if need > len(blob):
         raise SystemExit(f"{path.name}: directory truncated (need {need}, "
                          f"have {len(blob)} decompressed bytes)")
 
     files = []
     for i in range(file_count):
-        name_b, arc_id, file_number, offset, size = struct.unpack_from(FILE_ENTRY_FMT, blob, p)
-        p += FILE_ENTRY_LEN
-        name = _cstr(name_b)
+        name_b, arc_id, file_number, offset, size = struct.unpack_from(entry_format, blob, p)
+        p += entry_size
+        name = text.field(name_b)
         if name == "@" or not name:
             continue
         files.append({
@@ -316,16 +319,13 @@ def main() -> int:
     # name-resolution.md #1 needed (confirmed via native-RE, see docs/engine-re.md). sys4load reads
     # it to annotate `call-script 0x1ab =ADDITEM`.
     cs = {str(f["raw_index"]): f["name"] for f in index["files"]}
-    # Append catalogs: a nonzero high byte selects the AAI mounted at that selector (AAI header
-    # 0x108) and the low 24 bits index its table (docs/asset-resolution-re.md). As in the native
+    # Append catalogs: a nonzero high byte selects the AAI mounted at that selector
+    # (append_selector) and the low 24 bits index its table (docs/asset-resolution-re.md). As in the native
     # mount loop, a later catalog with the same selector replaces the earlier one.
     appends: dict[int, dict] = {}
     for catalog_path in sorted(paths.GAME_DIR.glob("*.AAI")):
-        header = catalog_path.read_bytes()[:0x10C]
-        if len(header) < 0x10C or header[:4] not in APPEND_MAGICS:
-            continue
-        selector = int.from_bytes(header[0x108:0x10C], "little")
-        if 0 < selector < 0x80:
+        selector = append_selector(catalog_path)
+        if selector is not None and 0 < selector < 0x80:
             appends[selector] = parse(catalog_path)
     for selector, catalog in sorted(appends.items()):
         for f in catalog["files"]:

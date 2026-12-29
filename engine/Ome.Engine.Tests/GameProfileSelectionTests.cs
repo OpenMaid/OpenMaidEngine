@@ -918,6 +918,24 @@ public sealed class GameProfileSelectionTests
         Assert.True(selected.IdentityMatched);
     }
 
+    /// <summary>The identity of a SYS5 list is UTF-16, and its title is what precedes the NUL.</summary>
+    [Fact]
+    public void ASys5CatalogsIdentityReadsInItsOwnText()
+    {
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(path, SyntheticCatalog.Build(["A.BIN"], "S5IC502 ", "百千の定にかわたれし剋"));
+            Assert.Equal(new GameCatalogIdentity("S5IC502", "百千の定にかわたれし剋"), GameCatalogIdentity.ReadSys4IniHeader(path));
+            File.WriteAllBytes(path, File.ReadAllBytes(path)[..0x1df]);
+            Assert.Throws<InvalidDataException>(() => GameCatalogIdentity.ReadSys4IniHeader(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     /// <summary>The numbered-save bank prefix is SYS4INI header data (+0xf0..+0x104), which
     /// engine_load_sys4ini_and_mount_append_catalogs reads into ctx+0xa0bb8; the profile copy must match.</summary>
     [Theory]
