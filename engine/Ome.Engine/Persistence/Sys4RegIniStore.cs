@@ -6,7 +6,7 @@ using Ome.Engine.Sys4;
 namespace Ome.Engine.Persistence;
 
 /// <summary>
-/// Reader/writer for AGE's native SYS4REG.INI engine-settings file. The current projection owns the audio
+/// Reader/writer for AGE's native SYS4REG.INI engine-settings file, in the text of the game's generation. The current projection owns the audio
 /// keys and the [message] MessageSpeed/MesWinAlpha keys; every other value survives. Like AGE, loading
 /// binds every key engine_settings_load_sys4reg_ini@0x46b6e0 binds (defaults for missing ones), and every
 /// write emits them in AGE's canonical order (engine_settings_write_sys4reg_ini@0x46e8b0); keys AGE does not
@@ -49,7 +49,6 @@ public sealed class Sys4RegIniStore
     // message:RubyShiftMode (SYS4433): the SYS4REG.INI loader 0x472530 reads it over SYS4INI's RUBYSHIFTMODE, but AGE
     // never writes it, so only a hand edit puts it in the file.
     public const string RubyShiftModeKey = "RubyShiftMode";
-    private static readonly Encoding Cp932 = CreateCp932();
 
     private readonly IReadOnlyList<Sys4RegIniKey> _bindings;
     private readonly Sys4StartupSettings _startupSettings;
@@ -257,7 +256,7 @@ public sealed class Sys4RegIniStore
         string? directory = Path.GetDirectoryName(_path);
         if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
         string temporary = _path + ".$tmp";
-        File.WriteAllText(temporary, _document!.SerializeCanonical(BoundKeys()), Cp932);
+        File.WriteAllText(temporary, _document!.SerializeCanonical(BoundKeys()), _startupSettings.SettingsText.TextFile);
         File.Move(temporary, _path, overwrite: true);
     }
 
@@ -307,7 +306,7 @@ public sealed class Sys4RegIniStore
     private IniDocument LoadDocument()
     {
         _document = File.Exists(_path)
-            ? IniDocument.Parse(File.ReadAllText(_path, Cp932))
+            ? IniDocument.Parse(File.ReadAllText(_path, _startupSettings.SettingsText.TextFile))
             : InstalledDocument() ?? IniDocument.Empty();
         AddMissingNativeKeys();
         return _document;
@@ -318,14 +317,8 @@ public sealed class Sys4RegIniStore
     private IniDocument? InstalledDocument()
     {
         if (_startupSettings.InstalledSettingsPath is not { } installed || !File.Exists(installed)) return null;
-        try { return IniDocument.Parse(File.ReadAllText(installed, Cp932)); }
+        try { return IniDocument.Parse(File.ReadAllText(installed, _startupSettings.SettingsText.TextFile)); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return null; }
-    }
-
-    private static Encoding CreateCp932()
-    {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        return Encoding.GetEncoding(932);
     }
 
     private sealed class IniDocument

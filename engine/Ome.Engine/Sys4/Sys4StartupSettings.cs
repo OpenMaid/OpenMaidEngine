@@ -24,6 +24,9 @@ public sealed class Sys4StartupSettings
     /// (<see cref="SysGeneration.SettingsFile"/>), and SYS4's for settings that come from no catalog.</summary>
     public string SettingsFile { get; private init; } = Sys4RegIniStore.FileName;
 
+    /// <summary>How that file holds its text, the generation's (<see cref="SysGeneration.Text"/>).</summary>
+    public FileText SettingsText { get; private init; } = FileText.Cp932;
+
     /// <summary>The settings file beside the program, which native AGE reads: some discs bring one with the game's own
     /// volumes and message speed, and a profile without a file of its own starts from it. Null for settings that come
     /// from no install, and where the game keeps the file in the user's folder (USEAPPDATAFOLDER).</summary>
@@ -43,12 +46,17 @@ public sealed class Sys4StartupSettings
         => new(pairs.ToList());
 
     /// <summary>These settings as a catalog of <paramref name="generation"/> holds them.</summary>
-    public Sys4StartupSettings Of(SysGeneration generation) => new(_pairs) { SettingsFile = generation.SettingsFile };
+    public Sys4StartupSettings Of(SysGeneration generation) => new(_pairs)
+    {
+        SettingsFile = generation.SettingsFile,
+        SettingsText = generation.Text,
+    };
 
     /// <summary>These settings as those of the install in <paramref name="gameRoot"/>.</summary>
     public Sys4StartupSettings InstalledIn(string gameRoot) => new(_pairs)
     {
         SettingsFile = SettingsFile,
+        SettingsText = SettingsText,
         InstalledSettingsPath = Sys4PersistencePaths.InstalledSettings(this, gameRoot),
     };
 
