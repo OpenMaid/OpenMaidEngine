@@ -253,7 +253,7 @@ public class Age337CSavesTests
     /// either.</summary>
     [Theory]
     [InlineData("200", null, "SAVE")]
-    [InlineData("200", @"Own\Place", @"Own\Place")]
+    [InlineData("200", @"Own\Place", "Own/Place")]   // the catalog's separator is Windows', the folder's the platform's
     [InlineData("200", "", "")]
     [InlineData(null, null, "")]
     public void ACatalogWithoutASavePathSavesIntoTheEnginesDefault(string? saveVersion, string? savePath, string folder)
