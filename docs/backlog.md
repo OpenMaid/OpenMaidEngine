@@ -982,7 +982,11 @@ From the user's design pass on the built site (2026-11-22). The export's design 
     (`engine-re.md`, "Driving native AGE"). No activation was asked for.
   - **Milestone 4 is done, and it stands at P2 (2026-12-29).** The port reaches the prologue's fourth page
     (`tools/drive/scenarios/hyakusen-opening.steps`), and its pages equal native's (`engine-re.md`, "Glyphs in 5.02").
-  - **Next is milestone 5:** saves and settings, with the comment dialog that `SAVE` opens (op `0x144`) and `system:MovieSkip`.
+  - **Milestone 5 is done (2026-12-29).** Saves are on: each target loads the other's, and the files differ only in times and ignored
+    residue (`engine-re.md`, "Saves and settings in 5.02"; `tools/drive/scenarios/hyakusen-save-load.steps`). The comment dialog and
+    `system:MovieSkip` are built.
+  - **Next is milestone 6:** op `0x264`, the weather's models (op `0x329`), the menu bar and 設定's pages against the dumped `AGERC.DLL`,
+    and the rest of the core loop, up to P3's gate.
   - **To look at again:** the install's `AGE.exe` is identified by its hash for now; the user will take another look at it.
 
   Done when it is P3 and M3 by `adding-a-game.md`.

@@ -13,11 +13,26 @@
   "engineAbiId": "SYS5502",
   "naturalBootScript": "SYSTEM5.BIN",
   "support": { "play": "P2", "modding": "none" },
+  "textEntry": {
+    "limit": "utf16-width",
+    "doubleByteWidth": 18,
+    "singleByteWidth": 9,
+    "maxWidth": 324,
+    "text": {
+      "ja": {
+        "name-entry.title": "コメント編集",
+        "name-entry.prompt": "コメントを入力してください。(最大全角{max}文字)"
+      },
+      "en": {
+        "name-entry.title": "Edit the comment",
+        "name-entry.prompt": "Enter a comment (at most {max} full-width characters)."
+      }
+    }
+  },
   "metadataReferences": {},
   "persistence": {
     "storageNamespace": "hyakusen",
-    "writesEnabled": false,
-    "readOnlyReason": "the engine does not write SYS5's save files yet (docs/superpowers/specs/2026-12-28-sys5-design.md, milestone 5)",
+    "writesEnabled": true,
     "magic": "S5SD",
     "gameId": "百千の定にかわたれし剋",
     "expectedPackedSaveVersion": 330,

@@ -26,6 +26,7 @@ point = "adv.next"        # where `advance` clicks: the middle of the canvas
 "menu.title" = [660, 540]        # タイトルへ戻る
 # SAVE: ten slots a page, 60 px apart from SAVE 000 at y 197. SBUNKI asks セーブしますか？ with はい above いいえ.
 "slot.1" = [1000, 257]           # SAVE 001, SAVE01.DAT
+"slot.1.comment" = [585, 256]    # the bubble beside SAVE 001 once it holds a save: コメント編集
 "confirm.yes" = [800, 425]       # はい
 
 # Settings written into a sandbox profile's SYS5REG.INI (UTF-16) before every sandboxed launch, as

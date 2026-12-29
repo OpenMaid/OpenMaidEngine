@@ -747,8 +747,7 @@ public sealed class GameProfileSelectionTests
         Assert.Equal(["SYS5502"], hyakusen.ScriptRevisions);
         Assert.True(hyakusen.Matches(new GameCatalogIdentity("S5IC502", "百千の定にかわたれし剋")));
         Assert.Equal(("P2", "none"), (hyakusen.Support.PlayId, hyakusen.Support.ModdingId));
-        Assert.False(hyakusen.PersistenceWritesEnabled);
-        Assert.NotNull(hyakusen.Persistence.ReadOnlyReason);
+        Assert.True(hyakusen.PersistenceWritesEnabled);
         Assert.Equal(NativeSaveMagic.S5SD, hyakusen.Persistence.Magic);
         Assert.Equal(330, hyakusen.Persistence.ExpectedPackedSaveVersion);
         Assert.Equal([1566473, 21, 3010, 1, 1, 1], hyakusen.Persistence.BankDimensions.ToArray());

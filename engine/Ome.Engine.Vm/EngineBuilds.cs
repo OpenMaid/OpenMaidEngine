@@ -819,6 +819,11 @@ public static class EngineBuilds
             Saves = new SaveRules(versionStamp: "502 ", numberedGfxRecordSize: NativeGfxSaveLayout.AlignedMatrixRecordSize,
                                   floatSectionsFromMinor: 20, numberedSoundEffects: Age472SoundEffects,
                                   bmpFormat: SaveBmpFormat.Bgra32),
+            // Its SYS5REG.INI has two keys after 4.82J's: a movie's volume times the process's in Windows' mixer, which
+            // needs nothing here, and no movies at all (movie_configure_volume_source_and_skip@0x4addd0).
+            Settings = Age485Q.Rules.Settings
+                .BindingAfter("LimitInactiveInput", new Sys4RegIniKey("system", "MovieVolSrc", "0"))
+                .BindingAfter("MovieVolSrc", new Sys4RegIniKey("system", "MovieSkip", "0")),
         },
     };
 

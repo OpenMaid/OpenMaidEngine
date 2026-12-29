@@ -4148,6 +4148,7 @@ Op `0x144` opens AGERC command 10: a modal dialog with one edit box (id `0x3ee`)
 | 神のラプソディ | 魔導巧殻's | La DEA's procedure (`0x6fe921d0`) with narrower widths: 14 for a double-byte character, 7 for any other byte, at most 310 | `SAVE@0x83e`, a save's comment |
 | 珊海王の円環 | コメント編集: "コメントを入力してください。（最大全角18文字）" | 神のラプソディ's procedure (`0x6fe921d0`) with 18 for a double-byte character, 9 for any other byte, at most 324 | `SAVE@0x887`, a save's comment |
 | 天結いキャッスルマイスター | コメント編集, its prompt written at init: "コメントを入力してください。(最大全角%d文字)" with what `_SetNameLenMax@20` stored | 珊海王の円環's widths, 18 and 9, at most 18 times the stored number, 18 at the DLL's load (`+0x2200`, `0x70672200` in the running game) | `SAVE@0x896`, a save's comment; `SAVE@0x0` stores 18 first |
+| 百千の定にかわたれし剋 | 天結いキャッスルマイスター's | The text is UTF-16 (procedure at `+0xa380`, widths at `+0x1d89b`): 9 for a character below U+0080 and 18 for any other, a surrogate pair counted once, at most 18 times the stored number, 18 at the DLL's load (`+0x70000`) | `SAVE@0x8f6`, a save's comment; `SAVE@0x8` stores 18 first |
 | 戦女神ZERO | コメントの入力 | not read | no script |
 | 魔法が世界を救います！ | 峰深き瀬にたゆたう唄's, the same resource | The same, but for where it splits a text with half-width characters ("Where the port differs from AGE 3.32A on purpose") | no script |
 | みんな大好き子づくりばんちょう | 峰深き瀬にたゆたう唄's, the same resource | The same (`agerc_comment_dialog_proc@0x10001e40`) | no script |
@@ -4168,7 +4169,7 @@ at `+0x1040`, `_ShowDialog@12` at `+0x1050` (`agerc_host_callback_export`, which
 `+0x1070`.
 
 **Port.** The profile's `textEntry` gives the rule (`limit`: `fullwidth-bytes` or `bytes` with `maxBytes`, or `width`
-with `doubleByteWidth`, `singleByteWidth` and `maxWidth`, or `two-strings` with `maxBytes` for each) and the dialog's words by language, keyed by the shell's
+with `doubleByteWidth`, `singleByteWidth` and `maxWidth`, `utf16-width` with the same three over Unicode characters, or `two-strings` with `maxBytes` for each) and the dialog's words by language, keyed by the shell's
 `name-entry.*` keys (`GameTextEntry`); a profile without it has Himegari's. `ShellStrings.WithGameText` puts a game's
 words directly above the shell's own table for that language and below a language package's entries. Before, every
 game had Himegari's rule, so 創刻のアテリアル's deck names refused half-width characters. In a build whose DLL has
@@ -6269,8 +6270,8 @@ Four facts hold for every group:
 |---|---|---|
 | Lengths, substrings and cuts count units ("Characters in 5.02", below) | `0x1a6`, `0x2c5`, `0x2c7`; `0x1c5`, `0x2c2`, `0x2c6`, `0x2c8` (no script) | real, built: `TextRules.Characters` |
 | Texts copied, joined, compared, formatted or read from a setting as wide strings | `0x85`, `0xa1`, `0xa2`, `0xc4`, `0x193`, `0x194`, `0x195`, `0x1a2`, `0x1a3`, `0x1a9`, `0x1aa`, `0x1af`, `0x1b2`, `0x1b3`, `0x1c8`, `0x1d2`, `0x2eb`, `0x2f4`, `0x361`; `0x1bd`, `0x2c1`, `0x2c9` (no script) | noise |
-| The name dialog (`0x456ae0`=`0x4548e0`) hands the menu library wide names | `0x144` | real: milestone 5 of the SYS5 design, since only `SAVE` opens it, for a save's comment |
-| Save files: a header of `0x214` bytes in UTF-16, a check of every write, strings of units in the sections (`save_container_read_header` `0x4707a0`=`0x46f390`, `context_state_serialize` `0x4432f0`=`0x440390`, `0x470f70`=`0x46fdf0`, `0x43ebe0`=`0x43b450`) | `0x19e`, `0x1a0`, `0x1a1`; `0xaa`, `0xab`, `0xac`, `0x190`, `0x19f` (no script) | real: milestone 5; saves are off until then |
+| The name dialog (`0x456ae0`=`0x4548e0`) hands the menu library wide names | `0x144` | real, built: only `SAVE` opens it, for a save's comment ("AGERC's dialog 10 in each game") |
+| Save files: a header of `0x214` bytes in UTF-16, a check of every write, strings of units in the sections (`save_container_read_header` `0x4707a0`=`0x46f390`, `context_state_serialize` `0x4432f0`=`0x440390`, `0x470f70`=`0x46fdf0`, `0x43ebe0`=`0x43b450`) | `0x19e`, `0x1a0`, `0x1a1`; `0xaa`, `0xab`, `0xac`, `0x190`, `0x19f` (no script) | real, built: the save's text follows from its magic ("Saves and settings in 5.02", below) |
 | Pictures and paths beside the saves: wide paths, the same files. 4.85Q's decompile of `0x1ab`, `0x1ac` and `0x354` ends at a call its image leaves unresolved | `0x1ab`, `0x1ac`, `0x1ae`, `0x354` | noise |
 
 **Text** (14 opcodes).
@@ -6283,7 +6284,7 @@ Four facts hold for every group:
 
 | Cause | Rows | Disposition |
 |---|---|---|
-| Two settings that `0x43a210` hands to the movie object's set-up (`0x4addd0`). With `system:MovieVolSrc` (1 in the user's file) a movie's volume is multiplied by the process's volume in Windows' mixer (`0x4adfb0`, asked by `0x4b1ad0`=`0x4aea30`); with `system:MovieSkip` (0) no movie is loaded (`0x4b1140`=`0x4ae070`, `0x4b3e80`=`0x4b0e90`) | `0xc6`, `0x1ba`, `0x20f`, `0x236`, `0x241`; `0x240`, `0x245`, `0x24d` (no script) | the mixer's volume applies to the port by itself; `MovieSkip` is real: milestone 5, with the settings |
+| Two settings that `0x43a210` hands to the movie object's set-up (`0x4addd0`). With `system:MovieVolSrc` (1 in the user's file) a movie's volume is multiplied by the process's volume in Windows' mixer (`0x4adfb0`, asked by `0x4b1ad0`=`0x4aea30`); with `system:MovieSkip` (0) no movie is loaded (`0x4b1140`=`0x4ae070`, `0x4b3e80`=`0x4b0e90`) | `0xc6`, `0x1ba`, `0x20f`, `0x236`, `0x241`; `0x240`, `0x245`, `0x24d` (no script) | the mixer's volume applies to the port by itself; `MovieSkip` is real, built: "Saves and settings in 5.02", below |
 
 **Graphics** (61 opcodes).
 
@@ -6348,6 +6349,38 @@ Every drawer takes UTF-16 units and asks GDI's wide functions for a glyph. The r
 **Check (2026-12-29).** `hyakusen-opening.steps` on both targets. The third page of the prologue, with furigana, is the same in every pixel.
 Pages 1 and 4 differ in the wait indicator's 61 pixels, which blinks. The title differs in its moving sparks alone. 初期設定
 differs there too and in the labels, which are Direct2D's (below).
+
+#### Saves and settings in 5.02
+
+**The save files** are SYS4's with UTF-16 text (`sys4-format-notes.md`, "SYS5's save files").
+
+**Two settings are new** beside 4.85Q's, both in the `system` section with default 0.
+
+- `MovieSkip`: `movie_configure_volume_source_and_skip@0x4addd0` reads it once at the start, and `movie_load_dispatch@0x4ae070` then returns
+  `0x80004005` without opening a file or writing an error line. The script's wait for the movie ends at once. Seen on native: with it set, the
+  boot's LOGO passes straight to the title.
+- `MovieVolSrc`: a movie's volume is multiplied by the process's in Windows' mixer. That volume applies to the port's sound by itself, so the
+  port keeps the key and does nothing with it.
+
+**The shell.** `AGERC.DLL` (file version 43.1.2.0) is packed, so it was dumped from the running game
+(`build/games/hyakusen/agerc-dump/agerc_50080000.bin`). Only dialog 10 was read; the menu bar and 設定's pages were not compared.
+
+**Port.** `Movies` has the skip, read by `Main` where the build binds the key. The save codecs take the text from the container's magic
+(`NativeSaveMagics.Text`).
+Tests: `Sys5SavesTests`, `MoviesNativeTests.ASkippedMovieIsNotOpenedAndCompletesAtOnce`,
+`TextEntryRuleTests.HyakusensCommentCountsUtf16Characters`.
+
+**Check (2026-12-29).** `tools/drive/scenarios/hyakusen-save-load.steps` on both targets, sandboxed:
+
+- `SAVE01.DAT` and `SAVE.DAT` differ only in their time stamp and play time, `SAVE01.STH` and `SYS5REG.INI` not at all, `RT.DAT` only in the
+  pointer residue.
+- The load resumes page 4. Each target also loaded the other's save from the title, and the saves they made a page on
+  differ only in the same two fields.
+- The comment dialog has the same title, prompt and buttons, cuts a text that is too long after the same character, opens with the comment
+  again and keeps it on キャンセル. The text had 鷗 and 﨑 in it. The bubble beside the slot takes a second click only once the cursor
+  has left it and come back, on both.
+- The slot pages differ in the digits of the save's date and time alone, the resumed page in the wait indicator.
+- With `MovieSkip` set, both targets go from LOGO to the title without the movie.
 
 #### Where the port differs from AGE 5.02 on purpose
 

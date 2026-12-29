@@ -94,6 +94,22 @@ public class TextEntryRuleTests
         Assert.Same(Entry("himegari"), Entry("himegari").WithMaxCharacters(4));
     }
 
+    [Fact]
+    public void HyakusensCommentCountsUtf16Characters()
+    {
+        // 5.02's AGERC (dumped 2026-12-29), +0xa380: 9 for a character below 0x80, 18 for any other, a surrogate pair
+        // one of them, at most 18 times what _SetNameLenMax@20 stored.
+        GameTextEntry comment = Entry("hyakusen");
+        Assert.Equal((TextEntryLimit.Utf16Width, 18), (comment.Limit, comment.MaxCharacters));
+        Assert.Equal(new string('a', 36), comment.Check(new string('a', 40)).Text);
+        Assert.Equal(new string('ｱ', 18), comment.Check(new string('ｱ', 20)).Text);           // half-width katakana
+        Assert.Equal(new string('鷗', 17) + "aa", comment.Check(new string('鷗', 17) + "aaa").Text);
+        string pairs = string.Concat(Enumerable.Repeat("𠮟", 18));
+        Assert.Equal(pairs, comment.Check(pairs + "𠮟").Text);
+        Assert.Equal("ああ", comment.WithMaxCharacters(2).Check("あああ").Text);
+        Assert.Equal("コメントを入力してください。(最大全角18文字)", comment.Prompt(comment.Text["ja"]["name-entry.prompt"]));
+    }
+
     [Theory]
     [InlineData("tayuuta")]
     [InlineData("mahosuku")]    // the same dialog in 3.32A's AGERC, which no script opens

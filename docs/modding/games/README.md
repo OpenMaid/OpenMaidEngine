@@ -172,7 +172,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Catalog revision | `S5IC502` |
 | Boot script | `SYSTEM5.BIN` |
 | Install | anywhere: a profile made in the launcher names it; from source, `games/hyakusen/` beside the repository by default |
-| Port saves | disabled (read-only game) |
+| Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/hyakusen/` of the engine's data folder) |
 | OMS modules | `hyakusen.scripts` (generated; no `hyakusen.globals`, the game has no registry yet) |
 | Speakers | no dialogue prelude yet |
 | Tables | none yet |

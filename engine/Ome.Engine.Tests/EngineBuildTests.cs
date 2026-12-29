@@ -55,6 +55,17 @@ public sealed class EngineBuildTests
             names.Skip(names.IndexOf("display:MultiSample=0")).Take(5));
     }
 
+    /// <summary>AGE 5.02 binds two keys more, last in its file: the 59 a native run writes.</summary>
+    [Fact]
+    public void FiveOhTwoBindsTheMoviesTwoKeys()
+    {
+        IReadOnlyList<Sys4RegIniKey> keys = EngineBuilds.Age502.Rules.Settings.BoundKeys, before = EngineBuilds.Age485Q.Rules.Settings.BoundKeys;
+        Assert.Equal(before, keys.SkipLast(2));
+        Assert.Equal(["system:MovieVolSrc=0", "system:MovieSkip=0"],
+                     keys.TakeLast(2).Select(key => $"{key.Section}:{key.Key}={key.Default}"));
+        Assert.Equal(59, keys.Count);
+    }
+
     /// <summary>The glyph publisher adds the text effect's vertical offset under a cell from 4.33G on
     /// (docs/engine-re.md, "The glyph publisher grows a cell").</summary>
     [Fact]
