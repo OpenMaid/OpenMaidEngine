@@ -69,7 +69,7 @@ public class Sys4CorpusScannerTests
     {
         string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT")
             ?? Paths.GameInstall(profileId);
-        string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
+        string sys4Ini = InstallFileNames.CatalogPath(gameRoot);
         Assert.True(File.Exists(sys4Ini), $"{profileId} install not found at {gameRoot}");
 
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, abiId);

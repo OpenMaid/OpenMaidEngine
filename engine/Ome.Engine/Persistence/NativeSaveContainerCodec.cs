@@ -9,6 +9,8 @@ public enum NativeSaveMagic
 {
     S3SD,
     S4SD,
+    /// <summary>SYS5's, in UTF-16. This codec does not write or read one yet.</summary>
+    S5SD,
 }
 
 public readonly record struct NativeSystemTime(
@@ -350,7 +352,12 @@ public static class NativeSaveContainerCodec
     private static void WriteMagic(Span<byte> destination, NativeSaveMagic magic)
     {
         destination[0] = (byte)'S';
-        destination[1] = magic == NativeSaveMagic.S3SD ? (byte)'3' : (byte)'4';
+        destination[1] = magic switch
+        {
+            NativeSaveMagic.S3SD => (byte)'3',
+            NativeSaveMagic.S4SD => (byte)'4',
+            _ => throw new NotSupportedException($"{magic} saves cannot be written yet"),
+        };
         destination[2] = (byte)'S';
         destination[3] = (byte)'D';
     }

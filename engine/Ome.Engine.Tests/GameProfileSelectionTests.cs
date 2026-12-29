@@ -952,11 +952,12 @@ public sealed class GameProfileSelectionTests
     {
         string path = InstallFileNames.CatalogPath(Paths.GameInstall(game));
         Assert.True(File.Exists(path), $"installed-data profile gate requires {path}");
-        byte[] header = File.ReadAllBytes(path).AsSpan(0, 0x12c).ToArray();
+        byte[] header = File.ReadAllBytes(path);
+        CatalogHeaderLayout layout = CatalogHeaderLayout.OfList(SysGeneration.OfCatalog(header)!.Text);
         int[] savedPrefix = Enumerable.Range(0, 6)
-            .Select(k => BitConverter.ToInt32(header, 0xf0 + 4 * k)).ToArray();
+            .Select(k => BitConverter.ToInt32(header, layout.SavedPrefixAt + 4 * k)).ToArray();
         int[] fullBanks = Enumerable.Range(0, 6)
-            .Select(k => BitConverter.ToInt32(header, 0x114 + 4 * k)).ToArray();
+            .Select(k => BitConverter.ToInt32(header, layout.BankSizesAt + 4 * k)).ToArray();
 
         SelectedGameProfile selected = GameProfileSelection.Resolve(
             [], GameCatalogIdentity.ReadSys4IniHeader(path));
