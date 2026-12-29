@@ -21,6 +21,7 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Ikusa Megami 2 | `bg2` | `SYS3288` | P3 (complete) | M3 (base mod) | [the guide](bg2.md) |
 | Fuukan no Grasesta | `fuukan` | `SYS4472` | P3 (complete) | M3 (base mod) | [the guide](fuukan.md) |
 | Himegari Dungeon Meister | `himegari` | `SYS4422` | P3 (complete) | M3 (base mod) | [the guide](himegari.md) |
+| Hyakusen no Jou ni Kawatareshi Toki | `hyakusen` | `SYS5502` | P1 (recognized) | none | [the guide](hyakusen.md) |
 | Kamidori Alchemy Meister | `kamidori` | `SYS4433` | P3 (complete) | M3 (base mod) | [the guide](kamidori.md) |
 | Madou Koukaku | `koukaku` | `SYS4443` | P3 (complete) | M3 (base mod) | [the guide](koukaku.md) |
 | Minna Daisuki Kozukuri Banchou | `kozukuri` | `SYS3335` | P3 (complete) | M3 (base mod) | [the guide](kozukuri.md) |
@@ -158,6 +159,26 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Named patch points | `himegari.experience.after_calculation`, `himegari.boot.data_layered`, `himegari.boot.data_ready`, `himegari.stage.after_loader`, `himegari.stage.after_ready_handlers`, `himegari.stage.after_round_handlers`, `himegari.stage.after_close_handlers_won`, `himegari.stage.after_close_handlers_lost`, `himegari.class_change.rules_run` ([reference](../../patch-point-reference.md)) |
 | Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Himegari Dungeon Meister's guide](himegari.md) |
+
+## Hyakusen no Jou ni Kawatareshi Toki
+
+| Fact | Value |
+|---|---|
+| Game id | `hyakusen` (`--game hyakusen`) |
+| Title | Hyakusen no Jou ni Kawatareshi Toki (百千の定にかわたれし剋) |
+| Support | play P1 (recognized); modding none |
+| Engine build | AGE `5.02` |
+| Engine ABI | `SYS5502` |
+| Catalog revision | `S5IC502` |
+| Boot script | `SYSTEM5.BIN` |
+| Install | anywhere: a profile made in the launcher names it; from source, `games/hyakusen/` beside the repository by default |
+| Port saves | disabled (read-only game) |
+| OMS modules | `hyakusen.scripts` (generated; no `hyakusen.globals`, the game has no registry yet) |
+| Speakers | no dialogue prelude yet |
+| Tables | none yet |
+| Named patch points | none yet (fragments use offsets) |
+| Publisher's page | none |
+| Guide | [Hyakusen no Jou ni Kawatareshi Toki's guide](hyakusen.md) |
 
 ## Kamidori Alchemy Meister
 

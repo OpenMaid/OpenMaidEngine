@@ -64,6 +64,12 @@ public class Sys4CorpusScannerTests
     public void InstalledRhapsodyCatalogCorpusDecodesThroughRuntimeStore()
         => AssertInstalledCorpus("rhapsody", "SYS4446");
 
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "hyakusen")]
+    [Fact]
+    public void InstalledHyakusenCatalogCorpusDecodesThroughRuntimeStore()
+        => AssertInstalledCorpus("hyakusen", "SYS5502");
+
     private static void AssertInstalledCorpus(
         string profileId, string abiId, string? scriptRevision = null)
     {

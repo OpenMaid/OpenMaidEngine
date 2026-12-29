@@ -801,10 +801,24 @@ public static class EngineBuilds
         },
     };
 
+    /// <summary>百千の定にかわたれし剋's AGE 5.02, the first SYS5 engine (docs/engine-re.md, "AGE 5.02"): 4.85Q's code with
+    /// UTF-16 text.</summary>
+    public static EngineBuild Age502 { get; } = Age485Q with
+    {
+        Id = "5.02",
+        AbiId = "SYS5502",
+        Rules = Age485Q.Rules with
+        {
+            Saves = new SaveRules(versionStamp: "502 ", numberedGfxRecordSize: NativeGfxSaveLayout.AlignedMatrixRecordSize,
+                                  floatSectionsFromMinor: 20, numberedSoundEffects: Age472SoundEffects,
+                                  bmpFormat: SaveBmpFormat.Bgra32),
+        },
+    };
+
     /// <summary>Every build, parents first.</summary>
     public static IReadOnlyList<EngineBuild> All { get; } =
         [Age424J, Age415D, Age414A, Age424N, Age433G, Age438D, Age443B, Age445D, Age446E, Age448I, Age460B, Age472, Age482J,
-         Age485Q, Age087D, Age337C, Age309H,
+         Age485Q, Age502, Age087D, Age337C, Age309H,
          Age321F, Age330D, Age332I, Age332A, Age335E];
 
     public static EngineBuild? Find(string id)

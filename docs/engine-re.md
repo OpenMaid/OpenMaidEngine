@@ -200,6 +200,7 @@ revision changes; a sweep then checks the rows that matter. Twenty-three install
 | `fuukan` | 封緘のグラセスタ | 4.72 | `0x431af0` | `ctx+0xb1d1c` | 559 | `0x5c5e6a` |
 | `tenmei` | 天冥のコンキスタ | 4.82J | `0x427fa0` | `ctx+0xa5abc` | 568 | `0x520cef` |
 | `labyrinth` | 天結いラビリンスマイスター | 4.85Q | `0x4315a0` | `ctx+0xa6bdc` | 595 | `0x58cbcf` |
+| `hyakusen` | 百千の定にかわたれし剋 (SYS5) | 5.02 | `0x42cfd0` | `ctx+0xb8104` | 574 | `0x55e12f` |
 | `bg2` | 戦女神2 (SYS3) | 3.37C | `0x40eba0` | `ctx+0x62694` | 303 | `0x4685e0` |
 | `pg2` | 幻燐の姫将軍2 (SYS3) | 3.09H | `0x402ed0` | `ctx+0x61e88` | 277 | `0x460ec0` |
 | `kuutei` | 空帝戦騎 (SYS3) | 3.21F | `0x402ef0` | `ctx+0x62420` | 285 | `0x468520` |
@@ -6178,6 +6179,34 @@ of the older tables that it names.
 |---|---|---|---|
 | The marks of the catalog's last two entries in `SAVE.DAT` | Leaves them out, as 3.30D and 3.32I do | Writes them | As in 3.30D's row |
 | The text with 設定's smoothing off | Draws with `TextOutA` (`0x438dd0`), so a Windows that smooths its fonts, as today's does, puts ClearType's coloured edges on the text, for a setting that says it is off | Draws the letters without smoothing | As in 0.87D's row: the edges are an accident of a later Windows. With Windows' smoothing off for the game (`unsmoothed_text`) the two are the same to the pixel |
+
+## AGE 5.02: 百千の定にかわたれし剋, the first SYS5 engine read (2026-12-28)
+
+`games/hyakusen/AGE.exe` reads `FileVersion` `5.02 ` (4,104,192 bytes, SHA-256
+`e587263d9f6915c52e3070ca38bcefecb8cc2b09b0e432065c2cb4fece1e8e0c`). The catalog says `S5IC502` and the scripts `SYS5502`. The
+executable is not packed. Its sections lie in the file as they lie in memory and its image base is `0x10c0000`, so it looks
+saved from memory rather than shipped; the user will look at it again. Its hash says what was read here.
+
+**It was not run.** `dump_engine.py --game hyakusen --from-file` lays it out and takes 35,226 relocated addresses from `0x10c0000`
+to `0x400000`, where every address below is (`build/games/hyakusen/engine-dump/`, SHA-256
+`cbe8cdf4adefddb34cf19c8027e90247213e2fe0f304858569cb17c650634d80`).
+
+**It is 4.85Q with UTF-16 text.** Like 4.85Q it is linked incrementally (jumps at `0x401005` to `0x40de04`) and draws with Direct3D
+11. The constructor `0x42cfd0` fills the opcode table at `ctx+0xb8104` and stores 574 handlers: 4.85Q's 595 without its Live2D ops
+(`0x341` to `0x352`, `0x3a2` to `0x3a5`), and op `0x264`, which is new. All 14 accessors aligned unanimously against 4.85Q. The C
+runtime starts at `operator new`, `0x55e12f`. Op `0x89` is empty, as in 4.82J and 4.85Q (`0x462490`).
+
+`revision_diff.py labyrinth hyakusen` finds 324 of the 573 shared opcodes the same, 23 with a minor difference and 226 that
+differ; of 141 shared helpers 91, 9 and 39, and 2 without a counterpart. The game's scripts use 356 opcodes.
+
+**One cause is in most of the rows: an error message has four texts.** Where 4.85Q pushes a string, 5.02 reads the language from
+`0x733b28` and picks the Japanese (0), simplified Chinese (2) or traditional Chinese (3) text, or the English one for any other
+value. The report shows it as a string that is gone and addresses it
+cannot pair. The two operand loops the walk cannot follow (ops `0x2ef` and `0x2f1`) are 4.85Q's instruction for instruction up to
+that point.
+
+**The image** is `/hyakusen/5.02/range_00400000.bin`, with 767 names and plates carried over from `/labyrinth/4.85Q` by
+`ghidra_port_names.py`. Its header's image base was set to `0x400000` by hand, the one dword in which it differs from the dump.
 
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 

@@ -967,14 +967,16 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   reason. The first step is a design spec for games without an AGE install.
 - **Onboard 百千の定にかわたれし剋 (hyakusen, AGE 5.02, catalog `S5IC502`, scripts `SYS5502`).** The user, 2026-12-28, set its
   install up as the next game. It is the first of SYS5, so its generation comes first, by the design
-  (`superpowers/specs/2026-12-28-sys5-design.md`), whose §9 has the milestones. The work is on `feature/sys5`, which reaches
-  `develop` only after SYS3 does.
+  (`superpowers/specs/2026-12-28-sys5-design.md`), whose §9 has the milestones. What every SYS5 game needs is on
+  `feature/sys5` and the game's own part on `feature/hyakusen`; they reach `develop` only after SYS3 does.
   - **Milestone 0 is done (2026-12-28): SYS5's files are read and written** (`sys4-format-notes.md`, "SYS5 catalogs and
     scripts"). Every intake check passes: 1,279 scripts, 258 of them in three appends, 4,803,198 instructions, 356 distinct
     opcodes, of which only `0x264` has no handler (9 sites in `ALLMAP`, `SHOWALLMAP` and `DRAWBF`). Saved prefix
     `[1566473, 21, 3010, 1, 1, 1]`, full banks `[8056550, 50, 307892, 2, 2, 2]`.
-  - **Next is milestone 1:** the engine's pin, operand contracts and names, the revision diff against 4.85Q, the ABI layer,
-    the build and the profile.
+  - **Milestone 1 is done, and it stands at P1 (2026-12-28).** The engine's pin and operand contracts, the build `5.02` (4.85Q's
+    child), the ABI layer `SYS5502` and the profile, whose saves are off (`engine-re.md`, "AGE 5.02"). Its archives are extracted
+    (`../extracted-hyakusen/`). The compiler's shapes are ones Open Maid Script knows.
+  - **Next is milestone 2:** the opcodes that count characters, and a disposition for each row of the diff against 4.85Q.
   - **To look at again:** the install's `AGE.exe` is identified by its hash for now; the user will take another look at it.
 
   Done when it is P3 and M3 by `adding-a-game.md`.

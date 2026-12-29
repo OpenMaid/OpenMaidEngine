@@ -117,6 +117,11 @@ LOOP_INDEXED = {
     ("labyrinth", 0x2EF): (2, {2: ["address"], 3: ["address"], 4: ["read"], 5: ["read"], 6: ["read"],
                                7: ["address"], 8: ["address"], 9: ["read"], 10: ["read"], 11: ["read"]}),
     ("labyrinth", 0x2F1): (2, {2: ["address"], 3: ["read"], 4: ["read"], 5: ["address"], 6: ["read"], 7: ["read"]}),
+    # 5.02's op_0x2ef_handler@0x458970 and op_0x2f1_handler@0x44d2a0 are 4.85Q's instruction for instruction past both
+    # loops; they part where 5.02 picks the error's text by its language. Compared 2026-12-28.
+    ("hyakusen", 0x2EF): (2, {2: ["address"], 3: ["address"], 4: ["read"], 5: ["read"], 6: ["read"],
+                              7: ["address"], 8: ["address"], 9: ["read"], 10: ["read"], 11: ["read"]}),
+    ("hyakusen", 0x2F1): (2, {2: ["address"], 3: ["read"], 4: ["read"], 5: ["address"], 6: ["read"], 7: ["read"]}),
 }
 
 # Handlers a build empties: the handler only sets the instruction's length (frame record +0x74) and returns, so every
@@ -130,6 +135,8 @@ EMPTY_HANDLERS = {
     # 4.85Q's draw-adv-string (0x464760, length 9) is empty too, read by hand 2026-12-01; its set-voice-pan (0x463230)
     # reads both operands again.
     ("labyrinth", 0x89): "0x464760",
+    # 5.02's draw-adv-string (0x462490, length 9), read by hand 2026-12-28.
+    ("hyakusen", 0x89): "0x462490",
 }
 # Opcodes whose instruction is shorter in one build than the registry's, which is the length every game that uses the
 # opcode has. {(profile, op): (that build's operand count, its handler)}. Only for a build whose scripts do not use the
@@ -485,6 +492,25 @@ _LABYRINTH_ACCESSORS = {
     0x468FF0: Accessor("address", 1, "vm_operand_resolve_float_address"),
 }
 
+# 百千の定にかわたれし剋's 5.02 (SYS5), from --align-accessors against labyrinth, every alignment unanimous (2026-12-28). Each
+# address is the body a jump goes to, as in 4.85Q.
+_HYAKUSEN_ACCESSORS = {
+    0x467900: Accessor("read", 1, "vm_operand_fetch"),
+    0x466BF0: Accessor("read-float", 1, "vm_operand_fetch_float"),
+    0x4686B0: Accessor("read-string", 1, "vm_operand_read_string_buffer"),
+    0x468C00: Accessor("read-string", 2, "vm_operand_read_std_string"),
+    0x4692D0: Accessor("read-string", 1, "vm_operand_format_as_string"),
+    0x465850: Accessor("write", 1, "vm_operand_write"),
+    0x465FD0: Accessor("write-string", 1, "vm_operand_write_string"),
+    0x465230: Accessor("write-float", 1, "vm_operand_write_float"),
+    0x464B40: Accessor("bind", 1, "vm_pointer_operand_bind_element"),
+    0x465E40: Accessor("bind", 1, "vm_pointer_operand_write"),
+    0x467E70: Accessor("address", 1, "vm_operand_resolve_address"),
+    0x468B20: Accessor("string-cell", 1, "vm_operand_global_string_cell"),
+    0x467D90: Accessor("cell", 1, "vm_operand_lvalue"),
+    0x4670C0: Accessor("address", 1, "vm_operand_resolve_float_address"),
+}
+
 # めいどいんばに～'s ARCGameEngine 0.87D, read from the bodies in Ghidra (/maidinbunny/0.87D/MAIN.EXE). Each switches on the
 # operand's type and throws on one it does not take: there are no float or string pointers (types 8, 0xd and 0xe), the
 # integer read and write convert a float cell, and the string form of a number is in full-width digits.
@@ -733,6 +759,11 @@ ENGINES: dict[str, EngineFacts] = {
     "tayuuta": EngineFacts(0x40DA90, 0x624C4, _TAYUUTA_ACCESSORS, runtime_start=0x4633D0, version="3.32I", table_slots=0x200),
     "mahosuku": EngineFacts(0x40D8A0, 0x624C0, _MAHOSUKU_ACCESSORS, runtime_start=0x4630E0, version="3.32A", table_slots=0x200),
     "kozukuri": EngineFacts(0x40E6D0, 0x62690, _KOZUKURI_ACCESSORS, runtime_start=0x466A10, version="3.35E", table_slots=0x200),
+    # 百千の定にかわたれし剋, AGE 5.02 (SYS5), laid out from its AGE.exe 2026-12-28, which is not packed; it is linked for
+    # 0x10c0000, and the dump is taken to 0x400000. The ctx constructor at 0x42cfd0 fills the opcode table at ctx+0xb8104. The
+    # C runtime starts at operator new 0x55e12f, 4.85Q's 0x58cbcf with its calls' targets masked.
+    "hyakusen": EngineFacts(0x42CFD0, 0xB8104, _HYAKUSEN_ACCESSORS, runtime_start=0x55E12F, version="5.02",
+                            jumps=(0x401005, 0x40DE04)),
 }
 
 

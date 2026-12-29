@@ -1,0 +1,33 @@
+{
+  "id": "hyakusen",
+  "displayTitle": "Hyakusen no Jou ni Kawatareshi Toki",
+  "catalogIdentities": [
+    {
+      "catalogRevision": "S5IC502",
+      "title": "百千の定にかわたれし剋"
+    }
+  ],
+  "scriptRevisions": ["SYS5502"],
+  "sysGenerationId": "SYS5",
+  "engineBuild": "5.02",
+  "engineAbiId": "SYS5502",
+  "naturalBootScript": "SYSTEM5.BIN",
+  "support": { "play": "P1", "modding": "none" },
+  "metadataReferences": {},
+  "persistence": {
+    "storageNamespace": "hyakusen",
+    "writesEnabled": false,
+    "readOnlyReason": "the engine does not write SYS5's save files yet (docs/superpowers/specs/2026-12-28-sys5-design.md, milestone 5)",
+    "magic": "S5SD",
+    "gameId": "百千の定にかわたれし剋",
+    "expectedPackedSaveVersion": 330,
+    "bankDimensions": {
+      "integerGlobals": 1566473,
+      "floatGlobals": 21,
+      "stringGlobals": 3010,
+      "pointerGlobals": 1,
+      "floatPointers": 1,
+      "stringPointers": 1
+    }
+  }
+}

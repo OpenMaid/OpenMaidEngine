@@ -20,6 +20,7 @@ then name those folders. Himegari's legacy extracted archive tree is `extracted/
 めいどいんばに～'s `extracted-maidinbunny/`, 戦女神2's `extracted-bg2/`, 幻燐の姫将軍2's `extracted-pg2/`,
 空帝戦騎's `extracted-kuutei/`, 冥色の隷姫's `extracted-reiki/`, 峰深き瀬にたゆたう唄's `extracted-tayuuta/`,
 魔法が世界を救います！'s `extracted-mahosuku/`,
+百千の定にかわたれし剋's `extracted-hyakusen/`,
 蒼海の皇女たち's `extracted-soukai/` and 蒼海のヴァルキュリア's `extracted-soukaiv/` (needed by
 the Python data-table tooling; production catalog
 scans read archives directly).
@@ -173,10 +174,12 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                         packages that no tool runs (`KOZUKURI_101.EXE`, `KOZUKURI_101M.EXE`,
 │   │                                         `KOZUKURI_AP01_SETUP.EXE` to `KOZUKURI_AP03_SETUP.EXE`). Its `AGE.EXE` is
 │   │                                         packed.
-│   ├── hyakusen/                             百千の定にかわたれし剋 (AGE 5.02, catalog `S5IC502`), the first SYS5 game, being
-│   │                                         added (backlog "Onboard 百千の定にかわたれし剋"). It has no profile yet.
-│   │                                         `SYS5INI.BIN` and loose files sit in its root, beside its archives and three
-│   │                                         official appends (`APPEND01`, `APPEND02` and `APPEND12`, `.AAI` and `.ALF`)
+│   ├── hyakusen/                             百千の定にかわたれし剋 (AGE 5.02, catalog `S5IC502`), the first SYS5 game: the
+│   │                                         `hyakusen` profile's install, being added (backlog "Onboard
+│   │                                         百千の定にかわたれし剋"). `SYS5INI.BIN` and 208 loose game files (202 .BIN, 5 .AGF,
+│   │                                         1 .XWM) sit in its root, beside `DATA1.ALF` to `DATA8.ALF` and three appends
+│   │                                         (`APPEND01`, `APPEND02` and `APPEND12`, `.AAI` and `.ALF`). Its `AGE.exe` is
+│   │                                         not packed, and its first start wants an online activation, says the readme
 │   └── labyrinth/                            天結いラビリンスマイスター (AGE 4.85Q, catalog `S4IC485`), the `labyrinth`
 │                                             profile's install, being added (backlog "Onboard
 │                                             天結いラビリンスマイスター"). 91 .BIN scripts (6 `$1$` append records
@@ -245,6 +248,11 @@ S:\Game Hacking\Eushully\Himegari\           ← workspace root
 │   │                                          same way
 │   ├── DATA1/ … DATA5/                         DATA1 = the 458 base .BIN scripts
 │   └── APPEND01/, APPEND02/                    append catalogs, records moved up flat as amayui's are
+├── extracted-hyakusen/                      ← DERIVED — 百千の定にかわたれし剋's archives (~8 GB), regenerable with
+│   │                                          `tools/parse_sys4ini.py --game hyakusen --extract` (BinExtractALF does not
+│   │                                          read a SYS5 catalog)
+│   ├── DATA1/ … DATA8/                         the 1,021 base .BIN scripts among them
+│   └── APPEND01/, APPEND02/, APPEND12/         append catalogs, records flat
 ├── extracted-maidinbunny/                   ← DERIVED — めいどいんばに～'s archive (164 MB), regenerable with
 │   │                                          `tools/parse_sys4ini.py --game maidinbunny --extract` (BinExtractALF
 │   │                                          does not read a SYS3 catalog)

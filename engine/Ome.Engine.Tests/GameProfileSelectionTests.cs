@@ -735,6 +735,38 @@ public sealed class GameProfileSelectionTests
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("kozukuri");
     }
 
+    /// <summary>百千の定にかわたれし剋, the first SYS5 game, is at P1 (docs/adding-a-game.md): the engine names its install and
+    /// reads all of it. Its build is 4.85Q's child.</summary>
+    [Fact]
+    public void HyakusenIsBeingAddedAsTheFirstSys5Game()
+    {
+        GameProfileManifest hyakusen = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("hyakusen"));
+
+        Assert.Equal(("SYS5", "5.02", "SYS5502", "SYSTEM5.BIN"),
+                     (hyakusen.SysGenerationId, hyakusen.EngineBuildId, hyakusen.EngineAbiId, hyakusen.NaturalBootScript));
+        Assert.Equal(["SYS5502"], hyakusen.ScriptRevisions);
+        Assert.True(hyakusen.Matches(new GameCatalogIdentity("S5IC502", "百千の定にかわたれし剋")));
+        Assert.Equal(("P1", "none"), (hyakusen.Support.PlayId, hyakusen.Support.ModdingId));
+        Assert.False(hyakusen.PersistenceWritesEnabled);
+        Assert.NotNull(hyakusen.Persistence.ReadOnlyReason);
+        Assert.Equal(NativeSaveMagic.S5SD, hyakusen.Persistence.Magic);
+        Assert.Equal(330, hyakusen.Persistence.ExpectedPackedSaveVersion);
+        Assert.Equal([1566473, 21, 3010, 1, 1, 1], hyakusen.Persistence.BankDimensions.ToArray());
+        Ome.Engine.Vm.EngineBuild build = Ome.Engine.Vm.EngineBuilds.ForProfile(hyakusen);
+        Assert.Same(Ome.Engine.Vm.EngineBuilds.Age502, build);
+        Assert.Equal("502 ", build.Rules.Saves.VersionStamp);
+    }
+
+    /// <summary>百千の定にかわたれし剋's workspace gate, as the other games'.</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "hyakusen")]
+    public void InstalledHyakusenSelectsItsProfileWithItsBankDimensions()
+    {
+        InstalledCatalogAutoSelectsExpectedProfile("hyakusen");
+        InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("hyakusen");
+    }
+
     [Fact]
     public void NormalKamidoriProfileInjectsNoHimegariState()
     {
