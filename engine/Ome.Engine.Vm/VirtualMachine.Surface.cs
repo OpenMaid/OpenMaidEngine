@@ -147,6 +147,18 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
+    // 0x237 (slot)(flags): mirror the surface's pixels, flag 1 left to right and flag 2 upside down. Native indexes the
+    // surface table unchecked and traces an empty slot.
+    private StepResult OpMirrorSurface(Instruction ins, int pc)
+    {
+        long slot = Read(ins.Args[0]), flags = Read(ins.Args[1]);
+        if (SurfaceSlotRefused(ins, slot) is { } refused) return refused;
+        if (!_graphics.MirrorSurface((int)slot, (flags & 1) != 0, (flags & 2) != 0))
+            ReportScriptErrorTrace(ins, $"surface {slot} holds no texture",
+                                   $"関数：MirrorTexture エラー：処理対象のテクスチャが作成されていません． TEXTURE={slot}\r\n");
+        return StepResult.Next;
+    }
+
     // 0x262 (slot), 0x263 (slot): AGE 4.85Q maps a CPU copy of the surface's texture, which fill-surface-rect then
     // writes, and copies it back (op_0x262_lock_surface_pixels@0x456070, op_0x263_unlock_surface_pixels@0x465140). A
     // fill locks and unlocks by itself otherwise, so the pair only batches fills; the port's fills write the surface at
@@ -216,6 +228,49 @@ public sealed partial class VirtualMachine
                 return StepResult.Halt;
             case SurfaceMosaicOutcome.WritesBeforeLineBuffer:
                 HaltReason ??= $"mosaic-dot-negative: {At(ins)}: AGE writes before its line buffer for a {result.Detail}";
+                return StepResult.Halt;
+        }
+        return StepResult.Next;
+    }
+
+    // 0x33 (native MonoToneTexture) (source)(destination)(x)(y)(w)(h): the rectangle in grey, at the same place in both
+    // surfaces (op_0x33_handler@0x41dc60, AGE 4.24J)
+    private StepResult OpGraySurfaceRect(Instruction ins, int pc)
+    {
+        if (_graphics.ScreenIsSurface) return GrayPicture(ins, pc);
+        var a = ins.Args;
+        if (SurfaceSlotRefused(ins, Read(a[1])) is { } refused) return refused;
+        if (SurfaceSlotRefused(ins, Read(a[0])) is { } refused2) return refused2;
+        int Arg(int index) => unchecked((int)Read(a[index]));
+        if (_graphics.GraySurfaceRect(new SurfaceGrayCopy(
+                Arg(0), Arg(1), Arg(2), Arg(3), unchecked(Arg(2) + Arg(4)), unchecked(Arg(3) + Arg(5)))) is { } trace)
+            _waits.ReportWarning($"{At(ins)}: skipped, as AGE skips it with the trace 「{trace}」");
+        return StepResult.Next;
+    }
+
+    // 0x37 (native BlurTexture) (source)(destination)(source x, y, w, h)(destination x, y, w, h)(radius): a blur along
+    // the rows (op_0x37_handler@0x41e0c0, AGE 4.24J)
+    private StepResult OpBlurPictureRect(Instruction ins, int pc)
+    {
+        if (_graphics.ScreenIsSurface) return BlurPicture(ins, pc);
+        var a = ins.Args;
+        if (SurfaceSlotRefused(ins, Read(a[0])) is { } refused) return refused;
+        if (SurfaceSlotRefused(ins, Read(a[1])) is { } refused2) return refused2;
+        int Arg(int index) => unchecked((int)Read(a[index]));
+        SurfaceBlurResult result = _graphics.BlurSurfaceRect(new SurfaceBlurCopy(
+            Arg(0), Arg(1),
+            Arg(2), Arg(3), unchecked(Arg(2) + Arg(4)), unchecked(Arg(3) + Arg(5)),
+            Arg(6), Arg(7), unchecked(Arg(6) + Arg(8)), unchecked(Arg(7) + Arg(9)), Arg(10)));
+        switch (result.Outcome)
+        {
+            case SurfaceBlurOutcome.Refused:
+                _waits.ReportWarning($"{At(ins)}: skipped, as AGE skips it with the trace 「{result.Detail}」");
+                break;
+            case SurfaceBlurOutcome.ReadsPastSource:
+                HaltReason ??= $"blur-reads-past-source: {At(ins)}: AGE reads {result.Detail}, past its rows";
+                return StepResult.Halt;
+            case SurfaceBlurOutcome.DividesByZero:
+                HaltReason ??= $"blur-radius-negative: {At(ins)}: AGE divides by zero for {result.Detail}";
                 return StepResult.Halt;
         }
         return StepResult.Next;

@@ -1,0 +1,110 @@
+# The boot's data, the story and a patrol (Lua scripting spec §9.2). Hand-written: each event names its point and gives
+# each field's cell, by the names layout/globals.json exports.
+
+[[event]]
+name = "soukai.data.layered"
+point = "soukai.boot.data_layered"
+description = """
+The tables are written (scenes, speakers, gallery), and nothing has used them yet. It comes at every start of the game, when a \
+play ends and the title comes back, and at every load, since the tables are not saved: a handler makes its edit again each time. On \
+a load (maid.session.restoring is true) the save's own cells are back by then, so a handler that writes one, a flag for example, \
+takes the save's value away. The data files of soukai.tables are written here, among this event's handlers in the mods' load order."""
+
+[[event]]
+name = "soukai.game.started"
+point = "soukai.game.started"
+description = """
+A play begins, and scene is its first one, 100. A load does not raise this. For another beginning call the base mod's play_scene or \
+begin_battle here."""
+
+[[event.field]]
+name = "scene"
+at = "scene_id"
+type = "int"
+
+[[event]]
+name = "soukai.story.searched"
+point = "soukai.story.searched"
+description = """
+The game has looked for a scene: kind 1 for the story's next, 2 for a place on board, 3 for a place in the quarters. scene is what it \
+found, and for a place 0 when nobody is there. For kinds 2 and 3 writing scene puts another scene at the place, or none with 0. \
+For kind 1 call the base mod's play_scene, which sets the script too. The map asks for every place each time it opens, so this comes many times."""
+
+[[event.field]]
+name = "kind"
+at = "story_search_kind"
+type = "int"
+
+[[event.field]]
+name = "place"
+at = "patrol_place"             # only for kinds 2 and 3
+type = "int"
+
+[[event.field]]
+name = "scene"
+at = "scene_id"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "soukai.scene.entered"
+point = ["soukai.scene.entered", "soukai.scene.entered_on_patrol"]
+description = """
+A scene is about to begin: one of the story, of a patrol or of a battle. To show another one in its place call the base mod's \
+play_scene. A load goes on inside the scene and does not raise this."""
+
+[[event.field]]
+name = "scene"
+at = "scene_id"
+type = "int"
+
+[[event.field]]
+name = "battle_running"
+at = "battle_running"           # 1 for a scene of a battle
+type = "int"
+
+[[event]]
+name = "soukai.patrol.begun"
+point = "soukai.patrol.begun"
+description = """
+A patrol begins: kind 1 on board, 2 in the quarters. rounds is how many places may be seen, 0 for no limit, and writing it changes that."""
+
+[[event.field]]
+name = "kind"
+at = "patrol_kind"
+type = "int"
+
+[[event.field]]
+name = "rounds"
+at = "patrol_rounds"
+type = "int"
+access = "rw"
+
+[[event]]
+name = "soukai.patrol.ended"
+point = "soukai.patrol.ended"
+description = """
+A patrol is over. rounds_done is how many places were seen, the one that ends the patrol counted too. The story goes on in the scene that began it."""
+
+[[event.field]]
+name = "kind"
+at = "patrol_kind"
+type = "int"
+
+[[event.field]]
+name = "rounds_done"
+at = "patrol_rounds_done"
+type = "int"
+
+[[event]]
+name = "soukai.choice.answered"
+point = "soukai.choice.answered"
+description = """
+A choice was answered. result is the value of the line chosen, or -1 when the time ran out, and writing it changes the answer. The \
+scene that asked goes on from it."""
+
+[[event.field]]
+name = "result"
+at = "choice_result"
+type = "int"
+access = "rw"

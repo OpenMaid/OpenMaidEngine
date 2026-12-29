@@ -135,7 +135,7 @@ public sealed partial class VirtualMachine
             a[0], a[1] == 1 ? PictureMirror.LeftToRight : PictureMirror.TopToBottom));
 
     // 0x37: op 0x35's operands with (shift) last: a copy blurred along its rows. It marks nothing either.
-    private StepResult OpBlurPictureRect(Instruction ins, int pc)
+    private StepResult BlurPicture(Instruction ins, int pc)
         => PictureOp(ins, pc, a => _graphics.BlurPictureRect(
             new PictureCopy(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], Opaque: true), a[10]));
 
@@ -171,7 +171,7 @@ public sealed partial class VirtualMachine
                                                          BlendLevel(a[11])));
 
     // 0x33 (source)(destination)(x)(y)(w)(h): in grey
-    private StepResult OpGraySurfaceRect(Instruction ins, int pc)
+    private StepResult GrayPicture(Instruction ins, int pc)
         => PictureDraw(ins, pc, destination: 1, a => _graphics.GreyPictureRect(a[0], a[1], a[2], a[3], a[4], a[5]));
 
     // 0x20 (surface)(x)(y)(w)(h)(colour)
@@ -192,9 +192,8 @@ public sealed partial class VirtualMachine
         => _graphics.ScreenIsSurface ? PictureFade(ins, PictureTransitionKind.FromWhite) : UnsupportedOpcode(ins, pc);
 
     // 0x2a (surface)(interval ms)(count)(kind): a shake of count + 1 pictures, by kind up and down, sideways or both
-    private StepResult OpShakeSurface(Instruction ins, int pc)
+    private StepResult ShakePicture(Instruction ins, int pc)
     {
-        if (!_graphics.ScreenIsSurface) return UnsupportedOpcode(ins, pc);
         var a = ins.Args;
         long kind = Read(a[3]);
         if (kind is < 0 or > 2)

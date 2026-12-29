@@ -201,6 +201,61 @@ public sealed class GameProfileSelectionTests
         Assert.Equal(Ome.Engine.Vm.EngineBuilds.Age424J.Rules.Text, build.Rules.Text);
     }
 
+    /// <summary>蒼海の皇女たち is at P3 and M3 (docs/adding-a-game.md): the engine names its install, reads all of it, has a
+    /// handler for every opcode its scripts use, boots it by its own route to SC0100's first page, and saves as native
+    /// does. At M3 its scripts rebuild from Open Maid Script, and its base mod raises its events and takes data files. Its
+    /// build is declared from 4.15D. One of its scripts carries the next revision.</summary>
+    [Fact]
+    public void SoukaiIsAddedFromZerosBuild()
+    {
+        GameProfileManifest soukai = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("soukai"));
+
+        Assert.Equal(("SYS4", "4.14A", "SYS4413", "SYSTEM4.BIN"),
+                     (soukai.SysGenerationId, soukai.EngineBuildId, soukai.EngineAbiId, soukai.NaturalBootScript));
+        Assert.Equal(["SYS4413", "SYS4414"], soukai.ScriptRevisions);
+        Assert.True(soukai.Matches(new GameCatalogIdentity("S4IC413", "蒼海の皇女たち")));
+        Assert.Equal(("P3", "M3"), (soukai.Support.PlayId, soukai.Support.ModdingId));
+        Assert.True(soukai.Support.IsPlayable);
+        // Each target loads the other's saves (tools/drive/scenarios/soukai-save-load.steps).
+        Assert.True(soukai.PersistenceWritesEnabled);
+        Assert.Null(soukai.Persistence.ReadOnlyReason);
+        Assert.Equal(300, soukai.Persistence.ExpectedPackedSaveVersion);
+        Assert.Equal([6316, 1, 211, 1, 1, 1], soukai.Persistence.BankDimensions.ToArray());
+        Assert.Null(soukai.DirectSceneDiagnostics);
+        Assert.Null(soukai.DebugSceneLaunch);
+        Assert.Equal("https://www.eukleia.co.jp/eushully/itm/andv003.png", soukai.Launcher!.Cover!.Url.ToString());
+        Assert.Null(soukai.Launcher.Banner);
+        Ome.Engine.Vm.EngineBuild build = Ome.Engine.Vm.EngineBuilds.ForProfile(soukai);
+        Assert.Equal(("4.14A", "SYS4413"), (build.Id, build.AbiId));
+        Assert.Same(Ome.Engine.Vm.EngineBuilds.Age414A, build);
+    }
+
+    /// <summary>蒼海のヴァルキュリア is at P3 and M3 (docs/adding-a-game.md): the engine names its install, reads all of it, boots it
+    /// by its own route and saves as native does; its scripts rebuild from Open Maid Script, and its base mod raises its events
+    /// and takes data files. It runs Himegari's own engine build, though its catalog and its scripts carry 戦女神VERITA's revision, so the title and not
+    /// the revision tells the installs apart.</summary>
+    [Fact]
+    public void SoukaivRunsOnHimegarisBuild()
+    {
+        GameProfileManifest soukaiv = Assert.IsType<GameProfileManifest>(GameProfileRegistry.BuiltIn.Find("soukaiv"));
+
+        Assert.Equal(("SYS4", "4.24J", "SYS4422", "SYSTEM4.BIN"),
+                     (soukaiv.SysGenerationId, soukaiv.EngineBuildId, soukaiv.EngineAbiId, soukaiv.NaturalBootScript));
+        Assert.Equal(["SYS4424"], soukaiv.ScriptRevisions);
+        Assert.True(soukaiv.Matches(new GameCatalogIdentity("S4IC424", "蒼海のヴァルキュリア")));
+        Assert.False(soukaiv.Matches(new GameCatalogIdentity("S4IC424", "戦女神VERITA")));
+        Assert.Equal(("P3", "M3"), (soukaiv.Support.PlayId, soukaiv.Support.ModdingId));
+        Assert.True(soukaiv.Support.IsPlayable);
+        // Each target loads the other's saves (tools/drive/scenarios/soukaiv-save-load.steps).
+        Assert.True(soukaiv.PersistenceWritesEnabled);
+        Assert.Null(soukaiv.Persistence.ReadOnlyReason);
+        Assert.Equal(310, soukaiv.Persistence.ExpectedPackedSaveVersion);
+        Assert.Equal([7318, 1, 221, 1, 1, 1], soukaiv.Persistence.BankDimensions.ToArray());
+        Assert.Equal("https://www.eukleia.co.jp/eushully/itm/andv004.png", soukaiv.Launcher!.Cover!.Url.ToString());
+        Assert.Null(soukaiv.Launcher.Banner);
+        Assert.Same(Ome.Engine.Vm.EngineBuilds.Age424J, Ome.Engine.Vm.EngineBuilds.ForProfile(soukaiv));
+    }
+
     /// <summary>魔導巧殻 is at P3 and M1 (docs/adding-a-game.md): the engine names its install, reads all of it, has a
     /// handler for every opcode its scripts use, boots it by its own route to SC0000's first page, and saves as native
     /// does; its scripts rebuild from Open Maid Script, and its base mod carries their toolchain. Its build is declared
@@ -848,6 +903,8 @@ public sealed class GameProfileSelectionTests
     [InlineData("arterial")]
     [InlineData("verita")]
     [InlineData("bg0")]
+    [InlineData("soukai")]
+    [InlineData("soukaiv")]
     [InlineData("koukaku")]
     public void InstalledCatalogAutoSelectsExpectedProfile(string expectedProfile)
     {
@@ -870,6 +927,8 @@ public sealed class GameProfileSelectionTests
     [InlineData("arterial")]
     [InlineData("verita")]
     [InlineData("bg0")]
+    [InlineData("soukai")]
+    [InlineData("soukaiv")]
     [InlineData("koukaku")]
     public void InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions(string game)
     {
@@ -909,6 +968,26 @@ public sealed class GameProfileSelectionTests
     {
         InstalledCatalogAutoSelectsExpectedProfile("bg0");
         InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("bg0");
+    }
+
+    /// <summary>蒼海の皇女たち's workspace gate, likewise.</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "soukai")]
+    public void InstalledSoukaiSelectsItsProfileWithItsBankDimensions()
+    {
+        InstalledCatalogAutoSelectsExpectedProfile("soukai");
+        InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("soukai");
+    }
+
+    /// <summary>蒼海のヴァルキュリア's workspace gate, likewise.</summary>
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "soukaiv")]
+    public void InstalledSoukaivSelectsItsProfileWithItsBankDimensions()
+    {
+        InstalledCatalogAutoSelectsExpectedProfile("soukaiv");
+        InstalledSys4IniHeaderDeclaresProfileSaveBankDimensions("soukaiv");
     }
 
     /// <summary>魔導巧殻's workspace gate, likewise.</summary>

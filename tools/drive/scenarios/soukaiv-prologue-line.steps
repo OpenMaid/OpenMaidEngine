@@ -1,0 +1,26 @@
+# 蒼海のヴァルキュリア's first pages with oms/examples/mods/example.soukaiv-prologue-line: the title, GAME START, the prologue's
+# movie, skipped, and SC0000's first page, which is the mod's. Native AGE takes the exported patch in a scratch copy of its own:
+#   Ome.Cli omp export --game soukaiv --output-dir build/games/soukaiv/export-prologue-line --mod oms/examples/mods/example.soukaiv-prologue-line
+#   py -3.11 -X utf8 tools/native_scratch.py --game soukaiv --name prologue-line --replace --overlay build/games/soukaiv/export-prologue-line/SC0000.BIN
+#   py -3.11 -X utf8 tools/drive.py --game soukaiv native start --exe build/games/soukaiv/native-scratch-prologue-line/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game soukaiv port start --mod oms/examples/mods/example.soukaiv-prologue-line
+#   py -3.11 -X utf8 tools/drive.py --game soukaiv <target> run tools/drive/scenarios/soukaiv-prologue-line.steps
+# Both targets show the mod's page and then the game's first, and their shots are the same to the pixel but for the wait mark that
+# turns at the window's right (2026-12-28).
+
+rand-seed 13
+wait-state script=TITLE timeout=40 click=adv.next every=1
+settle timeout=10
+click title.start
+wait-state script=PROLOGUE timeout=20
+wait 2
+click adv.next
+wait 1
+click prologue.skip
+wait-state top=SC0000@0xedf timeout=60   # the mod's page, after half a minute of pictures
+settle timeout=10
+shot soukaiv-prologue-line-page1
+advance
+wait-state top=SC0000@0xf35 timeout=10   # the game's first page (0xf15 unpatched)
+settle timeout=10
+shot soukaiv-prologue-line-page2

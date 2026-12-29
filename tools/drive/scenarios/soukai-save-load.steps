@@ -1,0 +1,52 @@
+# 蒼海の皇女たち: save on SC0100's second page, read on, and load the save back. Unchanged on both targets, on a fresh
+# sandbox (the default). It is the scenario of the game's save gate (docs/adding-a-game.md, step 7).
+#   py -3.11 -X utf8 tools/drive.py --game soukai native|port start
+#   py -3.11 -X utf8 tools/drive.py --game soukai native|port run tools/drive/scenarios/soukai-save-load.steps
+#   py -3.11 -X utf8 tools/drive.py --game soukai native|port stop
+# The save is SAVE01.DAT, with its picture SAVE01.STH, in the sandbox's SAVE folder. Compare two targets' files with
+#   Ome.Cli save-diff A/SAVE01.DAT B/SAVE01.DAT --game soukai
+# which shows the time and the start of three looping animations. Seed a new sandbox from the other target's
+# (--seed native:fresh or port:fresh, after that target has stopped) to load one target's save on the other.
+
+rand-seed 13
+wait-state script=TITLE timeout=40
+settle timeout=10
+click title.start
+wait-state top=SC0100@0xde4 timeout=30   # page 1
+settle timeout=10
+advance 1
+expect top=SC0100@0x117a                 # page 2
+move strip.save                          # the strip slides in
+wait 0.8
+click strip.save
+wait-state script=SAVE timeout=10
+settle timeout=6
+click slot.1
+wait-state script=SBUNKI timeout=10
+wait 0.5
+move confirm.yes
+wait 0.4
+click confirm.yes                        # the save returns to the page by itself
+wait-state top=SC0100@0x117a timeout=20
+settle timeout=6
+
+move adv.next
+wait 0.8
+advance 2
+expect top=SC0100@0x1237                 # page 4
+move strip.load
+wait 0.8
+click strip.load
+wait-state script=SAVE timeout=10
+settle timeout=6
+move title.start                         # off the slots
+shot soukai-load-page
+click slot.1
+wait-state script=SBUNKI timeout=10
+wait 0.5
+move confirm.yes
+wait 0.4
+click confirm.yes
+wait-state top=SC0100@0x117a timeout=20  # the load resumes page 2
+settle timeout=6
+shot soukai-save-loaded

@@ -1,0 +1,317 @@
+# DO NOT EDIT -- generated from vm-map/globals-soukaiv.toml by tools/base_mod_build.py --build
+# The names soukaiv-base 1 exports (Lua scripting spec §9.1): its globals, then its
+# record tables and their fields (data patches plan §9.1), then its scopes and their tables' short names
+# (data patches spec §6.2), then the names its OMS modules declare, oms/*.oms (modding from a release
+# spec §5.2). Each stays until the major version changes: a renamed global, table or field keeps its old
+# name, listed as OLD = NAME; a scope and a module's names have no old-name form.
+major = 1
+accepted_in_321
+auto_enabled
+button_state
+caption_line_count
+caption_lines
+centre_x
+centre_y
+centre_z
+chapter_part
+chapter_title
+character_voice_groups
+choice_closing
+choice_count
+choice_line
+choice_note_columns
+choice_note_count
+choice_note_rows
+choice_notes
+choice_options
+choice_result
+choice_texts
+choice_time_limit
+choice_title
+choice_values
+config_open
+cover_alpha
+cover_colour
+current_scene_script
+current_speaker
+cursor_moves
+cursor_step
+cursor_x
+cursor_y
+display_kept
+effects_skipped
+extra_page
+extra_page_asked
+extras_running
+font_set
+gallery_pictures
+gallery_positions
+gallery_scenes
+gallery_sets
+gallery_tabs
+hide_asked
+info_button
+info_character
+info_character_facts
+info_character_names
+info_character_pictures
+info_character_speakers
+info_term
+info_term_names
+info_term_pictures
+info_term_scenes
+kept_radio_silence
+layer
+layer_heights
+layer_motion_ms
+layer_movie_flags
+layer_movie_positions
+layer_movies
+layer_objects
+layer_step
+layer_surfaces
+layer_widths
+loop_index
+loop_index_inner
+loop_sound
+menu_open
+miniam_alive
+mission_over_crew
+motion_longest_ms
+motion_running
+motion_waited
+movie_flags
+music_ducked
+music_volume
+next_picture
+page_open
+pattern_covers
+pattern_kind
+pattern_size
+picture_anchor
+picture_height
+picture_shift_reset_asked
+picture_width
+place_plate_shown
+position_x
+position_y
+position_z
+present_asked
+question_count
+question_labels
+question_line
+question_note_columns
+question_note_count
+question_note_rows
+question_notes
+question_options
+question_result
+question_text
+question_values
+read_skip_enabled
+redraw_asked
+save_page
+save_page_mode
+save_query_unused
+save_questions_shown
+save_texts
+save_titles
+scene_date
+scene_dates
+scene_id
+scene_kinds
+scene_loop
+scene_place
+scene_places
+scene_script_id
+scene_scripts
+scene_time
+scene_times
+scenes_seen
+scratch
+screen_cover
+section_asked
+settings_initialized
+skip_enabled
+slot_picture
+sound_channels
+speaker_characters
+speaker_colours_on
+speaker_full_names
+speaker_history_pictures
+speaker_is_woman
+speaker_name_style
+speaker_names
+speaker_ranks
+speakers_heard
+spoke_of_the_hull
+stayed_hidden
+story_flags
+story_search_kind
+strip_button_held
+strip_button_lit
+strip_shown
+surface
+surfaced_at_once
+system_mode
+text_colour
+text_scratch
+text_shown
+took_the_detour
+took_the_gun
+transition_kind
+transition_ms
+voice_continues
+voice_group_characters
+voice_group_colours
+voice_group_samples
+voices_muted
+window_alpha
+window_colour
+window_picture
+window_shown
+table character_info
+table gallery_picture
+table scene
+table speaker
+table term_info
+table voice_group
+field character_info.facts
+field character_info.name
+field character_info.pictures
+field character_info.speaker
+field gallery_picture.pictures
+field gallery_picture.position
+field gallery_picture.set
+field gallery_picture.tab
+field scene.date
+field scene.kind
+field scene.place
+field scene.script
+field scene.time
+field speaker.character
+field speaker.full_name
+field speaker.history_picture
+field speaker.is_woman
+field speaker.name
+field speaker.rank
+field speaker.voice_group
+field term_info.name
+field term_info.picture
+field term_info.scenes
+field voice_group.character
+field voice_group.colour
+field voice_group.sample
+module soukaiv.adv.adv_hide_window_handler
+module soukaiv.adv.adv_show_window_handler
+module soukaiv.adv.anchor_found
+module soukaiv.adv.auto_button_click
+module soukaiv.adv.auto_button_enter
+module soukaiv.adv.auto_button_leave
+module soukaiv.adv.begin_page
+module soukaiv.adv.begin_speaker
+module soukaiv.adv.begin_window_transition
+module soukaiv.adv.change_picture
+module soukaiv.adv.clear_layers
+module soukaiv.adv.clear_message_text
+module soukaiv.adv.clear_portraits
+module soukaiv.adv.clear_speaker
+module soukaiv.adv.cover_white_300
+module soukaiv.adv.cover_white_300_additive
+module soukaiv.adv.cover_white_500
+module soukaiv.adv.cover_white_890_additive
+module soukaiv.adv.create_layer_surface
+module soukaiv.adv.draw_message_window
+module soukaiv.adv.draw_speaker_name
+module soukaiv.adv.fade_from_black
+module soukaiv.adv.fade_layer_picture
+module soukaiv.adv.fade_message_window
+module soukaiv.adv.fade_to_black
+module soukaiv.adv.fade_window_out
+module soukaiv.adv.flash_red_50_additive
+module soukaiv.adv.flash_white_100
+module soukaiv.adv.flash_white_100_additive
+module soukaiv.adv.flash_white_200_additive
+module soukaiv.adv.flash_white_50
+module soukaiv.adv.flash_white_50_additive
+module soukaiv.adv.get_layer_anchor
+module soukaiv.adv.hide_button_click
+module soukaiv.adv.hide_button_enter
+module soukaiv.adv.hide_button_leave
+module soukaiv.adv.hide_window
+module soukaiv.adv.hide_window_again
+module soukaiv.adv.init_layer_surfaces
+module soukaiv.adv.jolt_x
+module soukaiv.adv.jolt_xy
+module soukaiv.adv.jolt_xy_left
+module soukaiv.adv.jolt_y
+module soukaiv.adv.key_down
+module soukaiv.adv.key_history
+module soukaiv.adv.key_left
+module soukaiv.adv.key_menu
+module soukaiv.adv.key_right
+module soukaiv.adv.key_up
+module soukaiv.adv.key_up_1
+module soukaiv.adv.key_up_2
+module soukaiv.adv.key_up_3
+module soukaiv.adv.line
+module soukaiv.adv.load_button_click
+module soukaiv.adv.load_button_enter
+module soukaiv.adv.load_button_leave
+module soukaiv.adv.present_window_transition
+module soukaiv.adv.publish_message_text
+module soukaiv.adv.put_layer_picture
+module soukaiv.adv.read_skip_button_click
+module soukaiv.adv.read_skip_button_enter
+module soukaiv.adv.read_skip_button_leave
+module soukaiv.adv.register_adv_hotspots
+module soukaiv.adv.save_button_click
+module soukaiv.adv.save_button_enter
+module soukaiv.adv.save_button_leave
+module soukaiv.adv.set_speaker_color
+module soukaiv.adv.shake_x_30
+module soukaiv.adv.shake_x_5
+module soukaiv.adv.shake_x_70
+module soukaiv.adv.shake_xy_50
+module soukaiv.adv.shake_y_10
+module soukaiv.adv.shake_y_100
+module soukaiv.adv.shake_y_25
+module soukaiv.adv.shake_y_30
+module soukaiv.adv.shake_y_5
+module soukaiv.adv.shake_y_50
+module soukaiv.adv.shake_y_70
+module soukaiv.adv.show_window
+module soukaiv.adv.skip_button_click
+module soukaiv.adv.skip_button_enter
+module soukaiv.adv.skip_button_leave
+module soukaiv.adv.speaker
+module soukaiv.adv.speaker_0xe
+module soukaiv.adv.uncover_300
+module soukaiv.adv.uncover_500
+module soukaiv.adv.uncover_890
+module soukaiv.adv.wait_for_motions
+module soukaiv.adv.window_drawn
+module soukaiv.adv.wipe_layer_picture
+module soukaiv.adv.エルカ
+module soukaiv.adv.カタリナ
+module soukaiv.adv.グリーサス
+module soukaiv.adv.ターニャ
+module soukaiv.adv.デイモン
+module soukaiv.adv.トッシュ
+module soukaiv.adv.ドナ
+module soukaiv.adv.マリノ
+module soukaiv.adv.マルク
+module soukaiv.adv.ミニアム
+module soukaiv.adv.ルツィア
+module soukaiv.adv.ヴィーデ
+module soukaiv.adv.捕虜の男
+module soukaiv.adv.捕虜の青年
+module soukaiv.adv.敵兵Ａ
+module soukaiv.adv.敵兵Ｂ
+module soukaiv.adv.敵兵Ｃ
+module soukaiv.adv.敵兵Ｄ
+module soukaiv.adv.敵兵Ｅ
+module soukaiv.adv.敵兵Ｆ
+module soukaiv.adv.機関兵
+module soukaiv.adv.水兵
+module soukaiv.adv.水兵Ｃ

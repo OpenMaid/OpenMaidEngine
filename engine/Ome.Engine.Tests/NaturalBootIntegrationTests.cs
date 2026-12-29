@@ -103,6 +103,8 @@ public class NaturalBootIntegrationTests
         private int _gameStartPollSleeps;
         /// <summary>Stop the run at the next sleep of a frame or less, as TITLE's menu loop polls.</summary>
         public bool StopAtNextPollSleep;
+        /// <summary>The longest sleep that is a menu loop's poll, in ms: 3 for 蒼海の皇女たち's TITLE (0xda).</summary>
+        public long PollSleep { get; init; } = 1;
         public override long InputClockMilliseconds => _now;
 
         private readonly (int X, int Y)[] _gameStartPointers;
@@ -162,7 +164,7 @@ public class NaturalBootIntegrationTests
             if (StopAtNextPollSleep && duration <= 1) throw new ReachedTitleWaitException();
             base.Sleep(duration);
             _now += Math.Max(1, duration);
-            if (duration > 1) return;
+            if (duration > PollSleep) return;
 
             // TITLE's first menu entry is Game Start. Hold the pointer over its native 800x600
             // rectangle, then provide one complete primary-button edge to its raw input callback.
@@ -373,6 +375,43 @@ public class NaturalBootIntegrationTests
         Assert.Contains("BUNKI.BIN", entered);
         Assert.Equal("SC0000.BIN", reachedAdv.ScriptName);
         Assert.EndsWith("「よし、これでこっちの動きは封じた！」", reachedAdv.Text);
+        Assert.True(reachedAdv.VisibleObjectCount > 0);
+    }
+
+    /// <summary>蒼海の皇女たち's P2 gate (docs/adding-a-game.md, step 6): its own boot goes through the logo movie and the
+    /// title to SC0100's first page, with no opcode skipped (tools/drive/scenarios/soukai-opening.steps).</summary>
+    [Fact]
+    [Trait("Profile", "soukai")]
+    public void SoukaiSystem4Root_NewGameSelectionNaturallyReachesTheFirstAdvPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("soukai");
+        // The title's GameStart entry (tools/drive/soukai.toml, title.start).
+        var (reachedAdv, entered) = RunNewGameToFirstAdvPage("soukai", gameRoot, [gameRoot], 410, 314,
+                                                          firstScene: "SC0100.BIN", movePointerOnto: true,
+                                                          pollSleep: 3);
+        Assert.Contains("TITLE.BIN", entered);
+        Assert.Contains("GAMESTART.BIN", entered);
+        Assert.Equal("SC0100.BIN", reachedAdv.ScriptName);
+        Assert.EndsWith("「艦長に、注目！」", reachedAdv.Text);
+        Assert.True(reachedAdv.VisibleObjectCount > 0);
+    }
+
+    /// <summary>蒼海のヴァルキュリア's P2 gate (docs/adding-a-game.md, step 6): its own boot goes through the logo movie, the
+    /// title and the prologue's movie to SC0000's first page, with no opcode skipped
+    /// (tools/drive/scenarios/soukaiv-opening.steps).</summary>
+    [Fact]
+    [Trait("Profile", "soukaiv")]
+    public void SoukaivSystem4Root_NewGameSelectionNaturallyReachesTheFirstAdvPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("soukaiv");
+        // The title's GAME START entry (tools/drive/soukaiv.toml, title.start).
+        var (reachedAdv, entered) = RunNewGameToFirstAdvPage("soukaiv", gameRoot, [gameRoot], 815, 346,
+                                                          movePointerOnto: true, pollSleep: 3);
+        Assert.Contains("TITLE.BIN", entered);
+        Assert.Contains("GAMESTART.BIN", entered);
+        Assert.Contains("PROLOGUE.BIN", entered);
+        Assert.Equal("SC0000.BIN", reachedAdv.ScriptName);
+        Assert.EndsWith("「深度１２０！　艦首を上げろ！」", reachedAdv.Text);
         Assert.True(reachedAdv.VisibleObjectCount > 0);
     }
 
@@ -1718,6 +1757,131 @@ public class NaturalBootIntegrationTests
         }
     }
 
+    /// <summary>A game's example of that name linked, and what native would load written into a new folder: the patched
+    /// scripts and the mod's append catalog.</summary>
+    private static string LinkedExample(string game, string name)
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall(game);
+        string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
+        Assert.True(File.Exists(sys4Ini), $"{game} install not found at {gameRoot}");
+        GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find(game)!;
+        OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
+        var store = new Sys4AssetStore(catalog, gameRoot, [gameRoot]);
+        Ome.Mods.Linking.ModLinkBase linkBase = Ome.Mods.Linking.ModLinkBase.ForInstall(game, TestEngine.Of(game), sys4Ini, catalog,
+            store, table, Ome.Script.Abi.OpcodeContracts.Load(Paths.OpcodesJson),
+            Ome.Mods.Linking.GameToolchain.Shipped(game));
+        using var mod = Ome.Mods.Packages.ModPackage.Open(Path.Combine(Paths.Repo, "oms", "examples", "mods", name));
+        var link = Ome.Mods.Linking.ModLinker.Link(linkBase, [mod], []);
+        Assert.True(link.Succeeded, link.Report.Render());
+
+        string layer = Path.Combine(Path.GetTempPath(), $"ome-{game}-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(layer);
+        foreach (var (script, linked) in link.Scripts) File.WriteAllBytes(Path.Combine(layer, script), linked.Bytes);
+        foreach (Ome.Mods.Linking.LinkedCatalog linked in link.Catalogs)
+        {
+            var (aai, alf) = linked.Write(linkBase.AppendMagic, linkBase.CatalogTitle);
+            File.WriteAllBytes(Path.Combine(layer, linked.CatalogFile), aai);
+            File.WriteAllBytes(Path.Combine(layer, linked.ArchiveFile), alf);
+        }
+        return layer;
+    }
+
+    /// <summary>M1's sample package for 蒼海の皇女たち, as 戦女神ZERO's.</summary>
+    [Fact]
+    [Trait("Profile", "soukai")]
+    public void SoukaiPrologueFragmentIsTheFirstAdvPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("soukai");
+        string layer = LinkedExample("soukai", "example.soukai-prologue-line");
+        try
+        {
+            Assert.Equal(["SC0100.BIN"], Directory.EnumerateFiles(layer).Select(Path.GetFileName));
+            var (reachedAdv, _) = RunNewGameToFirstAdvPage("soukai", gameRoot, [layer, gameRoot], 410, 314,
+                                                          firstScene: "SC0100.BIN", movePointerOnto: true, pollSleep: 3);
+            Assert.Equal("SC0100.BIN", reachedAdv.ScriptName);
+            Assert.Equal("[OMS] A mod put this page before the first one.", reachedAdv.Text);
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
+    /// <summary>A scene of a mod's own in 蒼海の皇女たち (docs/modding/games/soukai.md, "A scene of its own"). The install has no
+    /// append catalogs and runs no op 0x143, so the mod's is the first, and its own fragment in INIT2 runs its startup
+    /// script. SCJUMP's end then has the story begin with the mod's scene.</summary>
+    [Fact]
+    [Trait("Profile", "soukai")]
+    public void SoukaiNewSceneModPlaysItsSceneBeforeTheStorysFirst()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("soukai");
+        string layer = LinkedExample("soukai", "example.soukai-new-scene");
+        try
+        {
+            Assert.Equal(["APPEND01.AAI", "APPEND01.ALF", "INIT2.BIN", "SCJUMP.BIN"],
+                         Directory.EnumerateFiles(layer).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+            var (reachedAdv, entered) = RunNewGameToFirstAdvPage("soukai", gameRoot, [layer, gameRoot], 410, 314,
+                                                                firstScene: "$1$SCENE.BIN", movePointerOnto: true,
+                                                                pollSleep: 3, appendRoot: layer);
+            Assert.Equal("$1$SCENE.BIN", reachedAdv.ScriptName);
+            Assert.Equal("[OMS] This scene is in the mod's own catalog, and the story runs it before its first one.", reachedAdv.Text);
+            Assert.Contains("$1$AUTO.BIN", entered);
+            Assert.DoesNotContain("SC0100.BIN", entered);
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
+    /// <summary>M1's sample package for 蒼海のヴァルキュリア, past the prologue's movie and the pictures after it.</summary>
+    [Fact]
+    [Trait("Profile", "soukaiv")]
+    public void SoukaivPrologueFragmentIsTheFirstAdvPage()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("soukaiv");
+        string layer = LinkedExample("soukaiv", "example.soukaiv-prologue-line");
+        try
+        {
+            Assert.Equal(["SC0000.BIN"], Directory.EnumerateFiles(layer).Select(Path.GetFileName));
+            var (reachedAdv, _) = RunNewGameToFirstAdvPage("soukaiv", gameRoot, [layer, gameRoot], 815, 346,
+                                                          movePointerOnto: true, pollSleep: 3);
+            Assert.Equal("SC0000.BIN", reachedAdv.ScriptName);
+            Assert.EndsWith("[OMS] A mod put this page before the first one.", reachedAdv.Text);
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
+    /// <summary>A scene of a mod's own in 蒼海のヴァルキュリア (docs/modding/games/soukaiv.md, "A scene of its own"), as 蒼海の皇女たち's:
+    /// no append catalogs and no op 0x143, so the mod's own fragment in INIT2 runs its startup script.</summary>
+    [Fact]
+    [Trait("Profile", "soukaiv")]
+    public void SoukaivNewSceneModPlaysItsSceneBeforeTheStorysFirst()
+    {
+        string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT") ?? Paths.GameInstall("soukaiv");
+        string layer = LinkedExample("soukaiv", "example.soukaiv-new-scene");
+        try
+        {
+            Assert.Equal(["APPEND01.AAI", "APPEND01.ALF", "INIT2.BIN", "SCJUMP.BIN"],
+                         Directory.EnumerateFiles(layer).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+            var (reachedAdv, entered) = RunNewGameToFirstAdvPage("soukaiv", gameRoot, [layer, gameRoot], 815, 346,
+                                                                firstScene: "$1$SCENE.BIN", movePointerOnto: true,
+                                                                pollSleep: 3, appendRoot: layer);
+            Assert.Equal("$1$SCENE.BIN", reachedAdv.ScriptName);
+            Assert.Equal("[OMS] This scene is in the mod's own catalog, and the story runs it before its first one.", reachedAdv.Text);
+            Assert.Contains("$1$AUTO.BIN", entered);
+            Assert.DoesNotContain("SC0000.BIN", entered);
+        }
+        finally
+        {
+            Directory.Delete(layer, recursive: true);
+        }
+    }
+
     /// <summary>M1's sample package (docs/adding-a-game.md, section 1): the example fragment links against
     /// 戦女神VERITA's opening scene through the game's ADV module, and its line is the first ADV page of a natural new
     /// game.</summary>
@@ -1890,21 +2054,23 @@ public class NaturalBootIntegrationTests
     private static (ReachedKamidoriAdvPageException Reached, List<string> Entered) RunNewGameToFirstAdvPage(
         string profileId, string gameRoot, string[] looseRoots, int titlePointerX, int titlePointerY,
         (int X, int Y)? gameStartPointer = null, long maxSteps = 5_000_000, string firstScene = "SC0000.BIN",
-        int firstSceneEntry = 1, bool movePointerOnto = false, (int X, int Y)[]? gameStartPointers = null)
+        int firstSceneEntry = 1, bool movePointerOnto = false, (int X, int Y)[]? gameStartPointers = null,
+        long pollSleep = 1, string? appendRoot = null)
     {
         string sys4Ini = Path.Combine(gameRoot, "SYS4INI.BIN");
         Assert.True(File.Exists(sys4Ini), $"{profileId} install not found at {gameRoot}");
 
         GameProfileManifest profile = GameProfileRegistry.BuiltIn.Find(profileId)!;
         OpcodeTable table = OpcodeTableJson.Load(Paths.OpcodesJson, profile.EngineAbiId);
-        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs);
+        // A mod's append catalog, where the caller has written one.
+        Sys4AssetCatalog catalog = Sys4AssetCatalog.Load(sys4Ini, NewFiles.AppendCatalogs, appendRoot is null ? [] : [appendRoot]);
         var scripts = new Sys4ScriptProvider(
             table, catalog, new Sys4AssetStore(catalog, gameRoot, looseRoots));
         EngineBuild build = EngineBuilds.ForProfile(profile);
         var rig = new AudioRig(rules: build.Rules.Audio);
         var host = new NewGameInputHost(titlePointerX, titlePointerY, gameStartPointer, movePointerOnto, gameStartPointers)
         {
-            AudioDevice = rig.Device, Clock = rig.Clock,
+            AudioDevice = rig.Device, Clock = rig.Clock, PollSleep = pollSleep,
         };
         var sink = new KamidoriNaturalBootSink();
         var vm = new VirtualMachine(

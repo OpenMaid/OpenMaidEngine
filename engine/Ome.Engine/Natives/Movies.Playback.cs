@@ -67,7 +67,7 @@ public sealed partial class Movies
     // Engine thread: the next frame service stops the decoder and its sound. A stopped movie loops no more.
     private void RequestStop(long playbackId)
     {
-        _loops.Remove(playbackId);
+        _sources.Remove(playbackId);
         _rates.Remove(playbackId);
         _requestedStops.Enqueue(playbackId);
     }

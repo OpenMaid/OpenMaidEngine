@@ -5,7 +5,7 @@ using Ome.Engine.Hosting;
 namespace Ome.Engine.Model;
 
 /// <summary>
-/// Op 0x2b's tile transition in the shipped draw mode (<c>screen_tile_transition_begin@0x445d70</c> and
+/// The tile transition of ops 0x2b and 0x2f in the shipped draw mode (<c>screen_tile_transition_begin@0x445d70</c> and
 /// <c>screen_tile_transition_tick@0x447810</c>, AGE 4.60B; the same code since 4.33G): the screen is cut into square
 /// tiles, and each timer period the tick copies <c>step</c> more tiles of the surface, picked at random, over the frame
 /// that is there (docs/engine-re.md, "The tile transition").
@@ -19,6 +19,8 @@ namespace Ome.Engine.Model;
 /// full, draw from lanes/8 + 6 of them from the first one with tiles, and each time the first lane empties the window
 /// moves on by one and the next lane fills: the tiles sweep from the left (0), the right (1), the top (2) or the bottom
 /// (3).</para>
+/// <para>Op 0x2f's styles 5 and 6 draw nothing: the tiles go in a spiral from the top left corner, to the right first (5)
+/// or down first (6), and the tick that copies the last one finishes (AGE 4.24J's <c>0x440530</c>).</para>
 /// <para>The order depends on nothing but the game's generator, so the port draws the whole order when the transition
 /// begins.</para>
 /// </remarks>
@@ -34,11 +36,15 @@ public sealed class LegacyTileReveal
 
     private readonly FrameRect[] _tiles;
 
-    private LegacyTileReveal(FrameRect[] tiles, int step)
+    private LegacyTileReveal(FrameRect[] tiles, int step, bool spiral = false)
     {
         _tiles = tiles;
         Step = step;
+        Spiral = spiral;
     }
+
+    /// <summary>Style 5 or 6: the tick that copies the last tile finishes, and an effect skip finishes at once.</summary>
+    public bool Spiral { get; }
 
     /// <summary>The tiles, in the order the tick copies them.</summary>
     public IReadOnlyList<FrameRect> Tiles => _tiles;
@@ -73,15 +79,16 @@ public sealed class LegacyTileReveal
 
     /// <summary>
     /// The order the tick copies the tiles in, for a transition <see cref="BeginRefusal"/> lets begin with a positive
-    /// tile and step, style 0 to 4 and at least one lane: two draws from <paramref name="random"/> a tile and one for
+    /// tile and step, style 0 to 6 and at least one lane: in styles 0 to 4 two draws from <paramref name="random"/> a tile and one for
     /// the attempt that finds none, as native's tick takes them.
     /// </summary>
     public static LegacyTileReveal Plan(int width, int height, int tile, int step, int style, CrtRandom random)
     {
         if (tile <= 0) throw new System.ArgumentOutOfRangeException(nameof(tile));
         if (step <= 0) throw new System.ArgumentOutOfRangeException(nameof(step));
-        if (style is < 0 or > 4) throw new System.ArgumentOutOfRangeException(nameof(style));
+        if (style is < 0 or > 6) throw new System.ArgumentOutOfRangeException(nameof(style));
         int columns = width / tile, rows = height / tile;
+        if (style >= 5) return new LegacyTileReveal(SpiralTiles(columns, rows, tile, clockwise: style == 5), step, true);
         bool byRows = style is 2 or 3;
         int lanes = byRows ? rows : columns;
         int length = byRows ? columns : rows;
@@ -124,6 +131,33 @@ public sealed class LegacyTileReveal
         }
     }
 
+    // Native keeps a tile and a direction (right, down, left, up), turns at the edge of the grid and before a tile it
+    // has copied, and finishes when no direction leads on.
+    private static FrameRect[] SpiralTiles(int columns, int rows, int tile, bool clockwise)
+    {
+        if (columns <= 0 || rows <= 0)
+            throw new System.ArgumentOutOfRangeException(nameof(tile), "the tick divides by zero columns");
+        var copied = new bool[checked(columns * rows)];
+        var tiles = new List<FrameRect>(copied.Length);
+        int x = 0, y = 0, direction = clockwise ? 0 : 1;
+        while (true)
+        {
+            copied[y * columns + x] = true;
+            tiles.Add(new FrameRect(x * tile, y * tile, (x + 1) * tile, (y + 1) * tile));
+            int turns = 0;
+            for (; turns < 4; turns++, direction = (direction + (clockwise ? 1 : 3)) % 4)
+            {
+                int nextX = x + (direction == 0 ? 1 : direction == 2 ? -1 : 0);
+                int nextY = y + (direction == 1 ? 1 : direction == 3 ? -1 : 0);
+                if (nextX < 0 || nextX >= columns || nextY < 0 || nextY >= rows || copied[nextY * columns + nextX])
+                    continue;
+                (x, y) = (nextX, nextY);
+                break;
+            }
+            if (turns == 4) return tiles.ToArray();
+        }
+    }
+
     // Where a tile shows: styles 1 and 3 count their lanes from the right or bottom edge.
     private static FrameRect TileRect(int width, int height, int tile, int style, int lane, int cell)
     {
@@ -144,10 +178,11 @@ public sealed class LegacyTileReveal
         => (int)System.Math.Clamp(System.Math.Max(0, periods) * Step + skipped, 0, _tiles.Length);
 
     /// <summary>The periods after which the tick has finished, given <paramref name="skipped"/> tiles a skip added:
-    /// the first whose count reaches past the last tile.</summary>
+    /// the first whose count reaches past the last tile, and in a spiral the one that copies it.</summary>
     public long FinishPeriods(long skipped)
     {
         long left = _tiles.Length - skipped;
+        if (Spiral) return left <= 0 ? 0 : (left + Step - 1) / Step;
         return left < 0 ? 0 : left / Step + 1;
     }
 

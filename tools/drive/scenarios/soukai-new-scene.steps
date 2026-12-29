@@ -1,0 +1,49 @@
+# A scene of a mod's own in 蒼海の皇女たち, oms/examples/mods/example.soukai-new-scene: a new game shows it before SC0100. The save
+# made on its second page loads back into it. Native AGE takes the exported files in a scratch copy of its own:
+#   Ome.Cli omp export --game soukai --output-dir build/games/soukai/export-new-scene --mod oms/examples/mods/example.soukai-new-scene
+#   py -3.11 -X utf8 tools/native_scratch.py --game soukai --name new-scene --replace --overlay build/games/soukai/export-new-scene/INIT2.BIN --overlay …/SCJUMP.BIN --overlay …/APPEND01.AAI --overlay …/APPEND01.ALF
+#   py -3.11 -X utf8 tools/drive.py --game soukai native start --exe build/games/soukai/native-scratch-new-scene/AGE.EXE
+#   py -3.11 -X utf8 tools/drive.py --game soukai port start --mod oms/examples/mods/example.soukai-new-scene
+#   py -3.11 -X utf8 tools/drive.py --game soukai <target> run tools/drive/scenarios/soukai-new-scene.steps
+# The install has no append catalogs, so the mod's is the first, and AGE 4.14A mounts it. Both targets pass on a fresh sandbox, and
+# their shots are the same to the pixel but for the wait mark that turns (2026-12-28).
+
+rand-seed 13
+wait-state script=TITLE timeout=40
+settle timeout=10
+click title.start
+wait-state top=$1$SCENE@0x127 timeout=30 # the scene's first page
+wait 1
+shot soukai-new-scene-page1
+advance
+wait-state top=$1$SCENE@0x1af timeout=10 # its second, with the name AUTO wrote
+settle timeout=10
+shot soukai-new-scene-page2
+move strip.save
+wait 0.8
+click strip.save
+wait-state script=SAVE timeout=10
+settle timeout=10
+click slot.1
+wait 1.5
+click confirm.yes
+wait 2
+wait-state top=$1$SCENE@0x1af timeout=10
+click adv.next
+wait-state top=SC0100@0xde4 timeout=30   # the story's first page follows
+settle timeout=15
+shot soukai-new-scene-page3
+move strip.load
+wait 0.8
+click strip.load
+wait-state script=SAVE timeout=10
+settle timeout=10
+click slot.1
+wait 1.5
+click confirm.yes
+wait 2
+wait-state top=$1$SCENE@0x1af timeout=20 # the load goes on inside the mod's scene
+settle timeout=10
+shot soukai-new-scene-loaded
+click adv.next
+wait-state top=SC0100@0xde4 timeout=30

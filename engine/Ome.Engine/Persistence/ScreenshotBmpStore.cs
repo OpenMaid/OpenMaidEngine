@@ -11,9 +11,9 @@ namespace Ome.Engine.Persistence;
 /// missing);</item>
 /// <item>under the first name that does not exist yet, probed from a counter that starts at 0 with the process and
 /// advances on every probe; once it reaches 1,000,000 nothing more is written;</item>
-/// <item>with op 0x1ae's writer: a bottom-up BMP of the build's depth (<see cref="SaveRules.ThumbnailBitsPerPixel"/>;
-/// AGE 4.82J's <c>0x42c670</c> writes the back buffer through gfx_texture_write_bmp_by_format@0x4c2a00) whose bfSize
-/// leaves out the 14-byte file header (<see cref="NumberedThumbnailCodec"/>).</item>
+/// <item>with op 0x1ae's writer: a bottom-up BMP of the build's format (<see cref="SaveRules.BmpFormat"/>;
+/// AGE 4.82J's <c>0x42c670</c> writes the back buffer through gfx_texture_write_bmp_by_format@0x4c2a00) as op 0x1ae
+/// writes a thumbnail (<see cref="NumberedThumbnailCodec"/>).</item>
 /// </list>
 /// Native shows nothing on success or failure, so a failed write only returns null.
 /// </summary>
@@ -27,19 +27,20 @@ public sealed class ScreenshotBmpStore
     private readonly Func<string?> _desktopDirectory;
     private readonly object _lock = new();
     private int _counter;   // DAT_005c4544
-    private readonly int _bitsPerPixel;
+    private readonly SaveBmpFormat _format;
 
     /// <param name="desktopDirectory">The Desktop folder, created on demand (SHGetFolderPathA with
     /// CSIDL_FLAG_CREATE); null when there is none.</param>
     /// <param name="initialCounter">The first name probed; a new process starts at 0.</param>
-    /// <param name="bitsPerPixel">The build's <see cref="SaveRules.ThumbnailBitsPerPixel"/>.</param>
-    public ScreenshotBmpStore(Func<string?> desktopDirectory, int initialCounter = 0, int bitsPerPixel = 24)
+    /// <param name="format">The build's <see cref="SaveRules.BmpFormat"/>.</param>
+    public ScreenshotBmpStore(Func<string?> desktopDirectory, int initialCounter = 0,
+                              SaveBmpFormat format = SaveBmpFormat.Bgr24)
     {
         ArgumentNullException.ThrowIfNull(desktopDirectory);
         ArgumentOutOfRangeException.ThrowIfNegative(initialCounter);
         _desktopDirectory = desktopDirectory;
         _counter = initialCounter;
-        _bitsPerPixel = bitsPerPixel;
+        _format = format;
     }
 
     /// <summary>The next counter value probed (native's DAT_005c4544).</summary>
@@ -55,6 +56,15 @@ public sealed class ScreenshotBmpStore
 
     public static string FileName(int counter)
         => "CG" + counter.ToString("000000", CultureInfo.InvariantCulture) + ".BMP";
+
+    /// <summary>AGE 4.14A saves the back buffer, whose X8R8G8B8 fourth byte is 0.</summary>
+    private RgbaImage FourthByteCleared(RgbaImage frame)
+    {
+        if (_format != SaveBmpFormat.D3dx32) return frame;
+        byte[] pixels = (byte[])frame.Pixels.Clone();
+        for (int alpha = 3; alpha < pixels.Length; alpha += 4) pixels[alpha] = 0;
+        return new RgbaImage(frame.Width, frame.Height, pixels);
+    }
 
     /// <summary>Save <paramref name="frame"/> under the first free name. The path written, or null when the counter
     /// ran out or the write failed.</summary>
@@ -75,7 +85,7 @@ public sealed class ScreenshotBmpStore
                 if (exists) continue;
                 try
                 {
-                    File.WriteAllBytes(path, NumberedThumbnailCodec.Encode(frame, _bitsPerPixel));
+                    File.WriteAllBytes(path, NumberedThumbnailCodec.Encode(FourthByteCleared(frame), _format));
                     return path;
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)

@@ -1771,6 +1771,17 @@ page after it (2026-11-28).
 `amayui-prologue-line.steps` does the same for 天結いキャッスルマイスター's prologue, SC0000, past SN0000's narration,
 with `oms/examples/mods/example.amayui-prologue-line`: both targets show the line at `SC0000@0x1ad1` and the game's
 first page after it at `SC0000@0x1b11` (2026-11-29).
+`soukai-prologue-line.steps` and `soukai-new-scene.steps` play 蒼海の皇女たち's two: a page before SC0100's first, and a scene
+of a mod's own before the story, with a save made in it and its load. `soukai-debug-menu.steps` plays
+`example.soukai-debug-menu`: the developers' menu from the title's Quit, and battle 110 up to its first command. Both targets pass
+all three, and their shots are the same but for the turning wait mark and the sea behind the command, which moves (2026-12-28).
+`port/soukai-base-events.steps` runs that menu mod with the game's event log and data file through every event of `soukai-base`: a
+new play with a save and its load, a patrol and a battle's first command (about a minute).
+`soukaiv-prologue-line.steps` and `soukaiv-new-scene.steps` play 蒼海のヴァルキュリア's two: a page before SC0000's first, and a
+scene of a mod's own before the story, with a save made in it and its load. Both targets pass both, and their shots are the same
+but for the turning wait mark and one pixel, a step of red apart (2026-12-28). `port/soukaiv-base-events.steps` runs the game's
+event log and data file through every event of `soukaiv-base`: a new play with a save and its load, and a choice in scene 520
+(about a minute and a half).
 `arterial-new-scene.steps` plays the scene of `oms/examples/mods/example.arterial-new-scene` from the debug menu's
 map, with a quick save and load inside it, and returns to the map. Both targets reach the same offsets, and the
 scene's frames equal native's (2026-11-20). The two mods are exported for native AGE into one scratch copy, as its

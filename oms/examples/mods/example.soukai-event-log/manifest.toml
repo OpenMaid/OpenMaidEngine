@@ -1,0 +1,60 @@
+omp = 3
+id = "example.soukai-event-log"
+name = "Event log (蒼海の皇女たち)"
+version = "1.0.0"
+description = "Logs every event 蒼海の皇女たち's base mod raises, with its fields, to diagnostics/lua.log and to a list the console reads, and at the start of a play brings スティア two steps closer through the base mod's helper."
+
+[game]
+profile = "soukai"
+target = "extended"
+
+[lua]
+api = 1
+
+[[requires]]
+id = "soukai-base"
+version = ">=1.0, <2"
+
+[[hooks]]
+event = "soukai.data.layered"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "soukai.game.started"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "soukai.story.searched"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "soukai.scene.entered"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "soukai.patrol.begun"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "soukai.patrol.ended"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "soukai.choice.answered"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "soukai.battle.step_begun"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "soukai.battle.branch_chosen"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "soukai.battle.effects_applied"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "soukai.battle.command_given"
+handler = "event_log.lua:on_event"

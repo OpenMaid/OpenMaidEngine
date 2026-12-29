@@ -778,7 +778,8 @@ public sealed partial class VirtualMachine
         // An unregistered style gets the same trace, before anything is erased.
         if (!Gfx.DrawDecimalGlyphs(Read(a[0]), styleIndex, unchecked((int)Read(a[2])),
                 unchecked((int)Read(a[3])), unchecked((int)Read(a[4])),
-                unchecked((int)Read(a[5])), unchecked((int)Read(a[6]))))
+                unchecked((int)Read(a[5])), unchecked((int)Read(a[6])),
+                _rules.Gfx.DecimalGlyphsEraseCapacity))
             _waits.ReportWarning($"{At(ins)}: glyph style {styleIndex} is not registered; skipped, as AGE skips it "
                                  + $"with the trace 「{BadArgumentTrace("CGNumber")}」");
         return StepResult.Next;

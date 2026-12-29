@@ -876,17 +876,13 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   programs can embed the engine without a rewrite in another language. The user wants to discuss forms of embedding in
   a thread of its own (2026-12-23), and holds a Rust rewrite until the main functionality is done. Done when that
   discussion has chosen a form, with a design, or dropped it.
-- **Four SYS4 games nobody here has looked at.** Eushully's mainline games come first (the user, 2026-12-27). The builds below
-  are a downstream project's word, which says it runs all four on this engine; none is checked. Each is cheap to try with
-  `intake` (`adding-a-game.md`) once there is an install.
-  - **戦女神VERITA外伝 and 永焔の戦姫** (AGE 4.24N): standalone games that relate to 戦女神VERITA, which the user wants to look into
-    first. 4.24N is VERITA's own build, so the engine declares it already.
-  - **蒼海のヴァルキュリア (4.24J) and 蒼海の皇女たち (4.13C):** games of the Anastasia brand, whose installs the user is preparing.
-    4.24J is Himegari's build. 4.13C would be older than any SYS4 build declared (4.15D).
-  - That project also makes the asset catalog accept two files of one name, which `Sys4AssetCatalog` refuses with an exception
-    as it loads.
-
-  Done when each has been through `intake`, or the user decides against it.
+- **Two SYS4 games nobody here has looked at.** They wait behind the mainline games, and the user wants to look into them first, since they relate to 戦女神VERITA (2026-12-27). A downstream project says it runs 戦女神VERITA外伝 and 永焔の戦姫 (AGE
+  4.24N), 蒼海のヴァルキュリア (4.24J) and 蒼海の皇女たち (4.13C) on this engine; its word alone. 蒼海の皇女たち and
+  蒼海のヴァルキュリア are taken in since 2026-12-28 (their own items); the first's install is 4.14A, the second's 4.24J as
+  told. The other two would be a build the engine already
+  declares, and so cheap to try with `intake` (`adding-a-game.md`) once there is an install. That project also makes the asset catalog accept
+  two files of one name, which `Sys4AssetCatalog` refuses with an exception as it loads. Done when each has been through
+  `intake`, or the user decides against it.
 - **Portability gates** listed in `remake-architecture-and-roadmap.md` ("The open portability gates remain separate
   follow-ups"): fresh-profile writes, native Linux desktop and the movie preroll recheck.
 - **Data beside the program.** Since 2026-11-18 the engine ships as one NativeAOT library (`platform-portability.md`,
@@ -969,6 +965,65 @@ From the user's design pass on the built site (2026-11-22). The export's design 
 
   Done when the sample game ships and runs in CI, and bg1 and pg1 are each playable from the player's own copy or dropped with a
   reason. The first step is a design spec for games without an AGE install.
+- **Onboard 蒼海のヴァルキュリア (soukaiv, AGE 4.24J, catalog `S4IC424`, scripts `SYS4424`).** The user, 2026-12-28, set its
+  install up as the next game, the last of the Anastasia brand. The id is `soukaiv`, the install `games/soukaiv/`
+  (`PROJECT-STRUCTURE.md`). It runs Himegari's engine byte for byte, the first game to share a build (`engine-re.md`,
+  蒼海のヴァルキュリア). It was merged into `develop` on
+  2026-12-28.
+  - **Steps 1 to 4 are done (2026-12-28).** Every intake check passes: 86 scripts and no append, 442,424 instructions, 236
+    distinct opcodes; 8,171 catalog entries in five archives, 10 of them placeholders. Saved prefix
+    `[7318, 1, 221, 1, 1, 1]`, full banks `[37147, 2, 11655, 2, 2, 2]`. Its archives are extracted
+    (`../extracted-soukaiv/`). The opcode triage is empty.
+  - **Every opcode its scripts use has a handler** since 2026-12-28: `0x2a`, `0x2f`, `0x30`, `0x33` and `0x37` were the five
+    without. The SYS3 builds
+    run `0x2a`, `0x33` and `0x37` on their picture surfaces, under the same names. `example.soukaiv-effect-tests` plays the
+    developers' page of them, `DEBUGADV2`, from the title's Quit.
+  - **Steps 5 to 7 are done, and it stands at P3 (2026-12-28).** The scenarios are `soukaiv-opening`, `soukaiv-save-load`
+    and `soukaiv-options`; what was compared is in `engine-re.md`, "蒼海のヴァルキュリア on Himegari's engine".
+  - **Step 9 is done (2026-12-28).** `soukaiv-data-tables.md` holds the seven tables, the story with its choices, and the
+    information pages, `globals-soukaiv.toml` 165 names and six record tables. It has no entity declarations: the game has
+    no records for the site's database, only scenes and names.
+  - **Step 10 is done, and it stands at M3 (2026-12-28).** `mods/soukaiv-base/` has the toolchain, five events at five patch
+    points, two helpers and the kind `soukaiv.tables`; the guide is `modding/games/soukaiv.md`. All 86 scripts rebuild from
+    Open Maid Script. Its examples: the prologue line and the new scene played on both targets, and the event log and the
+    data file in the port.
+  - **Open: the startup scripts' role, once SYS3 is merged**, as for 蒼海の皇女たち below: this game's scripts never run op `0x143`
+    either. Done when `soukaiv.boot.data_layered` has the role, and `example.soukaiv-new-scene` and the guide drop the
+    fragment.
+  - **Open: P4**, the play to the endings on both targets. Compared so far: some seventy pages of `SC0000`, the opening movie,
+    the screens and a save. Not yet: a choice, a scene after the first script, the information pages with much seen.
+
+  Done when it stands at P3 and M3, as the other games do.
+- **Onboard 蒼海の皇女たち (soukai, AGE 4.14A, catalog `S4IC413`, scripts `SYS4413`).** The user, 2026-12-28, set its install
+  up as the next game: a SYS4 game of the Anastasia brand, the oldest SYS4 build taken in. The id is `soukai`, the
+  install `games/soukai/` (`PROJECT-STRUCTURE.md`). It was merged into `develop` on 2026-12-28.
+  - **Steps 1 to 3 are done, and it stands at P1 (2026-12-28).** Every intake check passes: 174 scripts and no append,
+    1,064,530 instructions, 226 distinct opcodes; 8,215 catalog entries in five archives, 79 of them placeholders. Saved
+    prefix `[6316, 1, 211, 1, 1, 1]`, full banks `[34110, 2, 8545, 2, 2, 2]`; no settings key and no file type the other
+    games lack. The engine is dumped, pinned and named, its profile (saves off until a native save is read) and build
+    (`EngineBuilds.Age414A`, 4.15D with its own names) are in, and its archives are extracted (`../extracted-soukai/`).
+  - **Every opcode its scripts use has a handler** since 2026-12-28: `0x237`, `0x1c5`, `0x245` and `0x2c2` were the four
+    without (`engine-re.md`, 蒼海の皇女たち).
+  - **Steps 4 to 7 are done, and it stands at P3 (2026-12-28).** The triage and what was compared are in `engine-re.md`,
+    "戦女神ZERO against 蒼海の皇女たち, triaged"; the scenarios are `soukai-opening`, `soukai-save-load` and
+    `soukai-options`.
+  - **Step 9 is done (2026-12-28).** `soukai-data-tables.md` holds the four tables, the story, the patrols and the battles,
+    `globals-soukai.toml` 180 names and three record tables. It has no entity declarations: the game has no records for
+    the site's database, only scenes and names.
+  - **Step 10 is done, and it stands at M3 (2026-12-28).** `mods/soukai-base/` has the toolchain, eleven events at twelve
+    patch points, three helpers and the kind `soukai.tables`; the guide is `modding/games/soukai.md`. All 174 scripts rebuild
+    from Open Maid Script. Five examples: the prologue line, the new scene and the debug menu played on both targets, and
+    the event log and the data file in the port.
+  - **Open: the startup scripts' role, once SYS3 is merged.** 4.14A's scripts never run op `0x143`, so a mod's startup script runs
+    only through a fragment of the mod's own at `soukai.boot.data_layered`. `feature/sys3` has a patch point role for this
+    (`role = "startup-scripts"`), with which the link adds the call itself. Done when that point has the role, and
+    `example.soukai-new-scene` and the guide drop the fragment (with both, AUTO would run twice).
+  - **Open: P4**, the play to the endings on both targets. Compared so far: some fifty pages of `SC0100`, its screens
+    and a save. And, through
+    the debug menu, the map on board and battle 110 to its first command. Not yet: a battle played through, a patrol's visits,
+    the opening movie, op `0x245`'s seek on native.
+
+  Done when it stands at P3 and M3, as the other games do.
 - **Onboard みんな大好き子づくりばんちょう (kozukuri, AGE 3.35E, catalog `S3IC335`, scripts `SYS3335`).** The eighth SYS3 game and the
   second of the Anastasia brand. The work is on `feature/sys3` (merged there
   2026-12-28) and stays off `develop` until the user says so. It

@@ -133,14 +133,21 @@ public static class Cp932Text
         return encoding.GetString(bytes, start, length);
     }
 
-    /// <summary>AGE 3.09H's op 0x1c5: a string of more than <paramref name="limit"/> full-width characters' bytes loses
-    /// what is past the limit less three, and three full-width dots end it. A cut inside a double-byte character leaves its
-    /// first byte, which takes the first dot's first byte in, as native's does.</summary>
+    /// <summary>Op 0x1c5: a string of more than <paramref name="limit"/> full-width characters' bytes loses what is past
+    /// the limit less three, and three full-width dots end it.</summary>
     public static string CutWithDots(string value, int limit, Encoding encoding)
+        => CutWithEnding(value, limit, "．．．", encoding);
+
+    /// <summary>Op 0x2c2: <see cref="CutWithDots"/> with an ending of the script's, whose bytes count toward the limit. A
+    /// cut inside a double-byte character leaves its first byte, which takes the ending's first byte in, as native's
+    /// does.</summary>
+    public static string CutWithEnding(string value, int limit, string ending, Encoding encoding)
     {
         byte[] bytes = EncodeCString(value, encoding);
         if (bytes.Length <= limit * 2L) return value;
-        return encoding.GetString([.. bytes.AsSpan(0, Math.Max(0, limit * 2 - 6)), .. encoding.GetBytes("．．．")]);
+        byte[] end = EncodeCString(ending, encoding);
+        int kept = (int)Math.Clamp(limit * 2L - end.Length, 0, bytes.Length);
+        return encoding.GetString([.. bytes.AsSpan(0, kept), .. end]);
     }
 
     public static FullwidthTextValidationError ValidateFullwidthName(

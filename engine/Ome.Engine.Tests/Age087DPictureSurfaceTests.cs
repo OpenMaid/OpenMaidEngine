@@ -375,13 +375,14 @@ public class Age087DPictureSurfaceTests
     }
 
     /// <summary>A build that draws objects has none of these. No SYS4 game's scripts run them, so its opcode table has
-    /// none; the build refuses them by itself too, as an opcode without a handler.</summary>
+    /// none; the build refuses them by itself too, as an opcode without a handler. The shake, op <c>0x2a</c>, is not among
+    /// them: a SYS4 build has it for its own surfaces.</summary>
     [Fact]
     public void ABuildWithObjectsHasNoneOfTheOpcodes()
     {
         OpcodeTable sys4 = OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4422");
         foreach (int op in new[] { Load, Stretch, Present, Create, StretchMirrored, Release, Copy, ToVideoMemory, Query,
-                                   BlendColour, BlendTwo, Fill, FromWhite, Shake })
+                                   BlendColour, BlendTwo, Fill, FromWhite })
         {
             Assert.False(sys4.TryGetDefinition(op, out _));
             Assert.True(Table.TryGetDefinition(op, out OpcodeDefinition def));

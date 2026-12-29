@@ -42,6 +42,9 @@ public sealed partial class InputAndWaits : IInputAndWaits
     public void RevealSurfaceInTiles(GfxState gfx, SurfaceTileTransitionRequest request, bool forceEndpoint = false)
         => WaitForScreenTransition(_graphics.StartSurfaceTileReveal(request, forceEndpoint));
 
+    public void ShakeSurface(GfxState gfx, SurfaceShakeRequest request, bool forceEndpoint = false)
+        => WaitForScreenTransition(_graphics.StartSurfaceShake(request, forceEndpoint));
+
     public void MosaicSurfaces(
         GfxState gfx, int sourceSurface, int targetSurface, long intervalMilliseconds, bool forceEndpoint = false)
         => WaitForScreenTransition(

@@ -1,0 +1,242 @@
+# What 蒼海の皇女たち's scripts do, in words (game data export spec §8.2): hand-written notes that
+# tools/reference_bundle.py merges with the committed script index, docs/script-index-soukai.json, into the
+# reference bundle's games/soukai/scripts.json. The format is vm-map/scripts-kamidori.toml's. Every note here
+# comes from docs/soukai-data-tables.md. The scenes (SC…, SP…) have none: that document says which scene is in which.
+
+# ----------------------------------------------------------------------------------------------------- the start
+
+[[script]]
+name = "SYSTEM4"
+summary = "The first script the engine runs. It reads the settings, maps the keys, runs INIT2 with the four tables, shows LOGO once, then INIT and TITLE. After that it runs what system_mode says: a scene, a patrol or a battle's next step. Before a battle's scene it applies the effects BTJUMP left."
+source = "docs/soukai-data-tables.md (The start)"
+
+[[script]]
+name = "INITCONFIG"
+summary = "Stores the settings' defaults in the shared profile, on the first start."
+source = "docs/soukai-data-tables.md (The settings)"
+
+[[script]]
+name = "LOADCONFIG"
+summary = "Reads the settings from the shared profile."
+source = "docs/soukai-data-tables.md (The settings)"
+
+[[script]]
+name = "INIT2"
+summary = "Runs the four table scripts and sets the layers' display objects and the groups of voices."
+source = "docs/soukai-data-tables.md (The start)"
+
+[[script]]
+name = "INIT"
+summary = "The start of a new play before the title: the part of the story is 序章."
+source = "docs/soukai-data-tables.md (The start)"
+
+[[script]]
+name = "LOGO"
+summary = "Plays the logo's movie."
+source = "docs/soukai-data-tables.md (The start)"
+
+[[script]]
+name = "OP"
+summary = "Plays the opening movie. It can be skipped once it was seen."
+source = "docs/soukai-data-tables.md (The start)"
+
+[[script]]
+name = "ED"
+summary = "Plays the ending's movie. It can be skipped once it was seen."
+source = "docs/soukai-data-tables.md (The start)"
+
+[[script]]
+name = "TITLE"
+summary = "The title page: a new play, the saves, the options, the extras and the exit."
+source = "docs/soukai-data-tables.md (The start)"
+
+[[script]]
+name = "GAMESTART"
+summary = "Begins a new play: SCJUMP finds the first scene."
+source = "docs/soukai-data-tables.md (The start)"
+
+[[script]]
+name = "BENCHMARK"
+summary = "The developers' measurement of the drawing speed. Nothing in the game leads to it."
+source = "docs/soukai-data-tables.md (The start)"
+
+[[script]]
+name = "DEBUGADV"
+summary = "A test scene of the developers. Nothing in the game leads to it."
+source = "docs/soukai-data-tables.md (The start)"
+
+[[script]]
+name = "DEBUGADV2"
+summary = "A test scene of the developers. Nothing in the game leads to it."
+source = "docs/soukai-data-tables.md (The start)"
+
+# ---------------------------------------------------------------------------------------------------- the tables
+
+[[script]]
+name = "SCINIT"
+summary = "Fills the scenes: the script of each, and for the story's and the patrols' place, date, time and people."
+source = "docs/soukai-data-tables.md (The scenes)"
+
+[[script]]
+name = "CNINIT"
+summary = "Fills the names over the text and whose name each is."
+source = "docs/soukai-data-tables.md (The speakers)"
+
+[[script]]
+name = "CGINIT"
+summary = "Fills the pictures of the gallery."
+source = "docs/soukai-data-tables.md (The gallery)"
+
+[[script]]
+name = "SPINIT"
+summary = "Fills the scenes the gallery can show again."
+source = "docs/soukai-data-tables.md (The gallery)"
+
+# ---------------------------------------------------------------------------- the story, the patrol and a battle
+
+[[script]]
+name = "SCJUMP"
+summary = "Finds the next scene of the story, or the scene of a place of the patrol map. The conditions are in its code, and the first that holds sets scene_id."
+source = "docs/soukai-data-tables.md (The story)"
+[script.arguments]
+story_search_kind = "1 the story, 2 a place on board, 3 a place in the quarters."
+patrol_place = "The place, for 2 and 3."
+
+[[script]]
+name = "PATROL"
+summary = "A patrol: MAP and the scene chosen there in turn, until patrol_over."
+source = "docs/soukai-data-tables.md (The patrol)"
+
+[[script]]
+name = "MAP"
+summary = "The map of a patrol. It asks SCJUMP about every place, shows who is there and lets the player choose one."
+source = "docs/soukai-data-tables.md (The patrol)"
+[script.arguments]
+patrol_kind = "1 on board, 2 the quarters."
+
+[[script]]
+name = "BTL"
+summary = "One step of a battle: asks BTJUMP whether it is over, what the turn brings, what the enemy does and what the command does, until one of them leads to a scene."
+source = "docs/soukai-data-tables.md (A battle)"
+[script.arguments]
+battle_step_bits = "What this turn has judged already."
+command_chosen = "The command."
+
+[[script]]
+name = "BTJUMP"
+summary = "The battles, as 1,693 branches. The first that fits the battle, the step and its state sets the scene and its effects. For BBUNKI it only fills command_windows."
+source = "docs/soukai-data-tables.md (A battle)"
+[script.arguments]
+battle = "The battle."
+battle_step = "What is to be judged."
+command_windows_asked = "1 to fill command_windows only."
+command_elapsed = "When the command was given, in milliseconds."
+
+[[script]]
+name = "BBUNKI"
+summary = "Asks for a command of a battle against the clock and leaves it in command_chosen."
+source = "docs/soukai-data-tables.md (A battle)"
+
+# --------------------------------------------------------------------------------------------- what a scene uses
+
+[[script]]
+name = "BUNKI"
+summary = "Shows a choice and leaves the answer in choice_result."
+source = "docs/soukai-data-tables.md (A choice)"
+[script.arguments]
+choice_count = "How many answers there are. Their texts are in choice_texts."
+choice_values = "What choice_result becomes for each answer."
+choice_time_limit = "Milliseconds to answer, 0 for no limit."
+choice_options = "How it shows itself, bit by bit."
+
+[[script]]
+name = "BUNKIMOVE"
+summary = "Opens or closes the box of a choice."
+source = "docs/soukai-data-tables.md (A choice)"
+[script.arguments]
+choice_closing = "0 opens, 1 closes."
+
+[[script]]
+name = "SBUNKI"
+summary = "Shows a question with buttons and leaves the one used in question_result."
+source = "docs/soukai-data-tables.md (A choice)"
+[script.arguments]
+question_count = "How many buttons there are. Their texts are in question_labels."
+question_values = "What question_result becomes for each."
+question_options = "How it shows itself, bit by bit."
+
+[[script]]
+name = "SBUNKIMOVE"
+summary = "Opens or closes the box of such a question."
+source = "docs/soukai-data-tables.md (A choice)"
+[script.arguments]
+choice_closing = "0 opens, 1 closes."
+
+[[script]]
+name = "MENU"
+summary = "The row of buttons on the patrol map: saves, history and options. menu_answered says that one was used."
+source = "docs/soukai-data-tables.md (The patrol)"
+
+[[script]]
+name = "HIDEWIN"
+summary = "Hides the message window until the player clicks."
+source = "docs/soukai-data-tables.md (What a scene shows)"
+
+[[script]]
+name = "HISTORY"
+summary = "The page of what was said."
+source = "docs/soukai-data-tables.md (What a scene shows)"
+
+[[script]]
+name = "RELOAD"
+summary = "Does nothing in this version."
+source = "docs/soukai-data-tables.md (What a scene shows)"
+
+[[script]]
+name = "CALLBACK_LOAD"
+summary = "Runs after a load: brings the settings, pictures, movies and sound of the scene back."
+source = "docs/soukai-data-tables.md (Saved state)"
+
+[[script]]
+name = "CALLBACK_SETTING"
+summary = "Runs when the engine's 設定 was changed: draws the message window again."
+source = "docs/soukai-data-tables.md (What a scene shows)"
+
+[[script]]
+name = "CALLBACK_TEXT"
+summary = "Does nothing in this version."
+source = "docs/soukai-data-tables.md (What a scene shows)"
+
+[[script]]
+name = "CALLBACK_WINDOW"
+summary = "Does nothing in this version: it leaves before its first line of work."
+source = "docs/soukai-data-tables.md (What a scene shows)"
+
+# ----------------------------------------------------------------------------------------------------- the pages
+
+[[script]]
+name = "CONFIG"
+summary = "The game's page of options."
+source = "docs/soukai-data-tables.md (The settings)"
+
+[[script]]
+name = "SAVE"
+summary = "The page of the saves: five pages of ten slots and the ten automatic ones."
+source = "docs/soukai-data-tables.md (Saved state)"
+[script.arguments]
+save_page_mode = "0 to save, 1 to load."
+
+[[script]]
+name = "ROOM"
+summary = "The page Extra, which leads to the gallery and the music."
+source = "docs/soukai-data-tables.md (The gallery)"
+
+[[script]]
+name = "HMODE"
+summary = "The gallery: the pictures and the scenes that were seen."
+source = "docs/soukai-data-tables.md (The gallery)"
+
+[[script]]
+name = "MMODE"
+summary = "The music."
+source = "docs/soukai-data-tables.md (The gallery)"

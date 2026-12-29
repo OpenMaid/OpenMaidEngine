@@ -1,0 +1,17 @@
+omp = 4
+id = "example.soukai-speaker-names"
+name = "Speaker names (蒼海の皇女たち)"
+version = "1.0.0"
+description = "A data file that renames サフィーヌ, whose line is the first of the story, and gives the story's second scene another place on its sign."
+
+[game]
+profile = "soukai"
+target = "extended"
+
+[[requires]]
+id = "soukai-base"
+version = ">=1.0, <2"
+
+[[data]]
+kind = "soukai.tables"
+file = "names.toml"

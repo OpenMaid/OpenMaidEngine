@@ -90,7 +90,23 @@ public sealed partial class Graphics
     public void FinishTransitionOnColour(int rgb)
     {
         CreateSurface(ScratchSurface, _screenWidth, _screenHeight);
-        RgbaImage image = _surfaceImages[ScratchSurface];
+        FillScratch(rgb);
+    }
+
+    /// <summary>
+    /// Op 0x2a's shake begun (screen_transition_begin@0x439da0 modes 5 to 7): scratch surface 32 is created at the
+    /// surface's size, cut to the screen, filled black and kept, since no tick releases it.
+    /// </summary>
+    private void FillShakeScratch(int surfaceSlot)
+    {
+        var (width, height) = TransitionSize(surfaceSlot);
+        CreateSurface(ScratchSurface, width, height);
+        FillScratch(0);
+    }
+
+    private void FillScratch(int rgb)
+    {
+        if (!_surfaceImages.TryGetValue(ScratchSurface, out RgbaImage? image)) return;
         byte r = (byte)(rgb >> 16), g = (byte)(rgb >> 8), b = (byte)rgb;
         byte[] pixels = image.Pixels;
         for (int at = 0; at < pixels.Length; at += 4)
@@ -114,7 +130,8 @@ public sealed partial class Graphics
     }
 
     /// <summary>
-    /// The surfaces op 0x2b's tile transition leaves (screen_tile_transition_begin@0x445d70 and its finish, AGE 4.60B):
+    /// The surfaces the tile transition of ops 0x2b, 0x2f and 0x30 leaves (screen_tile_transition_begin@0x445d70 and its
+    /// finish, AGE 4.60B):
     /// begin creates scratch surface 32 and surface 36 blank at the screen's size and copies the surface into 36, and
     /// the finish copies the surface into 32 and creates 36 and 37 again as start-up did. So 32 holds the surface, cut
     /// to the screen, and 36 and 37 are start-up's.

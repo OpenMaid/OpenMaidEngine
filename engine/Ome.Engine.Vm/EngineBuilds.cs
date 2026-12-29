@@ -92,6 +92,27 @@ public static class EngineBuilds
         },
     };
 
+    /// <summary>AGE 4.14A, 蒼海の皇女たち's (its version resource; docs/engine-re.md, "Comparing engine builds"). Its
+    /// changes from 4.15D are the real rows of the revision diff's triage (docs/engine-re.md, "戦女神ZERO against
+    /// 蒼海の皇女たち, triaged").</summary>
+    public static EngineBuild Age414A { get; } = Age415D with
+    {
+        Id = "4.14A",
+        AbiId = "SYS4413",
+        Rules = Age415D.Rules with
+        {
+            // op_0x23b_draw_decimal_glyphs@0x4225d0 draws without erasing what the number before left.
+            Gfx = Age415D.Rules.Gfx with { DecimalGlyphsEraseCapacity = false },
+            // engine_settings_register_defaults@0x45c4f0 registers neither, and neither name is a string in the image.
+            Settings = Age415D.Rules.Settings.Without("display", "TextureBit").Without("display", "PixelShader"),
+            // The stamp follows the version, and a numbered save has 4.15D's layout: a native 4.14A save of SC0100
+            // reads and re-encodes byte for byte (docs/sys4-format-notes.md; 2026-12-28).
+            // Its thumbnails and screenshots go through D3DXSaveSurfaceToFileA (0x467790, 0x477a2a).
+            Saves = new SaveRules(versionStamp: "414A", numberedGfxRecordSize: NativeGfxSaveLayout.BaseRecordSize,
+                                  bmpFormat: SaveBmpFormat.D3dx32),
+        },
+    };
+
     /// <summary>AGE 4.24N, 戦女神VERITA's (its version resource; docs/engine-re.md, "Comparing engine builds"). Its
     /// changes are the real rows of the revision diff's triage (docs/engine-re.md, "Himegari against Verita,
     /// triaged").</summary>
@@ -454,7 +475,7 @@ public static class EngineBuilds
             // wrote 24. A native thumbnail's alpha bytes are 255.
             Saves = new SaveRules(versionStamp: "482J", numberedGfxRecordSize: NativeGfxSaveLayout.AlignedMatrixRecordSize,
                                   floatSectionsFromMinor: 20, numberedSoundEffects: Age472SoundEffects,
-                                  thumbnailBitsPerPixel: 32),
+                                  bmpFormat: SaveBmpFormat.Bgra32),
             // The SYS4REG.INI loader (0x4ac440) and writer (0x4adf90) bind system:LimitInactiveInput after LimitTouch,
             // registered 0 (0x4a8100): the 57 keys a native run writes. Its bit 0 and LimitJoy gate the pads (below).
             Settings = Age472.Rules.Settings
@@ -491,7 +512,7 @@ public static class EngineBuilds
             },
             Saves = new SaveRules(versionStamp: "485Q", numberedGfxRecordSize: NativeGfxSaveLayout.AlignedMatrixRecordSize,
                                   floatSectionsFromMinor: 20, numberedSoundEffects: Age472SoundEffects,
-                                  thumbnailBitsPerPixel: 32),
+                                  bmpFormat: SaveBmpFormat.Bgra32),
             // The channel load (0x5035e0) keeps SYS4INI's VOLUMELIMITSE, VOLUMELIMITBGM or VOLUMELIMITVOICE for the
             // channel's kind, and the volume set (0x505bb0) and the fade's step (0x501b10) scale the source voice by
             // it.
@@ -782,7 +803,7 @@ public static class EngineBuilds
 
     /// <summary>Every build, parents first.</summary>
     public static IReadOnlyList<EngineBuild> All { get; } =
-        [Age424J, Age415D, Age424N, Age433G, Age438D, Age443B, Age445D, Age446E, Age448I, Age460B, Age472, Age482J,
+        [Age424J, Age415D, Age414A, Age424N, Age433G, Age438D, Age443B, Age445D, Age446E, Age448I, Age460B, Age472, Age482J,
          Age485Q, Age087D, Age337C, Age309H,
          Age321F, Age330D, Age332I, Age332A, Age335E];
 

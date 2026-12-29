@@ -2,7 +2,7 @@
 """Build a scratch copy of the selected game install for native AGE experiments (spec §12 gate 6).
 
 The pristine install is never modified or run in place. The scratch copy hard-links the large ``*.ALF`` archives
-(AGE only reads them) and a disc image's ``*.ISO``, ``*.IMG`` and ``*.SUB`` (it reads none), and copies every other file, so
+(AGE only reads them) and a disc image's ``*.ISO``, ``*.IMG``, ``*.SUB`` and ``*.MDF`` (it reads none), and copies every other file, so
 nothing the native game or an experiment writes can reach the originals through a shared link. Overlay files (loose
 script overrides, generated ``APPENDnn.AAI``/``.ALF`` catalogs) are copied into the scratch root last, replacing any
 hard link of the same name rather than writing through it. A manifest of the pristine install (name, size,
@@ -32,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import drive_core  # noqa: E402
 import paths  # noqa: E402
 
-HARD_LINKED = {".alf", ".img", ".sub", ".iso"}
+HARD_LINKED = {".alf", ".img", ".sub", ".iso", ".mdf"}
 
 
 REFERENCE: str | None = None   # set by --reference: a reference-only install instead of the profile's

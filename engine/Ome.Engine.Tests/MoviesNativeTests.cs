@@ -293,6 +293,45 @@ public class MoviesNativeTests
     }
 
     [Fact]
+    public void ASeekOpensTheMovieAgainAtThePositionUnderTheSamePlayback()
+    {
+        var decoders = new List<FakeMovieDecoder>();
+        MovieRig rig = RigWithSurface(decoder: _ =>
+        {
+            decoders.Add(new FakeMovieDecoder { StopTimeMs = 10_000 });
+            return decoders[^1];
+        });
+        rig.Movies.PlayToSurface("SC", 0x2be3, 9, 4, 1_000);
+        rig.Movies.SetPlaybackRate(9, 2.0);
+        rig.ServiceFrame();
+        rig.Advance(400);
+        long playback = rig.Movies.SurfaceDiagnostics().Single().PlaybackId;
+
+        rig.Movies.SeekSurface(9, 1_500);
+        rig.ServiceFrame();
+
+        Assert.Equal(1_500, rig.Decoders.OpenedInitialPositionMs);
+        Assert.True(decoders[0].Disposed);
+        Assert.Equal([2.0], decoders[1].Rates);
+        Assert.Equal(playback, rig.Movies.SurfaceDiagnostics().Single().PlaybackId);
+        Assert.Equal(600, rig.Movies.PlaybackDiagnostics().Playing.Single().StartDelayMs);   // what was left of the delay
+        Assert.True(rig.Movies.HoldsServiceWait);
+
+        decoders[1].IsCompleted = true;
+        rig.Advance(600);
+        Assert.False(rig.Movies.IsSurfaceActive(9));   // it plays to its end and does not start again
+        Assert.Equal(2, decoders.Count);
+    }
+
+    [Fact]
+    public void ASeekOfASurfaceWithNoMovieDoesNothing()
+    {
+        MovieRig rig = RigWithSurface();
+        rig.Movies.SeekSurface(9, 1_500);
+        Assert.Empty(rig.Decoders.Decoders);
+    }
+
+    [Fact]
     public void AReleasedSurfaceStopsItsMovieAtTheNextFrameService()
     {
         var decoder = new FakeMovieDecoder { StopTimeMs = 1000 };

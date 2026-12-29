@@ -147,7 +147,6 @@ public class Age309HMovieTests
     [Theory]
     [InlineData(PlayOnScreen, 1)]
     [InlineData(0x17, 2)]
-    [InlineData(0x37, 11)]
     public void ABuildThatDrawsObjectsStopsAtTheOpcode(int op, int operands)
     {
         var vm = new VirtualMachine(Assemble(Op(op, new long[operands])), Table, new RecordingWaits(),

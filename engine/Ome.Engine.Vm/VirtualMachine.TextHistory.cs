@@ -62,14 +62,25 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
-    // 0x1c5 (out text)(layout)(record)(limit) of a build whose screen is a surface (3.09H's 0x415df0): the message that
-    // starts at the record, cut to the limit in full-width characters. The layout is read and unused.
+    // 0x1c5 (out text)(layout)(record)(limit): the message that starts at the record, cut to the limit in full-width
+    // characters. The layout is read and unused.
     private StepResult OpReadTextHistoryMessage(Instruction ins, int pc)
     {
-        if (!_graphics.ScreenIsSurface) return UnsupportedOpcode(ins, pc);
         var a = ins.Args;
         WriteStr(a[0], Cp932Text.CutWithDots(_text.History.MessageText(unchecked((int)Read(a[2]))),
                                              unchecked((int)Read(a[3])), _memory.Encoding));
+        return StepResult.Next;
+    }
+
+    // 0x2c2 (out text)(layout)(record)(limit)(flags)(ending): as 0x1c5, with the ruby the flags ask for and an ending of
+    // its own. With an empty ending the text stays whole.
+    private StepResult OpReadTextHistoryMessageMarked(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        string text = _text.History.MessageText(unchecked((int)Read(a[2])), unchecked((int)Read(a[4])));
+        string ending = ReadStr(a[5]);
+        WriteStr(a[0], ending.Length == 0
+            ? text : Cp932Text.CutWithEnding(text, unchecked((int)Read(a[3])), ending, _memory.Encoding));
         return StepResult.Next;
     }
 

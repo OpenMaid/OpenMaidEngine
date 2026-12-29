@@ -75,7 +75,7 @@ public sealed class EngineBuildTests
     {
         static IEnumerable<string> Of(TextRedrawStyle style)
             => EngineBuilds.All.Where(build => build.Rules.Text.Redraw == style).Select(build => build.Id);
-        Assert.Equal(["4.24J", "4.15D", "4.24N", "3.37C", "3.30D", "3.32I", "3.32A", "3.35E"], Of(TextRedrawStyle.RecordMode));
+        Assert.Equal(["4.24J", "4.15D", "4.14A", "4.24N", "3.37C", "3.30D", "3.32I", "3.32A", "3.35E"], Of(TextRedrawStyle.RecordMode));
         Assert.Equal(["3.09H", "3.21F"], Of(TextRedrawStyle.RecordChanges));
     }
 
@@ -312,8 +312,8 @@ public sealed class EngineBuildTests
     public void ABanksOnlySaveKeepsEveryBankAndHasNoSceneToLayOut()
     {
         SaveRules saves = SaveRules.BanksOnly("087D");
-        Assert.Equal((false, 0, 0, 24), (saves.HoldsScene, saves.NumberedGfxRecordSize, saves.NumberedSoundEffects,
-                                         saves.ThumbnailBitsPerPixel));
+        Assert.Equal((false, 0, 0, SaveBmpFormat.Bgr24), (saves.HoldsScene, saves.NumberedGfxRecordSize, saves.NumberedSoundEffects,
+                                         saves.BmpFormat));
         Assert.Equal("087D", saves.VersionStamp);
         Assert.True(saves.KeepsFloatSections(0));   // its version is 1.0
         Assert.True(EngineBuilds.Age424J.Rules.Saves.HoldsScene);

@@ -519,20 +519,22 @@ public partial class Main
 
     /// <summary>The GPU renderer draws each kind of whole-screen transition itself (no frame goes to the reference
     /// renderer): the source on the screen and the flattened target in the offscreen viewport, then one composite
-    /// for a blend, one for each reveal rectangle inside the frame, and the mosaic's frame offscreen under one
+    /// for a blend, one for each reveal rectangle and band inside the frame, and the mosaic's frame offscreen under one
     /// composite. Headless draws no pixels, so this counts what each frame drew where; the driver's reference-diff
     /// compares the pixels. Returns "ok" or what differed.</summary>
     private string CheckGpuScreenTransitions()
     {
         var identity = new Affine2D(1, 0, 0, 1, 0, 0);
         FrameItem Fill(long rgb) => FrameItem.Fill(_screenWidth, _screenHeight, identity, rgb, 1f);
-        (int, int) Drawn(int alpha, bool patterned = false, int mosaic = 0, params FrameRect[] reveal)
+        (int, int) Drawn(int alpha, bool patterned = false, int mosaic = 0, FrameRect[]? reveal = null,
+                         FrameRevealBand[]? bands = null)
         {
             var screen = new FrameScreenTransition { Alpha = alpha, Patterned = patterned, MosaicDot = mosaic };
             screen.Source.Add(Fill(0x204060));
             screen.Target.Add(Fill(0x80c0ff));
             screen.Target.Add(Fill(0x102030));
-            screen.Reveal.AddRange(reveal);
+            screen.Reveal.AddRange(reveal ?? []);
+            screen.Bands.AddRange(bands ?? []);
             var frame = new FrameDescription { Width = _screenWidth, Height = _screenHeight, ScreenTransition = screen };
             _gpuRenderer.Draw(frame);
             return _gpuRenderer.LastFrameItems;
@@ -547,6 +549,10 @@ public partial class Main
         Expect("pattern", Drawn(256, patterned: true, reveal: [new FrameRect(0, 0, 16, 16), new FrameRect(8, 8, 40, 24),
                                                        new FrameRect(-50, -50, -10, -10)]),
                (3, 3));                                           // two rectangles inside the frame
+        Expect("bands", Drawn(256, patterned: true, bands: [new FrameRevealBand(new FrameRect(0, 0, 40, 16), -24, 0),
+                                                     new FrameRevealBand(new FrameRect(8, 8, 24, 40), 8, 8, 1),
+                                                     new FrameRevealBand(new FrameRect(0, 0, 16, 16), 0, _screenHeight)]),
+               (3, 3));                                           // a moved and a slanted band, and one with nothing in it
         Expect("mosaic", Drawn(0, mosaic: 8), (1, 1));            // the frame offscreen, one composite
         var preserved = new FrameDescription { Width = _screenWidth, Height = _screenHeight, PreserveExistingPixels = true };
         preserved.Items.Add(Fill(0x112233));

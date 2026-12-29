@@ -252,6 +252,9 @@ internal class RecordingWaits : IInputAndWaits, IFastForwardListener, ITextListe
         SurfaceTileTransitions.Add(request);
         SurfaceTileForceEndpoints.Add(forceEndpoint);
     }
+    public readonly List<(SurfaceShakeRequest Request, bool ForceEndpoint)> SurfaceShakes = new();
+    public void ShakeSurface(GfxState gfx, SurfaceShakeRequest request, bool forceEndpoint = false)
+        => SurfaceShakes.Add((request, forceEndpoint));
     public readonly List<(int Source, int Target, long IntervalMs)> SurfaceMosaics = new();
     public readonly List<bool> SurfaceMosaicForceEndpoints = new();
     public void MosaicSurfaces(

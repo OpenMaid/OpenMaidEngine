@@ -112,12 +112,12 @@ public class Age482JSavesInputAndAudioTests
     [Fact]
     public void ItsThumbnailsAreThirtyTwoBitBitmaps()
     {
-        Assert.Equal(32, EngineBuilds.Age482J.Rules.Saves.ThumbnailBitsPerPixel);
-        Assert.Equal(24, EngineBuilds.Age472.Rules.Saves.ThumbnailBitsPerPixel);
+        Assert.Equal(SaveBmpFormat.Bgra32, EngineBuilds.Age482J.Rules.Saves.BmpFormat);
+        Assert.Equal(SaveBmpFormat.Bgr24, EngineBuilds.Age472.Rules.Saves.BmpFormat);
 
         var image = new RgbaImage(3, 2, [10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255,
                                          1, 2, 3, 255, 4, 5, 6, 128, 7, 8, 9, 255]);
-        byte[] file = NumberedThumbnailCodec.Encode(image, EngineBuilds.Age482J.Rules.Saves.ThumbnailBitsPerPixel);
+        byte[] file = NumberedThumbnailCodec.Encode(image, EngineBuilds.Age482J.Rules.Saves.BmpFormat);
         Assert.Equal(54 + 3 * 2 * 4, file.Length);
         Assert.Equal((40 + 24, 32), (BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(2)),
                                      (int)BinaryPrimitives.ReadUInt16LittleEndian(file.AsSpan(28))));

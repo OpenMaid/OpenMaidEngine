@@ -31,11 +31,12 @@ public static class LegacyScreenTransitionComposite
 
     /// <summary>A patterned reveal (ops 0x26 to 0x28; native pattern_surface_transition_tick draws the surface's
     /// rectangles over the frame that was there): <paramref name="target"/> (the flattened target surface, RGBA8)
-    /// keeps its pixels inside <paramref name="rects"/> and takes <paramref name="source"/>'s everywhere else. The
-    /// rectangles are clipped to the frame, the result is opaque, and <paramref name="source"/> is used as
-    /// scratch.</summary>
+    /// keeps its pixels inside <paramref name="rects"/>, shows them moved inside <paramref name="bands"/>, and takes
+    /// <paramref name="source"/>'s everywhere else. Rectangles and bands are clipped to the frame, the result is opaque,
+    /// and <paramref name="source"/> is used as scratch.</summary>
     public static void RevealTargetOverSource(byte[] target, byte[] source, int width, int height,
-                                              System.Collections.Generic.IReadOnlyList<Ome.Engine.Devices.FrameRect> rects)
+                                              System.Collections.Generic.IReadOnlyList<Ome.Engine.Devices.FrameRect> rects,
+                                              System.Collections.Generic.IReadOnlyList<Ome.Engine.Devices.FrameRevealBand>? bands = null)
     {
         if (target.Length != source.Length || target.Length != (long)width * height * 4)
             throw new System.ArgumentException("Source and target surfaces differ in size.", nameof(source));
@@ -49,6 +50,21 @@ public static class LegacyScreenTransitionComposite
             {
                 int offset = (y * width + left) * 4;
                 System.Buffer.BlockCopy(target, offset, source, offset, (right - left) * 4);
+            }
+        }
+        for (int index = 0; index < (bands?.Count ?? 0); index++)
+        {
+            Ome.Engine.Devices.FrameRevealBand band = bands![index];
+            int top = System.Math.Max(System.Math.Max(0, band.OffsetY), band.Rect.Top);
+            int bottom = System.Math.Min(System.Math.Min(height, height + band.OffsetY), band.Rect.Bottom);
+            for (int y = top; y < bottom; y++)
+            {
+                int slant = band.Shear * (y - band.Rect.Top);
+                int left = System.Math.Max(System.Math.Max(0, band.OffsetX), band.Rect.Left + slant);
+                int right = System.Math.Min(System.Math.Min(width, width + band.OffsetX), band.Rect.Right + slant);
+                if (left < right)
+                    System.Buffer.BlockCopy(target, ((y - band.OffsetY) * width + left - band.OffsetX) * 4,
+                                            source, (y * width + left) * 4, (right - left) * 4);
             }
         }
         System.Buffer.BlockCopy(source, 0, target, 0, target.Length);

@@ -35,6 +35,18 @@ public class Sys4CorpusScannerTests
         => AssertInstalledCorpus("bg0", "SYS4415");
 
     [Trait("Category", "Workspace")]
+    [Trait("Profile", "soukai")]
+    [Fact]
+    public void InstalledSoukaiCatalogCorpusDecodesThroughRuntimeStore()
+        => AssertInstalledCorpus("soukai", "SYS4413");
+
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "soukaiv")]
+    [Fact]
+    public void InstalledSoukaivCatalogCorpusDecodesThroughRuntimeStore()
+        => AssertInstalledCorpus("soukaiv", "SYS4422", scriptRevision: "SYS4424");
+
+    [Trait("Category", "Workspace")]
     [Trait("Profile", "koukaku")]
     [Fact]
     public void InstalledKoukakuCatalogCorpusDecodesThroughRuntimeStore()
@@ -53,7 +65,7 @@ public class Sys4CorpusScannerTests
         => AssertInstalledCorpus("rhapsody", "SYS4446");
 
     private static void AssertInstalledCorpus(
-        string profileId, string abiId)
+        string profileId, string abiId, string? scriptRevision = null)
     {
         string gameRoot = Environment.GetEnvironmentVariable("OME_GAME_ROOT")
             ?? Paths.GameInstall(profileId);
@@ -73,7 +85,7 @@ public class Sys4CorpusScannerTests
         Assert.True(scan.OpcodeOccurrences.Count > 0);
         Assert.Empty(scan.Failures);
         OpcodeCorpusObservation observation = table.Observations[profileId];
-        Assert.Equal(abiId, observation.ScriptRevision);
+        Assert.Equal(scriptRevision ?? abiId, observation.ScriptRevision);
         Assert.Equal(abiId, observation.EngineAbiId);
         Assert.Equal(scan.ScriptCount, observation.ScriptCount);
         Assert.Equal(scan.InstructionCount, observation.InstructionCount);

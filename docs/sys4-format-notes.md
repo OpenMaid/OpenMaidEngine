@@ -112,8 +112,18 @@ Himegari's in `DEPENDMOVIESOUND` (`2`), `SCREENX`/`SCREENY` (`1024`/`576`), `SAV
 戦女神ZERO's trailer (`S4IC415`, AGE 4.15D) has Himegari's 36 keys in the same order, its canvas `800` by `600`
 among them. Its values differ in `SAVEPATH` (`Eushully\戦女神ZERO\SAVE`), `REGFILEPATH` (`Eushully\戦女神ZERO`),
 `COPYRIGHT` (`Copyright (c) Eushully 2008`), `SAVEVERSION` (`300`), `RCVERSION` (`20`), `VERREGPOS`
-(`455EE66A-17E3-4E66-9D3C-D630723C3B00`) and `REGKEY` (`1163847274`). It is the only `SAVEVERSION` of 300 among the
-games. Its saves are version 3.0, with Himegari's layout (the save container's header, below).
+(`455EE66A-17E3-4E66-9D3C-D630723C3B00`) and `REGKEY` (`1163847274`). Only 蒼海の皇女たち's `SAVEVERSION` is
+300 too. Its saves are version 3.0, with Himegari's layout (the save container's header, below).
+
+蒼海の皇女たち's trailer (`S4IC413`, AGE 4.14A) has 戦女神ZERO's 36 keys in the same order. Its values differ from
+戦女神ZERO's in `SAVEPATH` (`Anastasia\蒼海の皇女たち\SAVE`), `REGFILEPATH` (`Anastasia\蒼海の皇女たち`), `COPYRIGHT`
+(`Copyright (c) Anastasia 2008`), `RCVERSION` (`22`), `VERREGPOS` (`77A0E52D-4494-4740-8386-0D7B9830A829`) and `REGKEY`
+(`2007033133`).
+
+蒼海のヴァルキュリア's trailer (`S4IC424`, AGE 4.24J) has 38 pairs, no key among them new. Its canvas is `1024` by
+`576` and its `SAVEVERSION` `310`. Its own values are `SAVEPATH` (`Anastasia\蒼海のヴァルキュリア\SAVE`), `COPYRIGHT`
+(`Copyright (c) Anastasia 2009`), `RCVERSION` (`24`), `VERREGPOS` (`B47F18E0-49AF-4DF0-889F-CA04336D4518`) and `REGKEY`
+(`3028228320`).
 
 魔導巧殻's trailer (`S4IC443`, AGE 4.43B) has 50 pairs: 創刻のアテリアル's 49 in the same order and
 `TRANSFERMUSICVOLUME` (`1`) after `SAVEWINPOS`, a key no other game has. Its canvas is `1280` by `720`, larger than any
@@ -884,7 +894,11 @@ correct physical header and pixel offset. Compatibility writers reproduce this h
 AGE 4.82J (天冥のコンキスタ) writes its thumbnails, and its screenshots, from a Direct3D 11 staging texture at 32 bits a
 pixel (`gfx_texture_write_bmp_by_format@0x4c2a00`), with the same `bfSize`: a 320x180 thumbnail is 230,454 bytes with
 `bfSize=230,440`, and its alpha bytes are 255. The port's `NumberedThumbnailCodec` reads either depth and writes the
-build's (`SaveRules.ThumbnailBitsPerPixel`; `engine-re.md`, "封緘のグラセスタ against 天冥のコンキスタ, triaged", step 7).
+build's (`SaveRules.BmpFormat`; `engine-re.md`, "封緘のグラセスタ against 天冥のコンキスタ, triaged", step 7).
+
+AGE 4.14A (蒼海の皇女たち) saves both through `D3DXSaveSurfaceToFileA`, also at 32 bits: the resolution fields are 0x0b12
+(2,834 pixels a metre), two zero bytes follow the pixels, and `bfSize` is the whole file. A 112x84 thumbnail is 37,688
+bytes. The alpha bytes are 255 in a thumbnail and 0 in a screenshot (native files of 2026-12-28).
 
 Copy, move, and delete operations treat `.DAT` and `.STH` as a pair, but neither file contains the other.
 

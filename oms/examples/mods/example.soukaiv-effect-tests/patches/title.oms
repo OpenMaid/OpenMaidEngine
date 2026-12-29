@@ -1,0 +1,12 @@
+oms 1
+// 蒼海のヴァルキュリア ships two of the developers' test scenes that nothing in the game starts: DEBUGADV and DEBUGADV2.
+// The title's Quit plays DEBUGADV2 here in place of ending the game (throw-exit-request at 0x437): each page names an
+// effect, and the click that ends it shows the effect. The title leaves as its Start does: G[0x0] is the mode (1, a
+// scene), G[0x7] the scene's resource id, and the title's L[0x36] at 1 ends its loop.
+patch "TITLE.BIN" fingerprint "sha256:e3a0805241ecac8e11930be06d5642343e3a78479797a06eded5d8a620a4f7f2"
+
+replace site 0x437 {
+    G[0x0] = 1
+    G[0x7] = 0x1f9a
+    L[0x36] = 1
+}

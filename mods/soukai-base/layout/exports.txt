@@ -1,0 +1,329 @@
+# DO NOT EDIT -- generated from vm-map/globals-soukai.toml by tools/base_mod_build.py --build
+# The names soukai-base 1 exports (Lua scripting spec §9.1): its globals, then its
+# record tables and their fields (data patches plan §9.1), then its scopes and their tables' short names
+# (data patches spec §6.2), then the names its OMS modules declare, oms/*.oms (modding from a release
+# spec §5.2). Each stays until the major version changes: a renamed global, table or field keeps its old
+# name, listed as OLD = NAME; a scope and a module's names have no old-name form.
+major = 1
+affection_merika
+affection_rani
+affection_rino
+affection_safine
+affection_stia
+affection_ulrike
+affection_unused
+auto_enabled
+auto_shown
+autosave_next
+battle
+battle_alert
+battle_clock_speed
+battle_display_shown
+battle_flags
+battle_running
+battle_situation
+battle_step
+battle_step_bits
+battle_success
+battle_turn
+centre_x
+centre_y
+centre_z
+chapter_part
+chapter_title
+chapter_title_kept
+character_voice_groups
+choice_closing
+choice_count
+choice_line
+choice_note_columns
+choice_note_count
+choice_note_rows
+choice_notes
+choice_options
+choice_result
+choice_texts
+choice_time_limit
+choice_title
+choice_values
+command_asked
+command_chosen
+command_elapsed
+command_windows
+command_windows_asked
+current_scene_script
+current_speaker
+cursor_moves
+cursor_step
+cursor_x
+cursor_y
+display_kept
+effect_affections
+effect_changes
+effect_clock_speed
+effect_flags_cleared
+effect_flags_set
+effect_situation
+effects_skipped
+enemy_range
+font_set
+gallery_pictures
+gallery_positions
+gallery_running
+gallery_scenes
+gallery_sets
+gallery_tabs
+hide_asked
+just_loaded
+layer
+layer_heights
+layer_motion_ms
+layer_movie_flags
+layer_movie_positions
+layer_movies
+layer_objects
+layer_step
+layer_surfaces
+layer_widths
+loop_index
+loop_index_inner
+loop_sound
+menu_answered
+motion_longest_ms
+motion_running
+motion_waited
+movie_flags
+moving_position
+moving_turn
+music_ducked
+music_volume
+next_picture
+page_open
+patrol_kind
+patrol_over
+patrol_place
+patrol_rounds
+patrol_rounds_done
+picture_anchor
+picture_height
+picture_shift_reset_asked
+picture_width
+place_plate_shown
+position_x
+position_y
+position_z
+present_asked
+question_count
+question_labels
+question_line
+question_note_columns
+question_note_count
+question_note_rows
+question_notes
+question_options
+question_result
+question_text
+question_values
+read_skip_enabled
+redraw_asked
+save_page
+save_page_mode
+save_questions_shown
+save_texts
+save_titles
+scene_date
+scene_date_kept
+scene_dates
+scene_id
+scene_kinds
+scene_loop
+scene_patrol_people
+scene_place
+scene_place_kept
+scene_places
+scene_script_id
+scene_scripts
+scene_time
+scene_time_kept
+scene_times
+scratch
+screen_cover
+section_asked
+settings_initialized
+ship_damage
+ship_depth
+skip_enabled
+skip_read_only
+skip_shown
+slot_picture
+sound_channels
+speaker_characters
+speaker_full_names
+speaker_history_pictures
+speaker_is_woman
+speaker_names
+story_flags
+story_search_kind
+strip_button_lit
+strip_buttons_enabled
+strip_buttons_kept
+strip_pinned
+strip_shown
+surface
+system_mode
+text_first
+text_last
+text_message
+text_scratch
+text_shown
+transition_kind
+transition_ms
+voice_continues
+voices_muted
+window_alpha
+window_colour
+window_picture
+window_shown
+window_y
+table gallery_picture
+table scene
+table speaker
+field gallery_picture.pictures
+field gallery_picture.position
+field gallery_picture.set
+field gallery_picture.tab
+field scene.date
+field scene.kind
+field scene.patrol_people
+field scene.place
+field scene.script
+field scene.time
+field speaker.character
+field speaker.full_name
+field speaker.history_picture
+field speaker.is_woman
+field speaker.name
+field speaker.voice_group
+module soukai.adv.adv_hide_window_handler
+module soukai.adv.adv_show_window_handler
+module soukai.adv.anchor_found
+module soukai.adv.apply_battle_effects
+module soukai.adv.auto_button_click
+module soukai.adv.auto_button_enter
+module soukai.adv.auto_button_leave
+module soukai.adv.bar_enter
+module soukai.adv.bar_nothing
+module soukai.adv.begin_battle
+module soukai.adv.begin_page
+module soukai.adv.begin_page_change
+module soukai.adv.change_layer_picture
+module soukai.adv.change_picture
+module soukai.adv.clear_message_text
+module soukai.adv.clear_speaker
+module soukai.adv.config_button_click
+module soukai.adv.config_button_enter
+module soukai.adv.config_button_leave
+module soukai.adv.cover_screen
+module soukai.adv.create_layer_surface
+module soukai.adv.display_faded
+module soukai.adv.draw_battle_display
+module soukai.adv.draw_button_strip
+module soukai.adv.draw_message_window
+module soukai.adv.draw_place_plate
+module soukai.adv.fade_battle_display
+module soukai.adv.fade_message_window
+module soukai.adv.fade_place_plate
+module soukai.adv.first_flag_cleared
+module soukai.adv.first_flag_set
+module soukai.adv.get_layer_anchor
+module soukai.adv.hide_button_click
+module soukai.adv.hide_button_enter
+module soukai.adv.hide_button_leave
+module soukai.adv.hide_place
+module soukai.adv.hide_window
+module soukai.adv.history_button_click
+module soukai.adv.history_button_enter
+module soukai.adv.history_button_leave
+module soukai.adv.init_layer_surfaces
+module soukai.adv.key_down
+module soukai.adv.key_hide
+module soukai.adv.key_history
+module soukai.adv.key_left
+module soukai.adv.key_right
+module soukai.adv.key_up
+module soukai.adv.line
+module soukai.adv.load_button_click
+module soukai.adv.load_button_enter
+module soukai.adv.load_button_leave
+module soukai.adv.moved_left
+module soukai.adv.moved_right
+module soukai.adv.pin_button_click
+module soukai.adv.pin_button_enter
+module soukai.adv.pin_button_leave
+module soukai.adv.plate_faded
+module soukai.adv.present_page
+module soukai.adv.publish_message_text
+module soukai.adv.redraw_page
+module soukai.adv.register_adv_hotspots
+module soukai.adv.save_button_click
+module soukai.adv.save_button_enter
+module soukai.adv.save_button_leave
+module soukai.adv.second_flag_cleared
+module soukai.adv.second_flag_set
+module soukai.adv.show_layer_picture
+module soukai.adv.show_place
+module soukai.adv.show_window
+module soukai.adv.skip_button_click
+module soukai.adv.skip_button_enter
+module soukai.adv.skip_button_leave
+module soukai.adv.slide_button_strip
+module soukai.adv.speaker
+module soukai.adv.speaker_0x3b
+module soukai.adv.speaker_0x3c
+module soukai.adv.speaker_0x47
+module soukai.adv.speaker_0x5c
+module soukai.adv.strip_drawn
+module soukai.adv.strip_slid
+module soukai.adv.uncover_screen
+module soukai.adv.wait_for_motions
+module soukai.adv.アアル
+module soukai.adv.アナウンサー
+module soukai.adv.ウルリケ
+module soukai.adv.カメラマン１
+module soukai.adv.カメラマン２
+module soukai.adv.カメラマン３
+module soukai.adv.クレメンス
+module soukai.adv.グリーサス
+module soukai.adv.サフィーヌ
+module soukai.adv.ジンクウィード乗組員
+module soukai.adv.スティア
+module soukai.adv.ドミニク
+module soukai.adv.ハイント
+module soukai.adv.パウラ
+module soukai.adv.フェラー
+module soukai.adv.ブークハイン
+module soukai.adv.ベルクレイン
+module soukai.adv.メリーカ
+module soukai.adv.モイア
+module soukai.adv.ラーニ
+module soukai.adv.リノ
+module soukai.adv.リリ
+module soukai.adv.ルアッカ
+module soukai.adv.ヴァーニャ
+module soukai.adv.ヴィル
+module soukai.adv.下士官
+module soukai.adv.乗員
+module soukai.adv.人々の声
+module soukai.adv.参謀１
+module soukai.adv.参謀２
+module soukai.adv.士官
+module soukai.adv.女水兵
+module soukai.adv.水兵
+module soukai.adv.海軍兵
+module soukai.adv.父
+module soukai.adv.男
+module soukai.adv.船員
+module soukai.adv.船長
+module soukai.adv.船長の声
+module soukai.adv.車掌
+module soukai.adv.陸軍兵

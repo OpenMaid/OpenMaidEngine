@@ -1,0 +1,41 @@
+{
+  "id": "soukaiv",
+  "displayTitle": "Soukai no Valkyria",
+  "catalogIdentities": [
+    {
+      "catalogRevision": "S4IC424",
+      "title": "蒼海のヴァルキュリア"
+    }
+  ],
+  "scriptRevisions": [
+    "SYS4424"
+  ],
+  "sysGenerationId": "SYS4",
+  "engineBuild": "4.24J",
+  "engineAbiId": "SYS4422",
+  "naturalBootScript": "SYSTEM4.BIN",
+  "support": {
+    "play": "P3",
+    "modding": "M3"
+  },
+  "metadataReferences": {},
+  "persistence": {
+    "storageNamespace": "soukaiv",
+    "writesEnabled": true,
+    "magic": "S4SD",
+    "gameId": "蒼海のヴァルキュリア",
+    "expectedPackedSaveVersion": 310,
+    "bankDimensions": {
+      "integerGlobals": 7318,
+      "floatGlobals": 1,
+      "stringGlobals": 221,
+      "pointerGlobals": 1,
+      "floatPointers": 1,
+      "stringPointers": 1
+    }
+  },
+  "launcher": {
+    "site": "https://www.eukleia.co.jp/eushully/",
+    "cover": { "url": "https://www.eukleia.co.jp/eushully/itm/andv004.png", "sha256": "79f59c01ec9826fb2e2772568c2d7fdc3d724ae9206bd0cac623da7d4e74f165" }
+  }
+}

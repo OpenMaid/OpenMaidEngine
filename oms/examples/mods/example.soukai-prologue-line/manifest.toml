@@ -1,0 +1,9 @@
+omp = 1
+id = "example.soukai-prologue-line"
+name = "蒼海の皇女たち prologue line"
+version = "1.0.0"
+description = "Inserts a page before the first page of 蒼海の皇女たち's story."
+
+[game]
+profile = "soukai"
+target = "native"

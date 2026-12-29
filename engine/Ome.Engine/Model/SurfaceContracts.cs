@@ -35,6 +35,30 @@ public enum SurfaceMosaicOutcome
 
 public readonly record struct SurfaceMosaicResult(SurfaceMosaicOutcome Outcome, string Detail = "");
 
+/// <summary>Op 0x33's request (native MonoToneTexture): the rectangle, which is the same in both surfaces, with its right
+/// and bottom edges as the handler adds them in 32 bits.</summary>
+public readonly record struct SurfaceGrayCopy(
+    int SourceSurface, int DestinationSurface, int Left, int Top, int Right, int Bottom);
+
+/// <summary>Op 0x37's request (native BlurTexture): both rectangles as edges, as <see cref="SurfaceMosaicCopy"/> has
+/// them, and how many pixels to each side a pixel is averaged over.</summary>
+public readonly record struct SurfaceBlurCopy(
+    int SourceSurface, int DestinationSurface,
+    int SourceLeft, int SourceTop, int SourceRight, int SourceBottom,
+    int DestinationLeft, int DestinationTop, int DestinationRight, int DestinationBottom, int Radius);
+
+/// <summary>What op 0x37 did: it copied, native refused it with the trace in <see cref="SurfaceBlurResult.Detail"/>, or
+/// native reads past a row of the source or divides by zero there, which the port does not model.</summary>
+public enum SurfaceBlurOutcome
+{
+    Copied,
+    Refused,
+    ReadsPastSource,
+    DividesByZero,
+}
+
+public readonly record struct SurfaceBlurResult(SurfaceBlurOutcome Outcome, string Detail = "");
+
 public enum SurfaceBlackFadeDirection
 {
     FromBlack,
@@ -60,7 +84,8 @@ public enum SurfacePatternTransitionMode
 public readonly record struct SurfacePatternTransitionRequest(
     int Surface, long IntervalMilliseconds, int Divisions, SurfacePatternTransitionMode Mode);
 
-/// <summary>Op 0x2b's tile transition (<see cref="LegacyTileReveal"/>): the surface, the timer's period, the tiles'
-/// side, the tiles a period copies and the style, 0 to 4.</summary>
+/// <summary>The tile transition of ops 0x2b (styles 0 to 4), 0x2f (5 and 6; <see cref="LegacyTileReveal"/> for both) and
+/// 0x30 (7 to 12; <see cref="LegacySlideReveal"/>): the surface, the timer's period, the tiles' side, the tiles a period
+/// copies (a slide: half the pixels it moves on by) and the style.</summary>
 public readonly record struct SurfaceTileTransitionRequest(
     int Surface, long IntervalMilliseconds, int Tile, int Step, int Style);

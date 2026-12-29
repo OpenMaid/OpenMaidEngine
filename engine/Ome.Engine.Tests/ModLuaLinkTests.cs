@@ -1829,6 +1829,10 @@ public sealed class ModLuaLinkTests : IDisposable
         new("verita", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4424"), EngineBuilds.Age424N);
     private static readonly InstalledGame Zero =
         new("bg0", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4415"), EngineBuilds.Age415D);
+    private static readonly InstalledGame Soukai =
+        new("soukai", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4413"), EngineBuilds.Age414A);
+    private static readonly InstalledGame Soukaiv =
+        new("soukaiv", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4422"), EngineBuilds.Age424J);
     private static readonly InstalledGame Koukaku =
         new("koukaku", OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4443"), EngineBuilds.Age443B);
     private static readonly InstalledGame Bg2 =
@@ -3370,6 +3374,185 @@ public sealed class ModLuaLinkTests : IDisposable
         Assert.Equal(["3 4 0 2 20 1 1 3 6", "false false"],
                      scripting.RecentLog.Select(line => line[(line.LastIndexOf(": ", StringComparison.Ordinal) + 2)..]));
         Assert.Equal((4L, 20L, 6L), (session.Globals[items + 10], session.Globals[items + 11], session.Globals[points]));
+    }
+
+    // ---------------------------------------------------------------------------------------------------- 蒼海の皇女たち
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "soukai")]
+    public void SoukaisBaseModRaisesEachOfItsEventsAtTheInstalledScripts()
+    {
+        // The M3 gate (docs/adding-a-game.md): each event binds on the install the guide lists.
+        var (linkBase, _) = InstallBase(Soukai);
+        string[] events = ["data.layered", "game.started", "story.searched", "scene.entered", "patrol.begun", "patrol.ended",
+                           "choice.answered", "battle.step_begun", "battle.branch_chosen", "battle.effects_applied",
+                           "battle.command_given"];
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Soukai, events, "maid.log.info(e.event)"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        Assert.DoesNotContain(linked.Report.Lines, line => line.Message.Contains("not raised in this install", StringComparison.Ordinal));
+        Assert.Equal([0x75], Offsets(linked, "INIT2"));
+        Assert.Equal([0x8], Offsets(linked, "GAMESTART"));
+        Assert.Equal([0x44bf], Offsets(linked, "SCJUMP"));
+        Assert.Equal([0x2b5, 0x7c2], Offsets(linked, "SYSTEM4").Order());
+        Assert.Equal([0x0, 0x5d, 0x2a0], Offsets(linked, "PATROL").Order());
+        Assert.Equal([0x10a5], Offsets(linked, "BUNKI"));
+        Assert.Equal([0x0], Offsets(linked, "BTL"));
+        Assert.Equal([0x5e2ad], Offsets(linked, "BTJUMP"));
+        Assert.Equal([0x64c], Offsets(linked, "BBUNKI"));
+
+        string[] Writable(string name) => [.. linked.Lua.Stack.Event($"soukai.{name}")!.Fields.Where(field => field.Writable)
+                                                    .Select(field => field.Name)];
+        Assert.Equal(["scene"], Writable("story.searched"));
+        Assert.Equal(["rounds"], Writable("patrol.begun"));
+        Assert.Equal(["result"], Writable("choice.answered"));
+        Assert.Equal(["turn", "success", "alert", "depth", "range", "damage"], Writable("battle.effects_applied"));
+        Assert.Equal(["command", "elapsed"], Writable("battle.command_given"));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "soukai")]
+    public void SoukaisHelpersChangeTheStoryAsTheGameDoes()
+    {
+        // GAMESTART finds scene 100 and ends, and its end is an event. A handler shows another scene in its place, then begins a
+        // battle, whose first step BTL judges: battle 110's own first branch, scene 1200.
+        var (linkBase, scripts) = InstallBase(Soukai);
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Soukai, ["game.started", "battle.branch_chosen"], """
+            local g = game.g
+            if e.event == "soukai.battle.branch_chosen" then
+                maid.log.info("branch " .. e.battle .. " " .. e.step .. " " .. e.mode .. " " .. e.scene)
+                return
+            end
+            maid.log.info("first " .. e.scene .. " " .. g.system_mode .. " " .. tostring(g.scene_script_id == game.table("scene_scripts")[100]))
+            game.play_scene(101)
+            maid.log.info("scene " .. g.scene_id .. " " .. g.scene_place .. " " .. tostring(g.scene_script_id == game.table("scene_scripts")[101]))
+            maid.log.info("affection " .. game.raise_affection("stia", 5) .. " " .. game.raise_affection("stia", 99) .. " " ..
+                          game.raise_affection("stia", -40) .. " " .. game.raise_affection("ulrike", -1))
+            maid.log.info("refused " .. tostring(pcall(game.play_scene, 0)) .. " " .. tostring(pcall(game.play_scene, 999)) .. " " ..
+                          tostring(pcall(game.begin_battle, 0)) .. " " .. tostring(pcall(game.raise_affection, "nobody", 1)))
+            game.table("battle_flags")[501], g.battle_turn, game.table("battle_situation")[4] = 1, 7, 3
+            game.begin_battle(110)
+            maid.log.info("battle " .. g.system_mode .. " " .. g.battle_running .. " " .. g.battle_turn .. " " ..
+                          game.table("battle_flags")[501] .. " " .. game.table("battle_situation")[4] .. " " .. g.battle_clock_speed)
+            """, "battle_flags", "battle_turn", "battle_situation"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        var session = new GameSession();
+        RunInstalled(Soukai, session, linked, scripts, "INIT2.BIN");                    // the tables
+        string[] log = RunInstalled(Soukai, session, linked, scripts, "GAMESTART.BIN");
+        Assert.Contains("first 100 1 true", log);
+        Assert.Contains("scene 101 艦長室 true", log);
+        Assert.Contains("affection 5 99 59 0", log);
+        Assert.Contains("refused false false false false", log.Select(text => string.Join(' ', text.Split(' ').Where(word => word is "refused" or "true" or "false"))));
+        Assert.Contains("battle 4 1 0 0 0 10", log);
+        log = RunInstalled(Soukai, session, linked, scripts, "BTL.BIN");
+        Assert.Equal(["branch 110 10 4 101", "branch 110 11 1 1200"], log.Where(text => text.StartsWith("branch ", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "soukai")]
+    public void SoukaisExamplesLinkTogetherAndChangeTheirRecords()
+    {
+        // The base mod examples on the install, the fragment of TITLE included. The rest is played by
+        // tools/drive/scenarios/port/soukai-base-events.steps.
+        var (linkBase, scripts) = InstallBase(Soukai);
+        string examples = Path.Combine(Paths.Repo, "oms", "examples", "mods");
+        ModPackage[] mods = [.. new[] { "example.soukai-debug-menu", "example.soukai-speaker-names", "example.soukai-event-log" }
+                                .Select(id => ModPackage.Open(Path.Combine(examples, id)))];
+        _opened.AddRange(mods);
+        IReadOnlyList<ModPackage> shipped = ShippedPackages.Required(mods, new ModLinkReport());
+        _opened.AddRange(shipped);
+        ModLinkResult linked = ModLinker.Link(linkBase, [.. mods, .. shipped], []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+
+        var session = new GameSession();
+        string[] boot = RunInstalled(Soukai, session, linked, scripts, "INIT2.BIN");
+        Assert.Equal(["soukai.data.layered"], boot.Where(text => text.StartsWith("soukai.", StringComparison.Ordinal)));
+        Assert.Equal("[MOD] サフィーヌ", session.GlobalStrings[LayoutAddress(Soukai, "speaker_names") + 6]);
+        Assert.Equal("リノ", session.GlobalStrings[LayoutAddress(Soukai, "speaker_names") + 3]);
+        Assert.Equal("[MOD] Somewhere", session.GlobalStrings[LayoutAddress(Soukai, "scene_places") + 101]);
+    }
+
+    // ------------------------------------------------------------------------------------------------ 蒼海のヴァルキュリア
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "soukaiv")]
+    public void SoukaivsBaseModRaisesEachOfItsEventsAtTheInstalledScripts()
+    {
+        // The M3 gate (docs/adding-a-game.md): each event binds on the install the guide lists.
+        var (linkBase, _) = InstallBase(Soukaiv);
+        string[] events = ["data.layered", "game.started", "story.searched", "scene.entered", "choice.answered"];
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Soukaiv, events, "maid.log.info(e.event)"), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        Assert.DoesNotContain(linked.Report.Lines, line => line.Message.Contains("not raised in this install", StringComparison.Ordinal));
+        Assert.Equal([0x56], Offsets(linked, "INIT2"));
+        Assert.Equal([0x8], Offsets(linked, "GAMESTART"));
+        Assert.Equal([0x1106], Offsets(linked, "SCJUMP"));
+        Assert.Equal([0x2a7], Offsets(linked, "SYSTEM4"));
+        Assert.Equal([0x10cb], Offsets(linked, "BUNKI"));
+        Assert.Equal(["result"], linked.Lua.Stack.Event("soukaiv.choice.answered")!.Fields.Where(field => field.Writable).Select(field => field.Name));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "soukaiv")]
+    public void SoukaivsHelpersChangeTheStoryAsTheGameDoes()
+    {
+        // GAMESTART finds scene 0 and ends, and its end is an event. A handler shows another scene in its place. Marked as
+        // shown, the scenes up to 1 lead SCJUMP on to 100.
+        var (linkBase, scripts) = InstallBase(Soukaiv);
+        ModLinkResult linked = ModLinker.Link(linkBase, Subscriber(Soukaiv, ["game.started", "story.searched"], """
+            local g = game.g
+            if e.event == "soukaiv.story.searched" then
+                maid.log.info("found " .. e.scene .. " " .. tostring(e.script == game.table("scene_scripts")[e.scene]))
+                return
+            end
+            game.play_scene(1)
+            maid.log.info("scene " .. g.scene_id .. " " .. g.system_mode .. " " .. g.scene_place .. " " .. tostring(g.scene_script_id == game.table("scene_scripts")[1]))
+            maid.log.info("weight " .. game.lean_to_mission(2) .. " " .. game.lean_to_mission(-3))
+            for name, call in pairs { missing = { game.play_scene, 700 }, below = { game.play_scene, -1 }, half = { game.lean_to_mission, 0.5 } } do
+                maid.log.info("refused " .. name .. " " .. tostring((pcall(call[1], call[2]))))
+            end
+            """), []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+        var session = new GameSession();
+        RunInstalled(Soukaiv, session, linked, scripts, "INIT2.BIN");                   // the tables
+        string[] log = RunInstalled(Soukaiv, session, linked, scripts, "GAMESTART.BIN");
+        Assert.Contains("found 0 true", log);
+        Assert.Contains("scene 1 1 哨区３３ true", log);
+        Assert.Contains("weight 2 -1", log);
+        Assert.Contains("refused missing false", log);
+        Assert.Contains("refused below false", log);
+        Assert.Contains("refused half false", log);
+        int flags = LayoutAddress(Soukaiv, "story_flags");
+        session.Globals[flags] = session.Globals[flags + 1] = 1;
+        Assert.Contains("found 100 true", RunInstalled(Soukaiv, session, linked, scripts, "SCJUMP.BIN"));
+    }
+
+    [Fact]
+    [Trait("Category", "Workspace")]
+    [Trait("Profile", "soukaiv")]
+    public void SoukaivsExamplesLinkTogetherAndChangeTheirRecords()
+    {
+        // The rest is played by tools/drive/scenarios/port/soukaiv-base-events.steps.
+        var (linkBase, scripts) = InstallBase(Soukaiv);
+        string examples = Path.Combine(Paths.Repo, "oms", "examples", "mods");
+        ModPackage[] mods = [.. new[] { "example.soukaiv-names", "example.soukaiv-event-log" }
+                                .Select(id => ModPackage.Open(Path.Combine(examples, id)))];
+        _opened.AddRange(mods);
+        IReadOnlyList<ModPackage> shipped = ShippedPackages.Required(mods, new ModLinkReport());
+        _opened.AddRange(shipped);
+        ModLinkResult linked = ModLinker.Link(linkBase, [.. mods, .. shipped], []);
+        Assert.True(linked.Succeeded, linked.Report.Render());
+
+        var session = new GameSession();
+        string[] boot = RunInstalled(Soukaiv, session, linked, scripts, "INIT2.BIN");
+        Assert.Equal(["soukaiv.data.layered"], boot.Where(text => text.StartsWith("soukaiv.", StringComparison.Ordinal)));
+        Assert.Equal("[MOD] ルツィア", session.GlobalStrings[LayoutAddress(Soukaiv, "speaker_names") + 1]);
+        Assert.Equal("ヴィーデ", session.GlobalStrings[LayoutAddress(Soukaiv, "speaker_names") + 5]);
+        Assert.Equal("[MOD] Somewhere", session.GlobalStrings[LayoutAddress(Soukaiv, "scene_places") + 1]);
     }
 
     // ------------------------------------------------------------------------------------------------------ 魔導巧殻

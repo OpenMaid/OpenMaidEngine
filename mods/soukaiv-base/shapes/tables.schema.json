@@ -1,0 +1,306 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "DO NOT EDIT -- generated from vm-map/globals-soukaiv.toml and engine/Ome.Engine/Profiles/soukaiv.json by tools/base_mod_build.py --build. The shape of soukaiv.tables, the kind soukaiv-base accepts (data patches spec §7): a file's record tables by name, each record by its id in decimal, each field by name, and each scope's tables by its id and their short names. A field the save holds, a scoped table's own name, a table the format does not edit and a named column's number take no value, and say why. The base mod still checks, at a file's first delivery, what a shape cannot say: text the save's code page cannot encode, one cell named twice through an old name, and a part at an event this install does not raise.",
+  "type": "object",
+  "properties": {
+    "character_info": {
+      "$ref": "#/definitions/records.character_info"
+    },
+    "gallery_picture": {
+      "$ref": "#/definitions/records.gallery_picture"
+    },
+    "scene": {
+      "$ref": "#/definitions/records.scene"
+    },
+    "speaker": {
+      "$ref": "#/definitions/records.speaker"
+    },
+    "term_info": {
+      "$ref": "#/definitions/records.term_info"
+    },
+    "voice_group": {
+      "$ref": "#/definitions/records.voice_group"
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "record.character_info": {
+      "description": "character_info: one record's fields, by name; write character_info.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "facts": {
+          "description": "character_info.facts: info_character_facts, a row of 18 columns by number, 0 to 17; write facts.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 17
+          },
+          "additionalProperties": {
+            "description": "character_info.facts.<column>: a column of info_character_facts, text the save's code page (932) can encode",
+            "type": "string"
+          }
+        },
+        "name": {
+          "description": "character_info.name: info_character_names, text the save's code page (932) can encode",
+          "type": "string"
+        },
+        "pictures": {
+          "description": "character_info.pictures: info_character_pictures, a row of 10 columns by number, 0 to 9; write pictures.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 9
+          },
+          "additionalProperties": {
+            "description": "character_info.pictures.<column>: a column of info_character_pictures, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "speaker": {
+          "description": "character_info.speaker: info_character_speakers, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.gallery_picture": {
+      "description": "gallery_picture: one record's fields, by name; write gallery_picture.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "pictures": {
+          "description": "gallery_picture.pictures: gallery_pictures, a row of 2 columns by number, 0 to 1; write pictures.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "additionalProperties": {
+            "description": "gallery_picture.pictures.<column>: a column of gallery_pictures, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        },
+        "position": {
+          "description": "gallery_picture.position: gallery_positions, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "set": {
+          "description": "gallery_picture.set: gallery_sets, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "tab": {
+          "description": "gallery_picture.tab: gallery_tabs, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.scene": {
+      "description": "scene: one record's fields, by name; write scene.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "date": {
+          "description": "scene.date: scene_dates, text the save's code page (932) can encode",
+          "type": "string"
+        },
+        "kind": {
+          "description": "scene.kind: scene_kinds, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "place": {
+          "description": "scene.place: scene_places, text the save's code page (932) can encode",
+          "type": "string"
+        },
+        "script": {
+          "description": "scene.script: scene_scripts, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "time": {
+          "description": "scene.time: scene_times, text the save's code page (932) can encode",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.speaker": {
+      "description": "speaker: one record's fields, by name; write speaker.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "character": {
+          "description": "speaker.character: speaker_characters, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "full_name": {
+          "description": "speaker.full_name: speaker_full_names, text the save's code page (932) can encode",
+          "type": "string"
+        },
+        "history_picture": {
+          "description": "speaker.history_picture: speaker_history_pictures, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "is_woman": {
+          "description": "speaker.is_woman: speaker_is_woman, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "name": {
+          "description": "speaker.name: speaker_names, text the save's code page (932) can encode",
+          "type": "string"
+        },
+        "rank": {
+          "description": "speaker.rank: speaker_ranks, text the save's code page (932) can encode",
+          "type": "string"
+        },
+        "voice_group": {
+          "description": "speaker.voice_group: character_voice_groups, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.term_info": {
+      "description": "term_info: one record's fields, by name; write term_info.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "term_info.name: info_term_names, text the save's code page (932) can encode",
+          "type": "string"
+        },
+        "picture": {
+          "description": "term_info.picture: info_term_pictures, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "scenes": {
+          "description": "term_info.scenes: info_term_scenes, a row of 3 columns by number, 0 to 2; write scenes.<number> = ...",
+          "type": "object",
+          "x-ome-decimal-keys": {
+            "minimum": 0,
+            "maximum": 2
+          },
+          "additionalProperties": {
+            "description": "term_info.scenes.<column>: a column of info_term_scenes, a whole number",
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 4294967295
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "record.voice_group": {
+      "description": "voice_group: one record's fields, by name; write voice_group.<id>.<field> = ...",
+      "type": "object",
+      "properties": {
+        "character": {
+          "description": "voice_group.character: voice_group_characters, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "colour": {
+          "description": "voice_group.colour: voice_group_colours, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        },
+        "sample": {
+          "description": "voice_group.sample: voice_group_samples, a whole number",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 4294967295
+        }
+      },
+      "additionalProperties": false
+    },
+    "records.character_info": {
+      "description": "character_info: records by id, 0 to 99; write character_info.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 99
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.character_info"
+      }
+    },
+    "records.gallery_picture": {
+      "description": "gallery_picture: records by id, 0 to 999; write gallery_picture.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 999
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.gallery_picture"
+      }
+    },
+    "records.scene": {
+      "description": "scene: records by id, 0 to 1999; write scene.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 1999
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.scene"
+      }
+    },
+    "records.speaker": {
+      "description": "speaker: records by id, 0 to 999; write speaker.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 999
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.speaker"
+      }
+    },
+    "records.term_info": {
+      "description": "term_info: records by id, 0 to 199; write term_info.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 199
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.term_info"
+      }
+    },
+    "records.voice_group": {
+      "description": "voice_group: records by id, 0 to 29; write voice_group.<id>.<field> = ...",
+      "type": "object",
+      "x-ome-decimal-keys": {
+        "minimum": 0,
+        "maximum": 29
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/record.voice_group"
+      }
+    }
+  }
+}

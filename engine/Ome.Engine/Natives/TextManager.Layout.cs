@@ -167,6 +167,7 @@ public sealed partial class TextManager
     /// <param name="historyRuns">History's text records, by first glyph: what the background comes back under at once
     /// where the glyphs are copied.</param>
     /// <param name="history">Op 0x1d1's group: no bottom bound, as native checks none, and no source layout pass.</param>
+    /// <param name="historyStrings">The first glyph of each History record, which native draws as one string.</param>
     private void PrepareRetainedTextRun(
         GfxState gfx,
         AdvTextLayoutPresentationBinding binding,
@@ -177,7 +178,8 @@ public sealed partial class TextManager
         IReadOnlyList<AdvTextRubyAnnotation>? historyRuby = null,
         bool history = false,
         List<(int First, int Count)>? historyRubyGlyphs = null,
-        IReadOnlyDictionary<int, int>? historyRuns = null)
+        IReadOnlyDictionary<int, int>? historyRuns = null,
+        IReadOnlyList<int>? historyStrings = null)
     {
         presentation = null!;
         result = default;
@@ -225,7 +227,7 @@ public sealed partial class TextManager
                                              IReadOnlyList<int>? rowShifts)
             => new(run.Layout.CursorX, run.Layout.CursorY, binding.ResetCursorX, right,
                    history ? int.MaxValue : run.Layout.Bottom, WrapHorizontally: wrapRows, style, lineBreaks, realization,
-                   RowShiftsX: rowShifts, backdrop, historyRuns);
+                   RowShiftsX: rowShifts, backdrop, historyRuns, historyStrings);
 
         PresentedRunPlacement? placement = null;
         if (run.Presented is { } presented && recordedLineBreaks == null)
@@ -655,7 +657,8 @@ public sealed partial class TextManager
             batch.Presented == null ? batch.RecordedLineBreaks : null,
             batch.Presented == null ? batch.Ruby : null,
             history: true,
-            historyRubyGlyphs: rubyGlyphs);
+            historyRubyGlyphs: rubyGlyphs,
+            historyStrings: batch.Presented == null ? batch.Records.Select(record => record.FirstGlyph).ToArray() : null);
 
         presentation.PublishRecordObjects(
             gfx,

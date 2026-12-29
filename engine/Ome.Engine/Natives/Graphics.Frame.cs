@@ -88,6 +88,7 @@ public sealed partial class Graphics
             screen.Source.Clear();
             screen.Target.Clear();
             screen.Reveal.Clear();
+            screen.Bands.Clear();
             screen.Patterned = false;
             screen.MosaicDot = 0;
             screen.OverlayRgb = transition.OverlayRgb;
@@ -100,6 +101,16 @@ public sealed partial class Graphics
                                      decisions, sceneEffects: showsTarget);
                 screen.Alpha = 0;
                 screen.MosaicDot = dot;
+            }
+            else if (transition is { Shake: { } shake, Periods: > 0 })
+            {
+                // Op 0x2a: the surface away from its place, over black.
+                screen.Source.Add(FrameItem.Fill(_screenWidth, _screenHeight, new Affine2D(1, 0, 0, 1, 0, 0), 0, 1f));
+                LowerTransitionFrame(transition.Target, screen.Target, perf, decisions, sceneEffects: true);
+                screen.Bands.Add(LegacySurfaceShake.Band(
+                    _screenWidth, _screenHeight, LegacySurfaceShake.At(shake.Count, shake.Kind, transition.Periods)));
+                screen.Patterned = true;
+                screen.Alpha = 256;
             }
             else
             {
@@ -114,11 +125,19 @@ public sealed partial class Graphics
                 }
                 else if (transition.Tiles is { } tiles)
                 {
-                    // Op 0x2b: the target shows in the tiles the tick has copied so far.
+                    // Ops 0x2b and 0x2f: the target shows in the tiles the tick has copied so far.
                     tiles.Rects(transition.TilesShown, screen.Reveal);
                     screen.Patterned = true;
                     screen.Alpha = screen.Reveal.Count == 0 ? 0 : 256;
                 }
+                else if (transition.Slides is { } slides)
+                {
+                    // Op 0x30: the target's bands show as far in as they have slid.
+                    slides.Bands(transition.Periods, screen.Bands);
+                    screen.Patterned = true;
+                    screen.Alpha = screen.Bands.Count == 0 ? 0 : 256;
+                }
+                else if (transition.Shake != null) screen.Alpha = 0;   // before the first period
                 else screen.Alpha = LegacyScreenTransitionComposite.Alpha(transition.Progress);
                 if (screen.Alpha != 0)
                     LowerTransitionFrame(transition.Target, screen.Target, perf, decisions, sceneEffects: true);

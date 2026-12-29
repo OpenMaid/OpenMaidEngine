@@ -1,0 +1,253 @@
+# What 蒼海のヴァルキュリア's scripts do, in words (game data export spec §8.2): hand-written notes that
+# tools/reference_bundle.py merges with the committed script index, docs/script-index-soukaiv.json, into the
+# reference bundle's games/soukaiv/scripts.json. The format is vm-map/scripts-kamidori.toml's. Every note here
+# comes from docs/soukaiv-data-tables.md. The scenes (SC…, SP…) have none: that document says which scene is in which.
+
+# ----------------------------------------------------------------------------------------------------- the start
+
+[[script]]
+name = "SYSTEM4"
+summary = "The first script the engine runs. It reads the settings, maps the keys, runs INIT2 with the seven tables, runs LOGO once, then INIT and TITLE. After that it runs one scene after the other, as SCJUMP finds them, and marks each in scenes_seen."
+source = "docs/soukaiv-data-tables.md (The start)"
+
+[[script]]
+name = "INITCONFIG"
+summary = "Stores the settings' defaults in the shared profile, on the first start."
+source = "docs/soukaiv-data-tables.md (The settings)"
+
+[[script]]
+name = "LOADCONFIG"
+summary = "Reads the settings from the shared profile."
+source = "docs/soukaiv-data-tables.md (The settings)"
+
+[[script]]
+name = "INIT2"
+summary = "Runs the seven table scripts and sets the layers' display objects."
+source = "docs/soukaiv-data-tables.md (The start)"
+
+[[script]]
+name = "INIT"
+summary = "The start of a new play before the title: sets chapter_part."
+source = "docs/soukaiv-data-tables.md (The start)"
+
+[[script]]
+name = "LOGO"
+summary = "Shows the maker's mark."
+source = "docs/soukaiv-data-tables.md (The start)"
+
+[[script]]
+name = "TITLE"
+summary = "The title page: a new play, the saves, the options, the extras and the exit."
+source = "docs/soukaiv-data-tables.md (The start)"
+
+[[script]]
+name = "GAMESTART"
+summary = "Begins a new play: SCJUMP finds the first scene."
+source = "docs/soukaiv-data-tables.md (The start)"
+
+[[script]]
+name = "PROLOGUE"
+summary = "Plays the prologue's movie with its voices. A click asks whether to skip it."
+source = "docs/soukaiv-data-tables.md (The start)"
+
+[[script]]
+name = "OP"
+summary = "Plays the opening movie. It can be skipped once it was seen."
+source = "docs/soukaiv-data-tables.md (The start)"
+
+[[script]]
+name = "ED"
+summary = "Plays the ending's movie. It can be skipped once it was seen."
+source = "docs/soukaiv-data-tables.md (The start)"
+
+[[script]]
+name = "DEBUGADV"
+summary = "A test scene of the developers. Nothing in the game leads to it."
+source = "docs/soukaiv-data-tables.md (The start)"
+
+[[script]]
+name = "DEBUGADV2"
+summary = "A test scene of the developers. Nothing in the game leads to it."
+source = "docs/soukaiv-data-tables.md (The start)"
+
+# ---------------------------------------------------------------------------------------------------- the tables
+
+[[script]]
+name = "SCINIT"
+summary = "Fills the scenes: the script, place, date and time of each."
+source = "docs/soukaiv-data-tables.md (The scenes)"
+
+[[script]]
+name = "CNINIT"
+summary = "Fills the names over the text, the ranks, and whose name each is."
+source = "docs/soukaiv-data-tables.md (The speakers)"
+
+[[script]]
+name = "CVINIT"
+summary = "Fills the groups of voices: whose they are, a sample and a colour."
+source = "docs/soukaiv-data-tables.md (The speakers)"
+
+[[script]]
+name = "CIINIT"
+summary = "Fills the characters of the information page."
+source = "docs/soukaiv-data-tables.md (The information pages)"
+
+[[script]]
+name = "VIINIT"
+summary = "Fills the terms of the information page."
+source = "docs/soukaiv-data-tables.md (The information pages)"
+
+[[script]]
+name = "CGINIT"
+summary = "Fills the pictures of the gallery."
+source = "docs/soukaiv-data-tables.md (The gallery)"
+
+[[script]]
+name = "SPINIT"
+summary = "Fills the scenes the gallery can show again."
+source = "docs/soukaiv-data-tables.md (The gallery)"
+
+# ------------------------------------------------------------------------------- the story and what a scene uses
+
+[[script]]
+name = "SCJUMP"
+summary = "Finds the next scene of the story: the first in its order whose flag in story_flags is not 1."
+source = "docs/soukaiv-data-tables.md (The story)"
+[script.arguments]
+story_search_kind = "1, the next scene of the story."
+
+[[script]]
+name = "SETTXT"
+summary = "Draws caption_lines in the middle of the picture."
+source = "docs/soukaiv-data-tables.md (What a scene shows)"
+[script.arguments]
+caption_line_count = "How many lines there are. SETTXT sets it back to 0."
+scratch = "The layer they go to."
+loop_index = "The size of the letters."
+loop_index_inner = "0 to the left, 1 in the middle, 2 to the right."
+
+[[script]]
+name = "BUNKI"
+summary = "Shows a choice and leaves the answer in choice_result."
+source = "docs/soukaiv-data-tables.md (A choice)"
+[script.arguments]
+choice_count = "How many answers there are. Their texts are in choice_texts."
+choice_values = "What choice_result becomes for each answer."
+choice_time_limit = "Milliseconds to answer, 0 for no limit."
+choice_options = "How it shows itself, bit by bit."
+
+[[script]]
+name = "BUNKIMOVE"
+summary = "Opens or closes the box of a choice."
+source = "docs/soukaiv-data-tables.md (A choice)"
+[script.arguments]
+choice_closing = "0 opens, 1 closes."
+
+[[script]]
+name = "SBUNKI"
+summary = "Shows a question with buttons and leaves the one used in question_result."
+source = "docs/soukaiv-data-tables.md (A choice)"
+[script.arguments]
+question_count = "How many buttons there are. Their texts are in question_labels."
+question_values = "What question_result becomes for each."
+question_options = "How it shows itself, bit by bit."
+
+[[script]]
+name = "SBUNKIMOVE"
+summary = "Opens or closes the box of such a question."
+source = "docs/soukaiv-data-tables.md (A choice)"
+[script.arguments]
+choice_closing = "0 opens, 1 closes."
+
+[[script]]
+name = "MENU"
+summary = "The menu of the right button: save, load, history, options, information and the way back to the title."
+source = "docs/soukaiv-data-tables.md (What a scene shows)"
+
+[[script]]
+name = "HIDEWIN"
+summary = "Hides the message window until the player clicks."
+source = "docs/soukaiv-data-tables.md (What a scene shows)"
+
+[[script]]
+name = "HISTORY"
+summary = "The page of what was said."
+source = "docs/soukaiv-data-tables.md (What a scene shows)"
+
+[[script]]
+name = "CALLBACK_LOAD"
+summary = "Runs after a load: brings the settings, pictures, movies and sound of the scene back."
+source = "docs/soukaiv-data-tables.md (Saved state)"
+
+[[script]]
+name = "CALLBACK_SETTING"
+summary = "Runs when the engine's 設定 was changed: draws the message window again."
+source = "docs/soukaiv-data-tables.md (What a scene shows)"
+
+[[script]]
+name = "CALLBACK_WINDOW"
+summary = "Runs when the window was changed: asks CONFIG, if it is open, to draw itself again."
+source = "docs/soukaiv-data-tables.md (What a scene shows)"
+
+# ----------------------------------------------------------------------------------------------------- the pages
+
+[[script]]
+name = "CONFIG"
+summary = "The game's page of options."
+source = "docs/soukaiv-data-tables.md (The settings)"
+
+[[script]]
+name = "SAVE"
+summary = "The page of the saves: ten pages of ten slots."
+source = "docs/soukaiv-data-tables.md (Saved state)"
+[script.arguments]
+save_page_mode = "0 to save, 1 to load."
+
+[[script]]
+name = "ROOM"
+summary = "The page Extra, which leads to the pictures, the scenes, the music and the information."
+source = "docs/soukaiv-data-tables.md (The gallery)"
+
+[[script]]
+name = "CGMODE"
+summary = "The gallery's pictures."
+source = "docs/soukaiv-data-tables.md (The gallery)"
+
+[[script]]
+name = "HMODE"
+summary = "The gallery's scenes: those that were seen can be run again."
+source = "docs/soukaiv-data-tables.md (The gallery)"
+
+[[script]]
+name = "MMODE"
+summary = "The music."
+source = "docs/soukaiv-data-tables.md (The gallery)"
+
+[[script]]
+name = "INFO"
+summary = "The information: runs INFOCH and INFOVO as the player goes between them."
+source = "docs/soukaiv-data-tables.md (The information pages)"
+
+[[script]]
+name = "INFOCH"
+summary = "The characters. One is shown once the player heard them speak."
+source = "docs/soukaiv-data-tables.md (The information pages)"
+
+[[script]]
+name = "INFOVO"
+summary = "The terms. One is shown once a scene it belongs to was seen."
+source = "docs/soukaiv-data-tables.md (The information pages)"
+
+[[script]]
+name = "CIMES"
+summary = "Draws the text of a character. Its paragraphs ask for scenes_seen."
+source = "docs/soukaiv-data-tables.md (The information pages)"
+[script.arguments]
+info_character = "The entry."
+
+[[script]]
+name = "VIMES"
+summary = "Draws the text of a term."
+source = "docs/soukaiv-data-tables.md (The information pages)"
+[script.arguments]
+info_term = "The entry."

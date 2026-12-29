@@ -5,6 +5,24 @@ namespace Ome.Engine.Sys4;
 /// <summary>Platform-neutral mutation helpers for AGE's software-modeled RGBA surfaces.</summary>
 public static class RgbaSurfaceOps
 {
+    /// <summary>Mirror the image in place, left to right and upside down.</summary>
+    public static void Mirror(RgbaImage image, bool horizontal, bool vertical)
+    {
+        System.Span<uint> pixels = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(
+            image.Pixels.AsSpan(0, checked(image.Width * image.Height * 4)));
+        if (horizontal)
+            for (int row = 0; row < image.Height; row++)
+                pixels.Slice(row * image.Width, image.Width).Reverse();
+        if (!vertical) return;
+        for (int row = 0; row < image.Height / 2; row++)
+        {
+            System.Span<uint> upper = pixels.Slice(row * image.Width, image.Width);
+            System.Span<uint> lower = pixels.Slice((image.Height - 1 - row) * image.Width, image.Width);
+            for (int column = 0; column < upper.Length; column++)
+                (upper[column], lower[column]) = (lower[column], upper[column]);
+        }
+    }
+
     public static bool FillRect(RgbaImage destination, int x, int y, int width, int height,
                                 byte alpha, long rgb)
     {
@@ -83,15 +101,16 @@ public static class RgbaSurfaceOps
     }
 
     /// <summary>
-    /// Scale one RGBA rectangle into another with area-weighted sampling, as AGE's shrink does
+    /// Scale one RGBA rectangle into another as AGE does: both axes growing (or one staying) interpolate
+    /// (<see cref="Enlarge"/>), one growing while the other shrinks takes both passes through a blank picture as large
+    /// as the larger extent on each axis, and the rest is the area-weighted shrink
     /// (gfx_downsample_surface_rect_area, 4.24J <c>0x4786b0</c>; docs/engine-re.md, "Scaled surface rectangle copy --
     /// opcode 0x32"). Each destination pixel's edges are its index times the source extent over the destination extent;
     /// every source pixel it covers adds its covered area, and its channels times that area, to five sums, and each
     /// channel is <c>trunc(sum / total + 0.5)</c>. AGE's x87 runs at single precision, so each step rounds to a float,
     /// in native's order: an average that is an exact half in doubles can land just under it. A source whose kind is
     /// not 0 (<paramref name="opaqueSource"/>) gives alpha 255. Source pixels are read from a stable image, and writes
-    /// are clipped to the destination surface. Native's enlargement sampler is not modelled: growing takes this path
-    /// too.
+    /// are clipped to the destination surface.
     /// </summary>
     public static bool ScaleCopyRect(RgbaImage source, RgbaImage destination,
                                      int sourceX, int sourceY, int sourceWidth, int sourceHeight,
@@ -100,6 +119,19 @@ public static class RgbaSurfaceOps
     {
         if (sourceWidth <= 0 || sourceHeight <= 0
             || destinationWidth <= 0 || destinationHeight <= 0) return false;
+        if (destinationWidth >= sourceWidth && destinationHeight >= sourceHeight)
+            return Enlarge(source, destination, sourceX, sourceY, sourceWidth, sourceHeight, destinationX, destinationY,
+                           destinationWidth, destinationHeight, opaqueSource);
+        if (destinationWidth > sourceWidth || destinationHeight > sourceHeight)
+        {
+            int middleWidth = System.Math.Max(sourceWidth, destinationWidth);
+            int middleHeight = System.Math.Max(sourceHeight, destinationHeight);
+            var middle = new RgbaImage(middleWidth, middleHeight, new byte[checked(middleWidth * middleHeight * 4)]);
+            return Enlarge(source, middle, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, middleWidth, middleHeight,
+                           opaqueSource)
+                   && ScaleCopyRect(middle, destination, 0, 0, middleWidth, middleHeight, destinationX, destinationY,
+                                    destinationWidth, destinationHeight);
+        }
 
         long left = System.Math.Max(0L, destinationX);
         long top = System.Math.Max(0L, destinationY);
@@ -149,6 +181,58 @@ public static class RgbaSurfaceOps
                 destination.Pixels[destinationOffset + 1] = AverageByte(green, total);
                 destination.Pixels[destinationOffset + 2] = AverageByte(blue, total);
                 destination.Pixels[destinationOffset + 3] = opaqueSource ? (byte)255 : AverageByte(alpha, total);
+                wrote = true;
+            }
+        }
+        return wrote;
+    }
+
+    /// <summary>AGE's enlargement (gfx_upscale_surface_rect, 4.24J <c>0x47bf40</c>, its pixel
+    /// gfx_sample_bilinear@0x478370; docs/engine-re.md, "Scaled surface rectangle copy -- opcode 0x32"): a destination
+    /// pixel's place in the source is its index times the source extent over the destination extent, and it mixes the
+    /// source pixel there, the ones right of it, below it and diagonal by the place's fractions, the last column and row
+    /// standing for the ones past them. Each step rounds to a float, in native's order; each channel is the sum plus 0.5,
+    /// truncated.</summary>
+    private static bool Enlarge(RgbaImage source, RgbaImage destination,
+                                int sourceX, int sourceY, int sourceWidth, int sourceHeight,
+                                int destinationX, int destinationY,
+                                int destinationWidth, int destinationHeight, bool opaqueSource)
+    {
+        long left = System.Math.Max(0L, destinationX), top = System.Math.Max(0L, destinationY);
+        long right = System.Math.Min((long)destination.Width, (long)destinationX + destinationWidth);
+        long bottom = System.Math.Min((long)destination.Height, (long)destinationY + destinationHeight);
+        if (right <= left || bottom <= top) return false;
+
+        byte[] read = source.Pixels, written = destination.Pixels;
+        bool wrote = false;
+        for (int y = (int)top; y < (int)bottom; y++)
+        {
+            float placeY = (float)((double)((y - (long)destinationY) * sourceHeight) / destinationHeight);
+            int row = (int)placeY;
+            float down = placeY - row, up = 1f - down;
+            long imageRow = (long)sourceY + row, nextRow = (long)sourceY + System.Math.Min(row + 1, sourceHeight - 1);
+            if (imageRow < 0 || nextRow >= source.Height) continue;
+            for (int x = (int)left; x < (int)right; x++)
+            {
+                float placeX = (float)((double)((x - (long)destinationX) * sourceWidth) / destinationWidth);
+                int column = (int)placeX;
+                float after = placeX - column, before = 1f - after;
+                long imageColumn = (long)sourceX + column;
+                long nextColumn = (long)sourceX + System.Math.Min(column + 1, sourceWidth - 1);
+                if (imageColumn < 0 || nextColumn >= source.Width) continue;
+                int here = checked((int)(imageRow * source.Width + imageColumn) * 4);
+                int beside = checked((int)(imageRow * source.Width + nextColumn) * 4);
+                int below = checked((int)(nextRow * source.Width + imageColumn) * 4);
+                int diagonal = checked((int)(nextRow * source.Width + nextColumn) * 4);
+                int into = checked((y * destination.Width + x) * 4);
+                for (int channel = 0; channel < 4; channel++)
+                {
+                    float upper = (float)(read[here + channel] * before) + (float)(read[beside + channel] * after);
+                    float lower = (float)(read[below + channel] * before) + (float)(read[diagonal + channel] * after);
+                    float mixed = (float)(upper * up) + (float)(lower * down);
+                    written[into + channel] = (byte)System.Math.Clamp((int)(float)(mixed + 0.5f), 0, 255);
+                }
+                if (opaqueSource) written[into + 3] = 255;
                 wrote = true;
             }
         }

@@ -1,0 +1,20 @@
+# 蒼海のヴァルキュリア's opening: the logo movie, the title, GAME START, the prologue's movie, skipped through its own スキップ,
+# and SC0000's first page. It is the scenario of the game's P2 gate (docs/adding-a-game.md, step 6).
+#   py -3.11 -X utf8 tools/drive.py --game soukaiv native|port start
+#   py -3.11 -X utf8 tools/drive.py --game soukaiv native|port run tools/drive/scenarios/soukaiv-opening.steps
+#   py -3.11 -X utf8 tools/drive.py --game soukaiv native|port stop
+# A click on LOGO's movie ends it. Between the prologue and the first page the scene shows its pictures by itself.
+
+rand-seed 13
+wait-state script=TITLE timeout=40 click=adv.next every=1
+settle timeout=10
+shot soukaiv-title
+click title.start
+wait-state script=PROLOGUE timeout=20
+wait 2
+click adv.next
+wait 1
+click prologue.skip
+wait-state top=SC0000@0xf15 timeout=60   # page 1, after half a minute of pictures
+settle timeout=10
+shot soukaiv-page1

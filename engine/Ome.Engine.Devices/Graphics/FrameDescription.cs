@@ -109,6 +109,12 @@ public readonly record struct FrameItem(
 /// <summary>A rectangle of the canvas in pixels; <see cref="Right"/> and <see cref="Bottom"/> are exclusive.</summary>
 public readonly record struct FrameRect(int Left, int Top, int Right, int Bottom);
 
+/// <summary>Part of a transition's target shown away from its place: the canvas pixels of <see cref="Rect"/>, its left
+/// and right edges moved by <see cref="Shear"/> (0, 1 or -1) pixels a row below its top, each show the target's pixel
+/// (<see cref="OffsetX"/>, <see cref="OffsetY"/>) before them. A pixel whose target pixel is outside the canvas is not
+/// drawn.</summary>
+public readonly record struct FrameRevealBand(FrameRect Rect, int OffsetX, int OffsetY, int Shear = 0);
+
 /// <summary>A whole-screen transition between two complete frames. The source frame is drawn opaque; then, in one of
 /// three ways:
 /// <list type="bullet">
@@ -116,8 +122,8 @@ public readonly record struct FrameRect(int Left, int Top, int Right, int Bottom
 /// <see cref="OverlayRgb"/>, is blended over the source at <see cref="Alpha"/> (0..256, 256 = the target alone). At
 /// <see cref="Alpha"/> 0 the target is not drawn and <see cref="Target"/> is empty.</item>
 /// <item>A patterned reveal (<see cref="Patterned"/>; native pattern_surface_transition_tick): the flattened target
-/// replaces the source inside <see cref="Reveal"/>'s rectangles and nowhere else. <see cref="Alpha"/> is 256, or 0
-/// when there is no rectangle yet.</item>
+/// replaces the source inside <see cref="Reveal"/>'s rectangles and, moved, inside <see cref="Bands"/>, and nowhere
+/// else. <see cref="Alpha"/> is 256, or 0 when there is neither yet.</item>
 /// <item>A mosaic (<see cref="MosaicDot"/> above 1; native MosaicTexture): the frame is <see cref="Source"/> alone,
 /// in blocks of <see cref="MosaicDot"/> pixels counted from the top-left corner, each block showing its own top-left
 /// pixel. <see cref="Alpha"/> is 0.</item>
@@ -130,6 +136,7 @@ public sealed class FrameScreenTransition
     public int Alpha { get; set; }
     public bool Patterned { get; set; }
     public List<FrameRect> Reveal { get; } = new(64);
+    public List<FrameRevealBand> Bands { get; } = new();
     public int MosaicDot { get; set; }
 }
 

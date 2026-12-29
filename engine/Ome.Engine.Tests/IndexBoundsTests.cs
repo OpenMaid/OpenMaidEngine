@@ -36,6 +36,7 @@ public sealed class IndexBoundsTests
     private static readonly Lazy<OpcodeTable> Kamidori = new(() => OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4433"));
     private static readonly Lazy<OpcodeTable> Arterial = new(() => OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4438"));
     private static readonly Lazy<OpcodeTable> Amayui = new(() => OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4450"));
+    private static readonly Lazy<OpcodeTable> Soukai = new(() => OpcodeTableJson.Load(Paths.OpcodesJson, "SYS4413"));
 
     private static Operand I(long value) => new(0, value);
     private static Operand G(int address) => new(3, address);
@@ -58,7 +59,8 @@ public sealed class IndexBoundsTests
         // Surfaces, 0 to 999: no test in native.
         foreach ((int op, int argument) in new[] { (0x1f8, 1), (0x1f9, 2), (0x1fa, 1), (0x207, 1), (0x207, 2),
                                                    (0x20b, 1), (0x223, 2), (0x249, 2), (0x24d, 2), (0x24f, 2),
-                                                   (0x258, 1), (0x32, 1), (0x32, 2), (0x35, 1), (0x35, 2) })
+                                                   (0x258, 1), (0x32, 1), (0x32, 2), (0x35, 1), (0x35, 2),
+                                                   (0x33, 1), (0x33, 2), (0x37, 1), (0x37, 2) })
             cases.Add(op, argument, 1000, Past.Halts, "surface slot 1000 is outside 0..999");
         cases.Add(0x216, 2, 2000, Past.Halts, "surface record 2000 is outside 0..1999");
         // A polygon's texture (AGE 4.38D, op 0x321): native writes the record at any stage, and its draw reads the
@@ -159,6 +161,12 @@ public sealed class IndexBoundsTests
         cases.Add(0x2b, 1, 1000, Past.Halts, "surface slot 1000 is outside 0..999");
         cases.Add(0x2b, 5, 5, Past.Traces, "関数：ComEfRB エラー：Typeは0から4の間にしてください");
         cases.Add(0x2b, 5, -1, Past.Traces, "関数：ComEfRB エラー：Typeは0から4の間にしてください");
+        // Ops 0x2f and 0x30 are the same with their own types, and op 0x2a's begin sizes its surface unchecked too.
+        foreach (int op in new[] { 0x2a, 0x2f, 0x30 })
+            cases.Add(op, 1, 1000, Past.Halts, "surface slot 1000 is outside 0..999");
+        cases.Add(0x2a, 4, 3, Past.Traces, "関数：ComEfSk エラー：Typeは0から2の間にしてください");
+        cases.Add(0x2f, 4, 2, Past.Traces, "関数：ComEfLp エラー：Typeは0から1の間にしてください");
+        cases.Add(0x30, 5, 6, Past.Traces, "関数：ComEfRL エラー：Typeは0から5の間にしてください");
         // Op 0x208 reads 0 x 0 with the trace for any slot outside 0..999, -1 (HIDEWIN's op 0x215 answer) too
         // (TheTextureSizeOfASlotPastTheTableIsZero reads the outputs).
         cases.Add(0x208, 1, 1000, Past.Traces, TextureSizeTrace + "1000");
@@ -177,6 +185,9 @@ public sealed class IndexBoundsTests
         foreach ((int op, int argument) in new[] { (0x20f, 2), (0x236, 2), (0x241, 2), (0x23a, 2), (0x23f, 2),
                                                    (0x246, 1) })
             cases.Add(op, argument, 1000, Past.Halts, "surface slot 1000 is outside 0..999");
+        // AGE 4.14A's mirrored surface and its movie seek: no test either.
+        foreach (int op in new[] { 0x237, 0x245 })
+            cases.Add(op, 1, 1000, Past.Halts, "surface slot 1000 is outside 0..999");
         // Layout slots: no test (0x80 stores any value; the indicator workers read or write through the pointer).
         foreach (int op in new[] { 0x72, 0x80, 0x2bc })
             cases.Add(op, 1, 10, Past.Halts, "layout slot 10 is outside 0..9");
@@ -260,10 +271,13 @@ public sealed class IndexBoundsTests
 
     /// <summary>One instruction with <paramref name="value"/> at <paramref name="argument"/> and a cell elsewhere,
     /// then a marker and the exit. An op Himegari's table does not have runs on 4.33G's, one that has not either on
-    /// 4.38D's, and one 4.38D's has not on 4.60B's.</summary>
-    // The operands an op needs besides the one a case sets, where a global's 0 would stop it first: op 0x2b's begin
-    // refuses a tile or a step of 0 before it reads its surface.
-    private static readonly Dictionary<int, long[]> OtherOperands = new() { [0x2b] = [0, 8, 16, 16, 4] };
+    /// 4.38D's, one 4.38D's has not on 4.60B's, and one that only 4.14A's has on 4.14A's.</summary>
+    // The operands an op needs besides the one a case sets, where a global's 0 would stop it first: the begin of ops 0x2b,
+    // 0x2f and 0x30 refuses a tile or a step of 0 before it reads its surface.
+    private static readonly Dictionary<int, long[]> OtherOperands = new()
+    {
+        [0x2b] = [0, 8, 16, 16, 4], [0x2f] = [0, 8, 16, 0], [0x30] = [0, 8, 16, 16, 0],
+    };
 
     private static (VirtualMachine, RecordingWaits) Run(int op, int argument, long value,
                                                        ScriptErrorChoice? answer = null)
@@ -271,8 +285,9 @@ public sealed class IndexBoundsTests
         bool himegari = Himegari.Value.Argc(op) >= 0;
         bool kamidori = !himegari && Kamidori.Value.Argc(op) >= 0;
         bool arterial = !himegari && !kamidori && Arterial.Value.Argc(op) >= 0;
+        bool amayui = !himegari && !kamidori && !arterial && Amayui.Value.Argc(op) >= 0;
         OpcodeTable table = himegari ? Himegari.Value : kamidori ? Kamidori.Value : arterial ? Arterial.Value
-                                                                                             : Amayui.Value;
+                            : amayui ? Amayui.Value : Soukai.Value;
         int argc = table.Argc(op);
         Assert.InRange(argument, 1, argc);
         long[]? other = OtherOperands.GetValueOrDefault(op);
@@ -292,7 +307,7 @@ public sealed class IndexBoundsTests
             ? new VirtualMachine(script, table, host)
             : new VirtualMachine(script, table, host,
                                  build: kamidori ? EngineBuilds.Age433G : arterial ? EngineBuilds.Age438D
-                                                                                   : EngineBuilds.Age460B);
+                                        : amayui ? EngineBuilds.Age460B : EngineBuilds.Age414A);
         vm.Run();
         return (vm, host);
     }

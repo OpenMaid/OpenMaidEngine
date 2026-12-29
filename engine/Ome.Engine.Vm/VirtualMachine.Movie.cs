@@ -118,6 +118,15 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
+    // 0x245 (surface slot)(position ms): the movie goes on from there; a slot with no movie does nothing
+    private StepResult OpSeekMovieSurface(Instruction ins, int pc)
+    {
+        var a = ins.Args;
+        if (MovieSurfaceSlotRefused(ins, Read(a[0])) is { } refused) return refused;
+        _movies.SeekSurface(unchecked((int)Read(a[0])), unchecked((int)Read(a[1])));
+        return StepResult.Next;
+    }
+
     // 0x24d: captured retained range + movie green-channel mask
     private StepResult OpPlayMovieMaskTransition(Instruction ins, int pc)
     {

@@ -3,12 +3,28 @@ using Ome.Engine.Model;
 
 namespace Ome.Engine.Persistence;
 
+/// <summary>How a build writes a BMP: a numbered save's thumbnail (op 0x1ae) and the screenshot
+/// (<see cref="SaveRules.BmpFormat"/>).</summary>
+public enum SaveBmpFormat
+{
+    /// <summary>24 bits a pixel by the engine's own writer, 4.15D through 4.72. Its bfSize omits the 14-byte
+    /// BITMAPFILEHEADER.</summary>
+    Bgr24,
+
+    /// <summary>32 bits a pixel by the engine's own writer, AGE 4.82J: the alpha is the fourth byte.</summary>
+    Bgra32,
+
+    /// <summary>32 bits a pixel by D3DXSaveSurfaceToFileA, AGE 4.14A: a resolution of 0x0b12 pixels a metre and two
+    /// zero bytes after the pixels, which bfSize counts with the whole file (native files of 2026-12-28).</summary>
+    D3dx32,
+}
+
 /// <summary>
 /// AGE numbered-save thumbnails are ordinary uncompressed bottom-up BMPs under the .STH extension: 24 bits a pixel
 /// through 4.72, and 32 in AGE 4.82J, whose writer (gfx_texture_write_bmp_by_format@0x4c2a00) writes its Direct3D 11
-/// texture's B, G, R and alpha bytes (<see cref="SaveRules.ThumbnailBitsPerPixel"/>). The native writer's bfSize omits
+/// texture's B, G, R and alpha bytes (<see cref="SaveBmpFormat"/>). The native writer's bfSize omits
 /// the 14-byte BITMAPFILEHEADER even though the file and pixel offset include it; this codec reproduces that harmless
-/// historical quirk. It reads either depth.
+/// historical quirk. AGE 4.14A leaves the file to D3DX instead. The codec reads every form.
 /// </summary>
 public static class NumberedThumbnailCodec
 {
@@ -16,32 +32,39 @@ public static class NumberedThumbnailCodec
     public const int DibHeaderSize = 40;
     public const int PixelOffset = FileHeaderSize + DibHeaderSize;
 
-    /// <param name="bitsPerPixel">24, or 32 with the image's alpha as each pixel's fourth byte.</param>
-    public static byte[] Encode(RgbaImage image, int bitsPerPixel = 24)
+    private const int D3dxPixelsPerMetre = 0x0b12;
+    private const int D3dxPadding = 2;
+
+    public static byte[] Encode(RgbaImage image, SaveBmpFormat format = SaveBmpFormat.Bgr24)
     {
         ArgumentNullException.ThrowIfNull(image);
         ValidateRgba(image);
         if (image.Width <= 0 || image.Height <= 0)
             throw new InvalidDataException("Numbered thumbnail dimensions must be positive.");
-        if (bitsPerPixel is not (24 or 32))
-            throw new ArgumentOutOfRangeException(nameof(bitsPerPixel), bitsPerPixel, "a thumbnail has 24 or 32 bits");
 
+        int bitsPerPixel = format == SaveBmpFormat.Bgr24 ? 24 : 32;
+        bool d3dx = format == SaveBmpFormat.D3dx32;
         int bytesPerPixel = bitsPerPixel / 8;
         int rowBytes = checked(image.Width * bytesPerPixel);
         int rowStride = checked((rowBytes + 3) & ~3);
         int pixelBytes = checked(rowStride * image.Height);
-        byte[] result = new byte[checked(PixelOffset + pixelBytes)];
+        byte[] result = new byte[checked(PixelOffset + pixelBytes + (d3dx ? D3dxPadding : 0))];
         Span<byte> header = result.AsSpan(0, PixelOffset);
         header[0] = (byte)'B';
         header[1] = (byte)'M';
         BinaryPrimitives.WriteUInt32LittleEndian(
-            header[2..], checked((uint)(DibHeaderSize + pixelBytes)));
+            header[2..], d3dx ? (uint)result.Length : checked((uint)(DibHeaderSize + pixelBytes)));
         BinaryPrimitives.WriteUInt32LittleEndian(header[10..], (uint)PixelOffset);
         BinaryPrimitives.WriteUInt32LittleEndian(header[14..], (uint)DibHeaderSize);
         BinaryPrimitives.WriteInt32LittleEndian(header[18..], image.Width);
         BinaryPrimitives.WriteInt32LittleEndian(header[22..], image.Height);
         BinaryPrimitives.WriteUInt16LittleEndian(header[26..], 1);
         BinaryPrimitives.WriteUInt16LittleEndian(header[28..], (ushort)bitsPerPixel);
+        if (d3dx)
+        {
+            BinaryPrimitives.WriteInt32LittleEndian(header[38..], D3dxPixelsPerMetre);
+            BinaryPrimitives.WriteInt32LittleEndian(header[42..], D3dxPixelsPerMetre);
+        }
 
         for (int destinationRow = 0; destinationRow < image.Height; destinationRow++)
         {

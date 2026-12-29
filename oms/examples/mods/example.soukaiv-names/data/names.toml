@@ -1,0 +1,8 @@
+# Applied at soukaiv.data.layered, at each start and each load. The game does not save the names, so the edit lasts while the mod is
+# enabled, in a new game and in a loaded one. The comments give the game's own values.
+
+[speaker.1]                             # the first page's
+name = "[MOD] ルツィア"                  # ルツィア
+
+[scene.1]
+place = "[MOD] Somewhere"               # 哨区３３

@@ -1,0 +1,36 @@
+omp = 3
+id = "example.soukaiv-event-log"
+name = "Event log (蒼海のヴァルキュリア)"
+version = "1.0.0"
+description = "Logs every event 蒼海のヴァルキュリア's base mod raises, with its fields, to diagnostics/lua.log and to a list the console reads, and at the start of a play leans ルツィア one step to the mission through the base mod's helper."
+
+[game]
+profile = "soukaiv"
+target = "extended"
+
+[lua]
+api = 1
+
+[[requires]]
+id = "soukaiv-base"
+version = ">=1.0, <2"
+
+[[hooks]]
+event = "soukaiv.data.layered"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "soukaiv.game.started"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "soukaiv.story.searched"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "soukaiv.scene.entered"
+handler = "event_log.lua:on_event"
+
+[[hooks]]
+event = "soukaiv.choice.answered"
+handler = "event_log.lua:on_event"

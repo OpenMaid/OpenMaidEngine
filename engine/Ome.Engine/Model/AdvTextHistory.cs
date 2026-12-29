@@ -718,9 +718,28 @@ public sealed class AdvTextHistory
                        .Select(record => (record.Value, (int)record.AuxValue))];
 
     /// <summary>The text of the records from <paramref name="firstRecordIndex"/> on, up to where the next message starts
-    /// (op 0x1c5; 3.09H's 0x43dfc0); empty for an index that is none.</summary>
+    /// (op 0x1c5; 4.14A's 0x446810 and 3.09H's 0x43dfc0); empty for an index that is none.</summary>
     public string MessageText(int firstRecordIndex)
         => string.Concat(EnumerateGroup(firstRecordIndex).Select(record => record.Text));
+
+    /// <summary>Op 0x2c2's <see cref="MessageText(int)"/> (4.14A's 0x446a50): without the ruby records, or with flag 1
+    /// with them, each run between （ and ） under flag 2, else 《 and 》 under flag 4. Native closes a run at the
+    /// record after it, so ruby that ends the message stays open.</summary>
+    public string MessageText(int firstRecordIndex, int flags)
+    {
+        (string open, string close) = (flags & 2) != 0 ? ("（", "）") : (flags & 4) != 0 ? ("《", "》") : ("", "");
+        var text = new System.Text.StringBuilder();
+        bool inRuby = false;
+        foreach (var record in EnumerateGroup(firstRecordIndex))
+        {
+            bool ruby = record.Flags.HasFlag(AdvTextHistoryRecordFlags.Ruby);
+            if (ruby && (flags & 1) == 0) continue;
+            if (ruby != inRuby) text.Append(ruby ? open : close);
+            inRuby = ruby;
+            text.Append(record.Text);
+        }
+        return text.ToString();
+    }
 
     private void AppendLineBreak(int slot, AdvTextStyle style)
     {

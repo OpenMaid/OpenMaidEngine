@@ -33,6 +33,8 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Meishoku no Reiki | `reiki` | `SYS3324` | P3 (complete) | M3 (base mod) | [the guide](reiki.md) |
 | Kami no Rhapsody | `rhapsody` | `SYS4446` | P3 (complete) | M3 (base mod) | [the guide](rhapsody.md) |
 | Sankaiou no Yubiwa | `sankai` | `SYS4448` | P3 (complete) | M3 (base mod) | [the guide](sankai.md) |
+| Soukai no Oujo-tachi | `soukai` | `SYS4413` | P3 (complete) | M3 (base mod) | [the guide](soukai.md) |
+| Soukai no Valkyria | `soukaiv` | `SYS4422` | P3 (complete) | M3 (base mod) | [the guide](soukaiv.md) |
 | Minefukaki Se ni Tayutau Uta | `tayuuta` | `SYS3324` | P3 (complete) | M3 (base mod) | [the guide](tayuuta.md) |
 | Tenmei no Conquista | `tenmei` | `SYS4482` | P3 (complete) | M3 (base mod) | [the guide](tenmei.md) |
 | Ikusa Megami VERITA | `verita` | `SYS4424` | P3 (complete) | M3 (base mod) | [the guide](verita.md) |
@@ -396,6 +398,46 @@ below P3 is still being added and is not playable. The levels' gates are in
 | Named patch points | `sankai.boot.data_layered`, `sankai.boot.data_ready`, `sankai.world.after_loaders_new`, `sankai.world.after_loaders_restore`, `sankai.world.after_loaders_prompt`, `sankai.world.after_loaders_debug_map`, `sankai.world.after_loaders_debug_field`, `sankai.field.after_loaders_battle`, `sankai.field.after_loaders_briefing`, `sankai.field.after_loaders_map`, `sankai.battle.aftermath`, `sankai.experience.before_add` ([reference](../../patch-point-reference-sankai.md)) |
 | Publisher's page | <https://www.eukleia.co.jp/eushully/> |
 | Guide | [Sankaiou no Yubiwa's guide](sankai.md) |
+
+## Soukai no Oujo-tachi
+
+| Fact | Value |
+|---|---|
+| Game id | `soukai` (`--game soukai`) |
+| Title | Soukai no Oujo-tachi (蒼海の皇女たち) |
+| Support | play P3 (complete); modding M3 (base mod) |
+| Engine build | AGE `4.14A` |
+| Engine ABI | `SYS4413` |
+| Catalog revision | `S4IC413` |
+| Boot script | `SYSTEM4.BIN` |
+| Install | anywhere: a profile made in the launcher names it; from source, `games/soukai/` beside the repository by default |
+| Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/soukai/` of the engine's data folder) |
+| OMS modules | `soukai.globals`, `soukai.scripts` (generated); `soukai.adv` ([its source in `soukai-base`](../../../mods/soukai-base/oms/adv.oms)) |
+| Speakers | 45 in `soukai.adv`'s `enum speaker` |
+| Tables | `scene[2000]` (6 fields), `speaker[1000]` (6 fields), `gallery_picture[1000]` (4 fields) ([reference](../../global-reference-soukai.md)) |
+| Named patch points | `soukai.boot.data_layered`, `soukai.game.started`, `soukai.story.searched`, `soukai.scene.entered`, `soukai.scene.entered_on_patrol`, `soukai.patrol.begun`, `soukai.patrol.ended`, `soukai.battle.step_begun`, `soukai.battle.branch_chosen`, `soukai.battle.effects_applied`, `soukai.battle.command_given`, `soukai.choice.answered` ([reference](../../patch-point-reference-soukai.md)) |
+| Publisher's page | <https://www.eukleia.co.jp/eushully/> |
+| Guide | [Soukai no Oujo-tachi's guide](soukai.md) |
+
+## Soukai no Valkyria
+
+| Fact | Value |
+|---|---|
+| Game id | `soukaiv` (`--game soukaiv`) |
+| Title | Soukai no Valkyria (蒼海のヴァルキュリア) |
+| Support | play P3 (complete); modding M3 (base mod) |
+| Engine build | AGE `4.24J` |
+| Engine ABI | `SYS4422` |
+| Catalog revision | `S4IC424` |
+| Boot script | `SYSTEM4.BIN` |
+| Install | anywhere: a profile made in the launcher names it; from source, `games/soukaiv/` beside the repository by default |
+| Port saves | enabled, in the profile's `SAVE/` (with no profile, in `games/soukaiv/` of the engine's data folder) |
+| OMS modules | `soukaiv.globals`, `soukaiv.scripts` (generated); `soukaiv.adv` ([its source in `soukaiv-base`](../../../mods/soukaiv-base/oms/adv.oms)) |
+| Speakers | 24 in `soukaiv.adv`'s `enum speaker` |
+| Tables | `scene[2000]` (5 fields), `speaker[1000]` (7 fields), `voice_group[30]` (3 fields), `character_info[100]` (4 fields), `term_info[200]` (3 fields), `gallery_picture[1000]` (4 fields) ([reference](../../global-reference-soukaiv.md)) |
+| Named patch points | `soukaiv.boot.data_layered`, `soukaiv.game.started`, `soukaiv.story.searched`, `soukaiv.scene.entered`, `soukaiv.choice.answered` ([reference](../../patch-point-reference-soukaiv.md)) |
+| Publisher's page | <https://www.eukleia.co.jp/eushully/> |
+| Guide | [Soukai no Valkyria's guide](soukaiv.md) |
 
 ## Minefukaki Se ni Tayutau Uta
 

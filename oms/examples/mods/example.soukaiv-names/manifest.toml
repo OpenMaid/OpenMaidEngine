@@ -1,0 +1,17 @@
+omp = 4
+id = "example.soukaiv-names"
+name = "Names (蒼海のヴァルキュリア)"
+version = "1.0.0"
+description = "A data file that renames ルツィア, whose line is the first of the story, and gives the story's second scene another place."
+
+[game]
+profile = "soukaiv"
+target = "extended"
+
+[[requires]]
+id = "soukaiv-base"
+version = ">=1.0, <2"
+
+[[data]]
+kind = "soukaiv.tables"
+file = "names.toml"

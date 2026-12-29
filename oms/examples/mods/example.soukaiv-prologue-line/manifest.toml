@@ -1,0 +1,9 @@
+omp = 1
+id = "example.soukaiv-prologue-line"
+name = "蒼海のヴァルキュリア prologue line"
+version = "1.0.0"
+description = "Inserts a page before the first page of 蒼海のヴァルキュリア's story."
+
+[game]
+profile = "soukaiv"
+target = "native"

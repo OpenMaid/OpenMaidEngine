@@ -1,0 +1,16 @@
+oms 1
+// The mod's startup script. INIT2 runs it at every start of the game and at every load (patches/boot.oms), since the tables are in
+// no save.
+script "AUTO"
+use soukaiv.globals
+
+    // Scene 700: the game's own numbers end at 609, but for the parts of SC0900 from 900 on.
+    scene[0x2bc].script = asset "SCENE"
+    scene[0x2bc].place = set_string("[MOD] A quay")
+    scene[0x2bc].date = set_string("[MOD] The day before")
+    scene[0x2bc].time = set_string("22:00")
+
+    // Speaker 250 has no name of the game's.
+    speaker[0xfa].name = set_string("[MOD] Sailor")
+    speaker[0xfa].full_name = set_string("[MOD] Sailor")
+    exit

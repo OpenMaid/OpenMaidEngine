@@ -1,0 +1,9 @@
+oms 1
+// A page before the first one of 蒼海のヴァルキュリア's story, in SC0000, which every new game starts with. 0xec2 is the
+// instruction that resets the text layout for the game's own first page, after the prologue and the pictures.
+patch "SC0000.BIN" fingerprint "sha256:18136e241ddf5749e03ede48f95668951510c0a319c82ae4058552a796328533"
+use soukaiv.adv
+
+before site 0xec2 {
+    "[OMS] A mod put this page before the first one."
+}

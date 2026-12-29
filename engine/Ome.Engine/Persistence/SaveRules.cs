@@ -20,11 +20,11 @@ public sealed record SaveRules
     /// <param name="floatSectionsFromMinor">The save's minor version from which the build's layout 3 writes and
     /// restores the float globals and the float pointers, the second and fifth of a numbered save's six bank
     /// sections; null when it steps over both whatever the version (<see cref="KeepsFloatSections"/>).</param>
-    /// <param name="thumbnailBitsPerPixel">The bits a pixel of the BMPs op 0x1ae's writer makes, a save's thumbnail
-    /// and the screenshot: 24 through 4.72, 32 in AGE 4.82J (<see cref="NumberedThumbnailCodec"/>).</param>
+    /// <param name="bmpFormat">The BMPs op 0x1ae's writer makes, a save's thumbnail and the screenshot: 24 bits
+    /// from 4.15D through 4.72, 32 in AGE 4.82J, D3DX's 32 in AGE 4.14A (<see cref="SaveBmpFormat"/>).</param>
     public SaveRules(string versionStamp, int numberedGfxRecordSize, int? floatSectionsFromMinor = null,
                      int numberedSoundEffects = NativeNumberedSaveState.ClassicSoundEffectCount,
-                     int thumbnailBitsPerPixel = 24)
+                     SaveBmpFormat bmpFormat = SaveBmpFormat.Bgr24)
         : this(versionStamp, holdsScene: true)
     {
         if (!NativeGfxSaveLayout.IsSupported(numberedGfxRecordSize))
@@ -33,11 +33,8 @@ public sealed record SaveRules
         if (!NativeNumberedSaveCodec.IsSupportedSoundEffectCount(numberedSoundEffects))
             throw new ArgumentException(
                 $"unsupported numbered-save sound-effect count {numberedSoundEffects}", nameof(numberedSoundEffects));
-        if (thumbnailBitsPerPixel is not (24 or 32))
-            throw new ArgumentException(
-                $"a thumbnail has 24 or 32 bits a pixel, not {thumbnailBitsPerPixel}", nameof(thumbnailBitsPerPixel));
         NumberedGfxRecordSize = numberedGfxRecordSize;
-        ThumbnailBitsPerPixel = thumbnailBitsPerPixel;
+        BmpFormat = bmpFormat;
         FloatSectionsFromMinor = floatSectionsFromMinor;
         NumberedSoundEffects = numberedSoundEffects;
     }
@@ -58,7 +55,7 @@ public sealed record SaveRules
     /// 0.87D"). Its scripts put the scene back themselves after a load.
     /// </summary>
     public static SaveRules BanksOnly(string versionStamp)
-        => new(versionStamp, holdsScene: false) { FloatSectionsFromMinor = 0, ThumbnailBitsPerPixel = 24 };
+        => new(versionStamp, holdsScene: false) { FloatSectionsFromMinor = 0, BmpFormat = SaveBmpFormat.Bgr24 };
 
     /// <summary>
     /// The rules of a build whose scene is its picture surfaces (<c>GfxRules.Pictures</c>; AGE 3.37C): a numbered save holds
@@ -71,7 +68,7 @@ public sealed record SaveRules
     public static SaveRules PictureScene(string versionStamp, bool keepsReadText = true)
         => new(versionStamp, holdsScene: true)
         {
-            NumberedSoundEffects = NativeNumberedSaveState.ClassicSoundEffectCount, ThumbnailBitsPerPixel = 24,
+            NumberedSoundEffects = NativeNumberedSaveState.ClassicSoundEffectCount, BmpFormat = SaveBmpFormat.Bgr24,
             KeepsReadText = keepsReadText,
         };
 
@@ -92,9 +89,7 @@ public sealed record SaveRules
 
     public int NumberedSoundEffects { get; private init; }
 
-    /// <summary>The bits a pixel of a save's thumbnail and of the screenshot has. A banks-only build has no thumbnail,
-    /// and this is its screenshot's.</summary>
-    public int ThumbnailBitsPerPixel { get; private init; }
+    public SaveBmpFormat BmpFormat { get; private init; }
 
     /// <summary>
     /// Whether a numbered save of <paramref name="minorVersion"/> (SYS4INI SAVEVERSION modulo 100) holds its float
