@@ -1401,9 +1401,6 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **No revision diff:** no build the port has is near enough. The 84 opcodes that had a handler are read one by one
     against it instead (the spec's §6; `engine-re.md`, "0.87D's shared opcodes against the port").
 
-  - **The project's site asks every game of the reference bundle for a shape** (`ome-site`, `src/lib/reference-model.mjs`, line 82), and
-    this game has none, because its base mod accepts no data file. Done when the site takes a game without one, before the
-    first release that carries this game reaches it.
   - **Tools for making rooms** wait for a real mod that needs them (the user's decision of 2026-12-26; the design's §9 and §11): a
     room is a script that a patch or a handler of `maidinbunny.room.ready` changes, and there is no data kind for one.
 
