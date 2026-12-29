@@ -1,17 +1,18 @@
 using Ome.Engine.Model;
 using Ome.Engine.Natives;
+using Ome.Engine.Text;
 
 namespace Ome.Engine.Vm;
 
 public sealed partial class VirtualMachine
 {
-    // 0x2c5: raw strlen(native encoded bytes)
+    // 0x2c5: raw strlen(native encoded bytes), or the cells the characters take (AGE 5.02)
     private StepResult OpByteStringLength(Instruction ins, int pc)
     {
         var a = ins.Args;
         string text = ReadStr(a[1]);
         Write(a[0], PresentedLength(a[1], text, pc, Localization.TextLengthKind.HalfCells)
-                    ?? NativeStringByteLength(text));
+                    ?? (Utf16Characters ? Utf16Text.Cells(text) : NativeStringByteLength(text)));
         return StepResult.Next;
     }
 

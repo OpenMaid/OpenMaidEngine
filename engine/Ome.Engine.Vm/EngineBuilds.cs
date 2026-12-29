@@ -809,6 +809,10 @@ public static class EngineBuilds
         AbiId = "SYS5502",
         Rules = Age485Q.Rules with
         {
+            // Its string opcodes count UTF-16 units (0x4531d0, 0x459130).
+            Text = Age485Q.Rules.Text with { Characters = TextCharacters.Utf16Units },
+            // Op 0x19c starts fast-forward again for a held key (0x453b80).
+            Auto = Age485Q.Rules.Auto with { ResumeKeepsHeldSkip = true },
             Saves = new SaveRules(versionStamp: "502 ", numberedGfxRecordSize: NativeGfxSaveLayout.AlignedMatrixRecordSize,
                                   floatSectionsFromMinor: 20, numberedSoundEffects: Age472SoundEffects,
                                   bmpFormat: SaveBmpFormat.Bgra32),

@@ -1,5 +1,6 @@
 using Ome.Engine.Model;
 using Ome.Engine.Sys4;
+using Ome.Engine.Text;
 
 namespace Ome.Engine.Vm;
 
@@ -67,8 +68,10 @@ public sealed partial class VirtualMachine
     private StepResult OpReadTextHistoryMessage(Instruction ins, int pc)
     {
         var a = ins.Args;
-        WriteStr(a[0], Cp932Text.CutWithDots(_text.History.MessageText(unchecked((int)Read(a[2]))),
-                                             unchecked((int)Read(a[3])), _memory.Encoding));
+        string text = _text.History.MessageText(unchecked((int)Read(a[2])));
+        int limit = unchecked((int)Read(a[3]));
+        WriteStr(a[0], Utf16Characters ? Utf16Text.CutWithDots(text, limit)
+                                       : Cp932Text.CutWithDots(text, limit, _memory.Encoding));
         return StepResult.Next;
     }
 
@@ -80,7 +83,9 @@ public sealed partial class VirtualMachine
         string text = _text.History.MessageText(unchecked((int)Read(a[2])), unchecked((int)Read(a[4])));
         string ending = ReadStr(a[5]);
         WriteStr(a[0], ending.Length == 0
-            ? text : Cp932Text.CutWithEnding(text, unchecked((int)Read(a[3])), ending, _memory.Encoding));
+            ? text
+            : Utf16Characters ? Utf16Text.CutWithEnding(text, unchecked((int)Read(a[3])), ending)
+            : Cp932Text.CutWithEnding(text, unchecked((int)Read(a[3])), ending, _memory.Encoding));
         return StepResult.Next;
     }
 

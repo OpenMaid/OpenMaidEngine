@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using Ome.Engine.Localization;
 using Ome.Engine.Model;
+using Ome.Engine.Text;
 
 namespace Ome.Engine.Natives;
 
@@ -46,8 +47,9 @@ public sealed partial class TextManager
 
     /// <summary>What a length opcode returns for the presented form of <paramref name="text"/> (§5.3), or null for the
     /// native result: no presenter, no entry, or a language or entry that measures source.</summary>
-    public int? Measure(string text, TextSite site, TextSite? origin, TextLengthKind kind)
-        => _presenter?.Measure(text, site, origin, kind);
+    public int? Measure(string text, TextSite site, TextSite? origin, TextLengthKind kind,
+                        TextCharacters characters = TextCharacters.Cp932Bytes)
+        => _presenter?.Measure(text, site, origin, kind, characters);
 
     /// <summary>The reveal's delay per glyph for a run: a presented run's is scaled by its language's
     /// <c>glyph_delay_scale</c> (§7.5), and never reaches zero, so a reveal stays a reveal.</summary>

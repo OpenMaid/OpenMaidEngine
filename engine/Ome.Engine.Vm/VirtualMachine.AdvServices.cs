@@ -44,7 +44,7 @@ public sealed partial class VirtualMachine
     // 0x19c: recompute active fast-forward on ADV entry
     private StepResult OpResumeAdvSkipService(Instruction ins, int pc)
     {
-        _skip.ResumeAdvSkipService();
+        _skip.ResumeAdvSkipService(_rules.Auto.ResumeKeepsHeldSkip ? InputBindings : null);
         return StepResult.Next;
     }
 

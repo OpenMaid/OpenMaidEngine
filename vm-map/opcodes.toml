@@ -5237,6 +5237,7 @@ leaves = ["falls"]
 source = "investigation"
 confidence = "high"
 depends_on = []
+details = "AGE 5.02's handler (0x453b80), with Skip and read skip off, sets run state 0x08000000 for a held action 6 instead of clearing it (AutoRules.ResumeKeepsHeldSkip)."
 evidence = "Ghidra /v2: op_0x19c_resume_adv_skip_service@0x4165a0 sets ctx+0x55100, clears the click-cancel phase, and normally activates run-state bit 0x08000000 when ctx+0x550fc persistent all-message Skip or ctx+0x6dbd4 adv_read_skip_state is nonzero. Otherwise it clears ctx+0x13dc and the run-state bit, whatever action 6 holds; it never polls input. A separate startup fast-forward guard at ctx+0x6f86c keeps the bit unchanged while active. Corpus comments call it `loadmesskip`; ADV setup, branch, and CALLBACK_LOAD paths pair it with op 0x19b."
 
 [[opcode]]
@@ -5549,7 +5550,7 @@ abi_source = "kelebek+decode-validated"
 name = "half-byte-string-length"
 category = "compute"
 summary = "Write half the resolved string's byte length, using integer truncation."
-details = "Native applies strlen to the NUL-terminated engine byte string and shifts the byte count right by one. DRAWCHP uses this Shift-JIS-oriented width proxy to center unit and weapon names before rasterizing them into a scratch surface."
+details = "Native applies strlen to the NUL-terminated engine byte string and shifts the byte count right by one. DRAWCHP uses this Shift-JIS-oriented width proxy to center unit and weapon names before rasterizing them into a scratch surface. AGE 5.02's (0x4531d0) writes the count of UTF-16 units, not halved (TextRules.Characters; docs/engine-re.md, 'Characters in 5.02')."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -9355,7 +9356,7 @@ source = "investigation"
 confidence = "high"
 depends_on = []
 evidence = "Ghidra /v2: op_0x2c5_byte_strlen@0x42a690 resolves operand 2, scans byte-by-byte through the terminating NUL, and writes the byte count to operand 1. Corpus: 23 sites in 10 scripts. BUNKI uses two sites to size its temporary menu surface and horizontally place all primary option strings."
-details = "This is raw strlen(bytes), not a .NET UTF-16 character count. BUNKI compares all option/title byte lengths, adds four bytes of padding, and converts the result to pixels; skipping the opcode leaves its local maximum at zero, forcing the minimum-width menu and shifting every primary label right. The C# VM shares the configurable native-string byte counter used by op 0x1a6 (CP932 by default), including embedded-NUL termination; focused tests cover literals and local-string pointers."
+details = "This is raw strlen(bytes), not a .NET UTF-16 character count. BUNKI compares all option/title byte lengths, adds four bytes of padding, and converts the result to pixels; skipping the opcode leaves its local maximum at zero, forcing the minimum-width menu and shifting every primary label right. The C# VM shares the configurable native-string byte counter used by op 0x1a6 (CP932 by default), including embedded-NUL termination; focused tests cover literals and local-string pointers. AGE 5.02's (0x459130) writes the cells: 2 for a character, 1 for one Windows calls half-width (TextRules.Characters; docs/engine-re.md, 'Characters in 5.02')."
 
 [[opcode.semantics.args]]
 i = 1
@@ -9386,7 +9387,7 @@ source = "investigation"
 confidence = "high"
 depends_on = []
 evidence = "The real /v2 dispatch slot registers op_0x2c6_cp932_character_length@0x42a6d0. The handler sets LC_ALL to `japanese`, resolves operand 2, calls MSVC _mbstrlen, and writes the result to operand 1. INPUTNAME's sole site at 0x1002 uses this count as the loop bound before slicing each character with opcode 0x2c8."
-details = "This is character count rather than .NET UTF-16 length or raw CP932 byte length. Port status (2026-07-29): implemented by encoding the C-string prefix through VmOptions.NativeStringCodePage and counting valid CP932 lead/trail pairs as one character; focused tests cover mixed single-byte and double-byte characters."
+details = "This is character count rather than .NET UTF-16 length or raw CP932 byte length. Port status (2026-07-29): implemented by encoding the C-string prefix through VmOptions.NativeStringCodePage and counting valid CP932 lead/trail pairs as one character; focused tests cover mixed single-byte and double-byte characters. AGE 5.02's (0x454070) writes the count of UTF-16 units (TextRules.Characters; docs/engine-re.md, 'Characters in 5.02')."
 
 [[opcode.semantics.args]]
 i = 1
@@ -9417,7 +9418,7 @@ source = "investigation"
 confidence = "high"
 depends_on = []
 evidence = "The real /v2 dispatch slot registers op_0x2c8_cp932_substring@0x42c420. It copies operand 2 into a 256-byte buffer, sets LC_ALL to `japanese`, obtains _mbstrlen, reads start and count, clamps end=start+count to the character length when end is below 1 or beyond that length, and walks bytes with _mbbtype so CP932 lead/trail pairs are copied together. It writes the selected byte interval back through operand 1. INPUTNAME's sole site at 0x1021 loops substring(name,index,1) into its eight local character cells."
-details = "The release call uses nonnegative in-range indices and count 1. Port status (2026-07-29): implemented over encoded byte spans, preserving every valid lead/trail pair and reproducing native end clamping (`end = length` when start+count < 1 or > length) before selecting the half-open character interval [start,end)."
+details = "The release call uses nonnegative in-range indices and count 1. Port status (2026-07-29): implemented over encoded byte spans, preserving every valid lead/trail pair and reproducing native end clamping (`end = length` when start+count < 1 or > length) before selecting the half-open character interval [start,end). AGE 5.02's (0x4540c0) counts UTF-16 units, keeps nothing when start+count < 1, and a source over 255 units ends the program (TextRules.Characters; docs/engine-re.md, 'Characters in 5.02')."
 
 [[opcode.semantics.args]]
 i = 1
@@ -13903,7 +13904,7 @@ abi_source = "kelebek+decode-validated"
 name = "read-text-history-message"
 category = "adv"
 summary = "(out text)(layout)(record)(limit) - the text of the message that starts at a history record, cut to so many full-width characters."
-details = "The records' texts from the record on, up to where the next message starts. One longer than 2 x limit bytes keeps 2 x limit - 6 of them and ends in three full-width dots. An index that is no record gives the empty string. The layout is not read. Op 0x83 gives the record."
+details = "The records' texts from the record on, up to where the next message starts. One longer than 2 x limit bytes keeps 2 x limit - 6 of them and ends in three full-width dots. An index that is no record gives the empty string. The layout is not read. Op 0x83 gives the record. AGE 5.02's (0x450c10) counts UTF-16 units: one longer than limit keeps limit - 3 and the dots (TextRules.Characters; docs/engine-re.md, 'Characters in 5.02')."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -15834,7 +15835,7 @@ abi_source = "kelebek+decode-validated"
 name = "read-text-history-message-marked"
 category = "adv"
 summary = "(out text)(layout)(record)(limit)(flags)(ending) - op 0x1c5 with an ending of the script's, and with the message's ruby when the flags ask for it."
-details = "A text longer than 2 x limit bytes keeps 2 x limit less the ending's bytes and takes the ending; with an empty ending it stays whole. Ruby records are left out unless flag 1 is set. Then flag 2 puts full-width parentheses around each run of ruby, or else flag 4 double angle brackets; the closing mark comes with the record after the run."
+details = "A text longer than 2 x limit bytes keeps 2 x limit less the ending's bytes and takes the ending; with an empty ending it stays whole. Ruby records are left out unless flag 1 is set. Then flag 2 puts full-width parentheses around each run of ruby, or else flag 4 double angle brackets; the closing mark comes with the record after the run. AGE 5.02's (0x450d60) counts UTF-16 units against 2 x limit (TextRules.Characters; docs/engine-re.md, 'Characters in 5.02')."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]
@@ -15923,7 +15924,7 @@ abi_source = "kelebek"
 name = "byte-substring"
 category = "compute"
 summary = "(out)(string)(start)(count) — native's SBSubstr: copy count bytes of the string from byte start, kept from splitting a double-byte character. A start at or past the end, or a count below 1, gives the empty string."
-details = "The port matches (Cp932Text.ByteSubstring) and reports each of native's two traces as a warning. 創刻のアテリアル has 14 sites. 4.24J's and 4.33G's handler at this number is std::string's substr of the bytes, with no care for double-byte characters: the count is unsigned, so a negative one takes the rest, and a start past the byte length throws out_of_range, which no handler catches, so the program ends. The port follows each build (TextRules.SubstringKeepsDoubleByteCharacters, Cp932Text.PlainByteSubstring): a cut keeps the lone byte, and a start past the end halts the run (string-position). SYS4422's and SYS4433's tables lack the opcode, as no script of Himegari or Kamidori has a site (docs/engine-re.md, 'Kamidori against Arterial, triaged')."
+details = "The port matches (Cp932Text.ByteSubstring) and reports each of native's two traces as a warning. 創刻のアテリアル has 14 sites. 4.24J's and 4.33G's handler at this number is std::string's substr of the bytes, with no care for double-byte characters: the count is unsigned, so a negative one takes the rest, and a start past the byte length throws out_of_range, which no handler catches, so the program ends. The port follows each build (TextRules.SubstringKeepsDoubleByteCharacters, Cp932Text.PlainByteSubstring): a cut keeps the lone byte, and a start past the end halts the run (string-position). SYS4422's and SYS4433's tables lack the opcode, as no script of Himegari or Kamidori has a site (docs/engine-re.md, 'Kamidori against Arterial, triaged'). AGE 5.02's (0x459210) counts UTF-16 units, and a negative start with a count above 0 ends the program (TextRules.Characters; docs/engine-re.md, 'Characters in 5.02')."
 noop_headless = false
 waits = "never"
 leaves = ["falls"]

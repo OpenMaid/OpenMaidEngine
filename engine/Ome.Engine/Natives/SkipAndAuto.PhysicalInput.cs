@@ -13,7 +13,8 @@ namespace Ome.Engine.Natives;
 /// 0x101 sets ctx+0x6da74, and only a reveal tick without action 6 held clears it, so after a control-strip callback
 /// (or TITLE's and FIELD's op 0x101) a held key starts nothing until it is released during a reveal.</item>
 /// </list>
-/// Nothing else starts it. Releasing action 6 ends it (adv_interpreter_tick, op 0x72 and op 0xfa test the held mask),
+/// Nothing else starts it but AGE 5.02's op 0x19c, for a key held as it runs (<see cref="AutoRules.ResumeKeepsHeldSkip"/>).
+/// Releasing action 6 ends it (adv_interpreter_tick, op 0x72 and op 0xfa test the held mask),
 /// and so do op 0x19b, op 0x19c (which restores only persistent Skip and read skip), op 0x101, op 0x88(0), the
 /// click cancel and scene_context_init_reset. A key held through one of those does not restart fast-forward at the
 /// next text wait: Kamidori with Ctrl held stops at SC2000@0xaf5, after FIELD's op 0x101 and SC2000's op 0x19b.

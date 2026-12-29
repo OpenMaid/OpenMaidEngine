@@ -201,13 +201,17 @@ public sealed class TextPresenter
 
     /// <summary>What a length opcode at <paramref name="site"/> returns for <paramref name="source"/> (spec §5.3), or
     /// null for the native result: the string resolves to no entry, or the language or the entry measures source.
-    /// A string the language's <c>digits</c> setting converts counts as resolved. Misses are not logged here.</summary>
-    public int? Measure(string source, TextSite site, TextSite? origin, TextLengthKind kind)
+    /// A string the language's <c>digits</c> setting converts counts as resolved. Misses are not logged here. <paramref name="characters"/> is what the build's opcodes
+    /// count.</summary>
+    public int? Measure(string source, TextSite site, TextSite? origin, TextLengthKind kind,
+                        TextCharacters characters = TextCharacters.Cp932Bytes)
     {
         if (source.Length == 0) return null;
         Result result = Lookup(source, site, origin ?? site);
         if (!result.Measurable || result.Presented is not { } presented) return null;
         if ((presented.Entry?.Measure ?? Language.Measure) == TextMeasure.Source) return null;
+        if (characters == TextCharacters.Utf16Units)
+            return kind == TextLengthKind.HalfCells ? Utf16Text.Cells(presented.Text) : Utf16Text.Length(presented.Text);
         if (kind == TextLengthKind.Characters) return TextMeasurement.Characters(presented.Text);
         int cells = TextMeasurement.HalfCells(presented.Text);
         return kind == TextLengthKind.Halved ? TextMeasurement.Halve(cells) : cells;

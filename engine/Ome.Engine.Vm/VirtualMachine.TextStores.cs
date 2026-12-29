@@ -79,5 +79,5 @@ public sealed partial class VirtualMachine
     /// <paramref name="text"/>, read from <paramref name="operand"/> (localization spec §5.3), or null for the native
     /// result: no presenter, no entry, or a language or entry that measures source.</summary>
     private int? PresentedLength(Operand operand, string text, int pc, TextLengthKind kind)
-        => _text.Presents ? _text.Measure(text, SiteAt(pc), OriginOf(operand), kind) : null;
+        => _text.Presents ? _text.Measure(text, SiteAt(pc), OriginOf(operand), kind, _rules.Text.Characters) : null;
 }

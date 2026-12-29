@@ -976,7 +976,9 @@ From the user's design pass on the built site (2026-11-22). The export's design 
   - **Milestone 1 is done, and it stands at P1 (2026-12-28).** The engine's pin and operand contracts, the build `5.02` (4.85Q's
     child), the ABI layer `SYS5502` and the profile, whose saves are off (`engine-re.md`, "AGE 5.02"). Its archives are extracted
     (`../extracted-hyakusen/`). The compiler's shapes are ones Open Maid Script knows.
-  - **Next is milestone 2:** the opcodes that count characters, and a disposition for each row of the diff against 4.85Q.
+  - **Milestone 2 is done (2026-12-29).** The opcodes that count characters count UTF-16 units, op `0x19c` keeps a held skip
+    key's fast-forward, and every row of the diff against 4.85Q has a disposition (`engine-re.md`).
+  - **Next is milestone 3:** the native driver on 5.02.
   - **To look at again:** the install's `AGE.exe` is identified by its hash for now; the user will take another look at it.
 
   Done when it is P3 and M3 by `adding-a-game.md`.

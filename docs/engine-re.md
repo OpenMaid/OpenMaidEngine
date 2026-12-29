@@ -6208,6 +6208,121 @@ that point.
 **The image** is `/hyakusen/5.02/range_00400000.bin`, with 767 names and plates carried over from `/labyrinth/4.85Q` by
 `ghidra_port_names.py`. Its header's image base was set to `0x400000` by hand, the one dword in which it differs from the dump.
 
+### 天結いラビリンスマイスター against 百千の定にかわたれし剋, triaged (2026-12-29)
+
+Every one of the report's 249 opcode rows (226 `differs`, 23 `minor`) and 50 helper rows (39, 9 and 2 unpaired) has a disposition
+(`adding-a-game.md`, step 4). The handlers and every function they reach that the report could not match were decompiled from
+`/labyrinth/4.85Q` and `/hyakusen/5.02` and compared with addresses, context offsets, error messages and string widths folded: 1,258
+pairs, of which 975 are then equal. The rest were read, but for the text drawers, which are compared only as far as the text tables
+below say; milestone 4 of the SYS5 design reads them. In the tables addresses are 4.85Q's first, then 5.02's; a handler's own two
+addresses are in the report. "No script" means that none of 百千の定にかわたれし剋's scripts runs the opcode.
+
+Four facts hold for every group:
+
+- **An error message is picked by language** (above), so a literal became a variable.
+- **Strings are `std::wstring` and the C runtime's calls are the wide ones.** The string class's helpers (`0x434640`=`0x42ff70`,
+  `0x447990`=`0x445100`, `0x447b80`=`0x445180`, `0x447d30`=`0x445350`, `0x44a0a0`=`0x445fe0`) do on units what they did on bytes.
+- **The context moved**: `cur_ctx_index` is `ctx+0x70194` (4.85Q `ctx+0x5f26c`), the run state `ctx+0xbe884` (`ctx+0xac66c`), the held
+  input mask `ctx+0xbe888`. A catalog record in memory grew with its UTF-16 name, to its archive at `+0x80`, its offset at `+0x88` and
+  its size at `+0x8c` (`+0x40`, `+0x48`, `+0x4c`).
+- **There is no Live2D map** beside the retained objects, so no walk, erase, clone or restart reaches one.
+
+**The helpers** (50 rows).
+
+| Cause | Helpers | Disposition |
+|---|---|---|
+| Error messages and moved fields | `0x429f40`, `0x446ac0`, `0x46f4b0`, `0x47d8e0`, `0x484560`, `0x4a2270`, `0x4b58e0`, `0x4c94f0`, `0x4cbfc0`, `0x4c7ed0`, `0x4d2230`, `0x4deb00` | noise |
+| The trace writer (`0x4c5f60`=`0x4c3820`) takes a wide string, and what calls it | `0x4c5f60`, `0x42d1c0`, `0x4da710`, `0x4de230`, `0x4e0ef0` | noise |
+| The string class, and texts built with it | `0x434640`, `0x446950`, `0x446a30`, `0x447990`, `0x44a0a0`, `0x4313d0`, `0x447d30`, `0x43c2f0`, `0x4816c0` | noise |
+| The script loader (`0x440f30`=`0x43d940`) and the frame's code base | `0x43ae90`, `0x440f30` | noise; the header's magic and strings are the SYS5 generation's (`sys4-format-notes.md`) |
+| Opening a file by its catalog record: the record's new offsets | `0x429f80`, `0x47d950`, `0x47da40`, `0x47ee90`, `0x47f190`, `0x47db30`, `0x47d530` | noise |
+| The pads: a slot without one is asked again only 2 s later (`0x4a4b70`=`0x4a3c60`) | `0x4a4b70` | not modelled: the port hears of a pad from Godot |
+| The movie's shutdown, with the two settings below | `0x4b1b50` | "Sound and movies" below |
+| Half width, a unit in place of a byte, and the text drawers | `0x4846e0`, `0x486e00`, `0x49b020`, `0x49b280`, `0x49b9f0`, `0x4655a0` | real: "Text" below |
+| The Live2D map | `0x4dd510`; `0x4f6e40`, unpaired, empties the map in 4.85Q | built: `SYS5502` has no opcode that makes a Live2D record |
+| The object's default (`0x4e06b0`=`0x4ddc20`) clears op `0x264`'s field `+0x2e0` | `0x4e06b0` | real: "Graphics" below |
+| The draws under the walks, constants read from other addresses | `0x4dc270`, `0x4ec920`, `0x4f2770` | noise |
+| Unpaired: `0x471a50` writes a text to an open file by its length in bytes | `0x471a50` | noise |
+
+**The interpreter and input** (43 opcodes).
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| The frame index and its fields computed in another order, or a case tested in another; launches reach the script loader too | `0x2`, `0x3`, `0x5`, `0x6`, `0x8`, `0x64`, `0x7c`, `0xa3`, `0xae`, `0xcd`, `0x100`, `0x143`, `0x199`, `0x1f5`; `0x84`, `0xcf`, `0x104` (no script) | noise |
+| Op `0x19c` (`0x455d60`=`0x453b80`), with Skip and the read skip off, clears run state `0x08000000` in 4.85Q. 5.02 tests the held mask's bit `0x40` there and sets the bit for a held skip key, so fast-forward runs on into the ADV part | `0x19c` | real, built: `AutoRules.ResumeKeepsHeldSkip` |
+| The new scene (`0x459fc0`=`0x457cf0`, `scene_context_init_reset` `0x43cf80`=`0x439600`) releases no Live2D slots | `0x9` | the same in practice: 4.85Q's rule finds no slot to release |
+| Only an error message, a trace or a moved field in the handler | `0x8d`, `0xfd`, `0x102`, `0x206` (no script); `0x90`, `0xfb`, `0xfe`, `0x10c`, `0x30a`, `0x308`, `0x140`, `0x147`, `0x14b`, `0x258`; `0x2ef`, `0x2f0`, `0x2f1`, `0x2f2` (no script) | noise |
+| A name converted to ANSI for `GetProcAddress` | `0x14c`; `0x14a` (no script) | noise |
+| The pads (above) | `0xfa`, `0xff`, `0x2f9`, `0x2fb` | not modelled |
+
+**No difference left** (79 opcodes; in this table those no script runs are not marked).
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| Error messages and moved fields | `0x60`, `0x6d`, `0x8c`, `0x8f`, `0x91`, `0x92`, `0x94`, `0xa0`, `0xad`, `0xb4`, `0xbf`, `0xc2`, `0x107`, `0x109`, `0x10a`, `0x131`, `0x145`, `0x146`, `0x19d`, `0x1b4`, `0x1b5`, `0x1ca`, `0x1cb`, `0x1d6`, `0x1f6`, `0x224`, `0x22d`, `0x23f`, `0x24b`, `0x24c`, `0x2cc`, `0x2cd`, `0x2e8`, `0x2ea`, `0x2ed`, `0x2ee`, `0x2fc`, `0x2fd`, `0x304`, `0x306`, `0x307`, `0x309`, `0x355`, `0x356` | noise |
+| The trace writer | `0xc5`, `0xc7`, `0x132`, `0x133`, `0x134`, `0x135`, `0x136`, `0x137`, `0x138`, `0x139`, `0x13a`, `0x13c`, `0x13d`, `0x13e`, `0x13f`, `0x141`, `0x1b8`, `0x1b9`, `0x1bb`, `0x200`, `0x211`, `0x25a`, `0x2bf`, `0x2da`, `0x2e6`, `0x2e7`, `0x32f`, `0x38b`, `0x38c`, `0x38d`, `0x38e` | noise |
+| The trace writer, and the name of the operand it prints | `0x209`, `0x262`, `0x263` (no script); `0x32e`, whose lights are at other offsets | noise |
+
+**Strings, settings and saves** (42 opcodes).
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| Lengths, substrings and cuts count units ("Characters in 5.02", below) | `0x1a6`, `0x2c5`, `0x2c7`; `0x1c5`, `0x2c2`, `0x2c6`, `0x2c8` (no script) | real, built: `TextRules.Characters` |
+| Texts copied, joined, compared, formatted or read from a setting as wide strings | `0x85`, `0xa1`, `0xa2`, `0xc4`, `0x193`, `0x194`, `0x195`, `0x1a2`, `0x1a3`, `0x1a9`, `0x1aa`, `0x1af`, `0x1b2`, `0x1b3`, `0x1c8`, `0x1d2`, `0x2eb`, `0x2f4`, `0x361`; `0x1bd`, `0x2c1`, `0x2c9` (no script) | noise |
+| The name dialog (`0x456ae0`=`0x4548e0`) hands the menu library wide names | `0x144` | real: milestone 4 of the SYS5 design, with the name's limit |
+| Save files: a header of `0x214` bytes in UTF-16, a check of every write, strings of units in the sections (`save_container_read_header` `0x4707a0`=`0x46f390`, `context_state_serialize` `0x4432f0`=`0x440390`, `0x470f70`=`0x46fdf0`, `0x43ebe0`=`0x43b450`) | `0x19e`, `0x1a0`, `0x1a1`; `0xaa`, `0xab`, `0xac`, `0x190`, `0x19f` (no script) | real: milestone 5; saves are off until then |
+| Pictures and paths beside the saves: wide paths, the same files. 4.85Q's decompile of `0x1ab`, `0x1ac` and `0x354` ends at a call its image leaves unresolved | `0x1ab`, `0x1ac`, `0x1ae`, `0x354` | noise |
+
+**Text** (14 opcodes).
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| Glyphs, rows and ruby by unit, half width by Windows' class, the extended face from U+E000 | `0x6e`, `0x6f`, `0x71`, `0x75`, `0x82`, `0x196`, `0x197`, `0x1a5`, `0x1d1`, `0x204`, `0x205`, `0x2fe`; `0x7d`, `0x221` (no script) | real: milestone 4 (design §5.2) |
+
+**Sound and movies** (8 opcodes).
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| Two settings that `0x43a210` hands to the movie object's set-up (`0x4addd0`). With `system:MovieVolSrc` (1 in the user's file) a movie's volume is multiplied by the process's volume in Windows' mixer (`0x4adfb0`, asked by `0x4b1ad0`=`0x4aea30`); with `system:MovieSkip` (0) no movie is loaded (`0x4b1140`=`0x4ae070`, `0x4b3e80`=`0x4b0e90`) | `0xc6`, `0x1ba`, `0x20f`, `0x236`, `0x241`; `0x240`, `0x245`, `0x24d` (no script) | the mixer's volume applies to the port by itself; `MovieSkip` is real: milestone 5, with the settings |
+
+**Graphics** (61 opcodes).
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| The looping move (`0x4edb20`=`0x4ea280`) clears the object's `+0x2e0`, which op `0x264` (`scene_object_set_matrix_drift@0x4ea120`) sets: the loop then runs one way in place of there and back. The object's tick (`0x4d2b80`=`0x4d0b30`) has the channel of op `0x264` | `0x235` | real: milestone 6, with op `0x264` |
+| The presents and the screen's switch reach the tick, the walks (`0x4eade0`=`0x4e77d0`, `0x4eba00`=`0x4e8260`) and, for the switch, every layout's text. The window is sized by `0x43b300`=`0x437600` | `0x20c`, `0x222`, `0x2cf`, `0x353` | the tick and the text are the rows above; the rest noise. The dpi's window size is not modelled, as in 4.85Q |
+| No Live2D map in the erase (`0x4dd160`=`0x4dab40`, `0x4dd510`=`0x4daea0`), the clone (`0x4da0f0`=`0x4d75a0`) and the restart (`0x4ec9d0`=`0x4e90e0`), and the object's default | `0x72`, `0x1ce`, `0x1f7`, `0x20a`, `0x21d`, `0x229`, `0x23b`, `0x242`, `0x244`, `0x305` | built: there is no such record to reach |
+| Identity matrices and other constants read from other addresses | `0x22f`, `0x226`, `0x228`; `0x22b`, `0x22e` (no script) | noise |
+| Surfaces, fades and fills: messages, moved fields, registers | `0x25`, `0x2a`, `0x32`, `0x35`, `0x36`, `0x24f`, `0x320`; `0x21`, `0x22`, `0x23`, `0x24`, `0x26`, `0x27`, `0x28`, `0x2b`, `0x2f`, `0x30`, `0x33`, `0x37`, `0x33d` (no script) | noise |
+| The mirror goes through a staging copy | `0x237` (no script) | the same pixels |
+| Pictures loaded by catalog record (above) | `0x1f9`, `0x249`, `0x25b` | noise |
+| The cursor's cache (`0x4f9290`=`0x4f51e0`) and its trace | `0x86`; `0x1c9` (no script) | noise |
+| Direct2D: the slots moved, and a font's name and a layout's text need no conversion (`0x4d1cd0`=`0x4cf9d0`, `0x4d1ed0`=`0x4cfc30`) | `0x20e`, `0x384`, `0x387`, `0x388`, `0x389`; `0x385`, `0x386`, `0x38a`, `0x391`, `0x393`, `0x394` (no script) | noise |
+| The 3D effects and meshes: messages, and an object two dwords larger (`0x510890`=`0x50cbe0`) | `0x326`, `0x328`, `0x329`, `0x32c` | noise |
+
+**Fonts** (2 opcodes).
+
+| Cause | Rows | Disposition |
+|---|---|---|
+| A family's name is a wide string | `0x2dd` | real: milestone 4, with the font list |
+| The ruby font's set-up, moved fields | `0x2be` (no script) | noise |
+
+#### Characters in 5.02
+
+| Op | 5.02 | What it does |
+|---|---|---|
+| `0x1a6` | `0x4531d0` | The units up to the first NUL. 4.85Q halves the bytes |
+| `0x2c6` | `0x454070` | The same count |
+| `0x2c5` | `0x459130` | 2 cells for a character and 1 for one of Windows' `C3_HALFWIDTH`. A high surrogate counts 2 and takes the next unit along, whatever it is |
+| `0x2c7` | `0x459210` | `count` units from `start`. A start at or past the end or a count below 1 gives an empty text; a negative start with a count throws `out_of_range`, which ends the program |
+| `0x2c8` | `0x4540c0` | The units at `start` ≤ i < `start + count`. The source is copied into 256 units, and a longer one ends the program |
+| `0x1c5` | `0x450c10` | A message of more than `limit` units keeps `limit` − 3 and `．．．`. 4.85Q lets it be `limit` full-width characters, twice as many bytes |
+| `0x2c2` | `0x450d60` | A message of more than 2 × `limit` units keeps that many less the ending's, then the ending. The doubling is left from bytes, so it cuts full-width text at twice the length `0x1c5` does |
+
+The port has them in `Utf16Text`, under `TextRules.Characters`. The half-width class is a table there of the 224 characters Windows 10
+gives, so a text is laid out alike on every system; a test compares it with Windows. A translated text is measured in the same way
+(`TextPresenter.Measure`). Tests: `Age502StringOpsTests`.
+
 ## Kamidori SYS4433 comparison image and K6 frontier (2026-08-19)
 
 This image is the English fan translation's 4.33F build (see "Kamidori engine builds" above), and the addresses
@@ -13473,7 +13588,7 @@ and `0x72`, and `engine_reload_current_script_and_reset_input@0x42ea3e`. The bit
 - `adv_interpreter_tick` (`0x411039`, `0x41109f`), op `0x72` (`0x41e793`) and op `0xfa`, when action 6 is up and
   read-skip is off;
 - op `0x19b`, op `0x19c` (which restores only persistent Skip and read-skip, or keeps the bit under the startup guard
-  `ctx+0x6f86c`), op `0x101` (`0x4170ce`) and op `0x88(0)` (`0x41f170`), however the bit started;
+  `ctx+0x6f86c`; AGE 5.02's keeps it for a held key too), op `0x101` (`0x4170ce`) and op `0x88(0)` (`0x41f170`), however the bit started;
 - the click cancel, and `scene_context_init_reset` (`0x40b40e` zeroes the run state).
 
 Held Ctrl therefore does not carry fast-forward across ADV setup. Native with Ctrl held 4 s from SC0000's first page

@@ -2,6 +2,7 @@ using Ome.Engine.Hosting;
 using Ome.Engine.Localization;
 using Ome.Engine.Model;
 using Ome.Engine.Sys4;
+using Ome.Engine.Text;
 
 namespace Ome.Engine.Vm;
 
@@ -249,13 +250,15 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
-    // 0x1a6: strlen(native encoded bytes) >> 1
+    private bool Utf16Characters => _rules.Text.Characters == TextCharacters.Utf16Units;
+
+    // 0x1a6: strlen(native encoded bytes) >> 1, or the units (AGE 5.02)
     private StepResult OpHalfByteStringLength(Instruction ins, int pc)
     {
         var a = ins.Args;
         string text = ReadStr(a[1]);
         Write(a[0], PresentedLength(a[1], text, pc, TextLengthKind.Halved)
-                    ?? NativeStringByteLength(text) >> 1);
+                    ?? (Utf16Characters ? Utf16Text.Length(text) : NativeStringByteLength(text) >> 1));
         return StepResult.Next;
     }
 
@@ -273,22 +276,24 @@ public sealed partial class VirtualMachine
         return StepResult.Next;
     }
 
-    // 0x2c6: Japanese-locale _mbstrlen
+    // 0x2c6: Japanese-locale _mbstrlen, or the units (AGE 5.02)
     private StepResult OpCp932CharacterLength(Instruction ins, int pc)
     {
         var a = ins.Args;
         string text = ReadStr(a[1]);
         Write(a[0], PresentedLength(a[1], text, pc, TextLengthKind.Characters)
-                    ?? Cp932Text.CharacterLength(text, _memory.Encoding));
+                    ?? (Utf16Characters ? Utf16Text.Length(text)
+                                        : Cp932Text.CharacterLength(text, _memory.Encoding)));
         return StepResult.Next;
     }
 
     // 0x2c7, native's SBSubstr (AGE 4.38D): a byte interval of the string, kept from splitting a double-byte
     // character; native traces a warning when it moves an end. Older builds take the bytes plainly
-    // (TextRules.SubstringKeepsDoubleByteCharacters).
+    // (TextRules.SubstringKeepsDoubleByteCharacters), and AGE 5.02 takes UTF-16 units.
     private StepResult OpByteSubstring(Instruction ins, int pc)
     {
         var a = ins.Args;
+        if (Utf16Characters) return OpUnitSubstring(ins);
         if (!_rules.Text.SubstringKeepsDoubleByteCharacters) return OpPlainByteSubstring(ins);
         string result = Cp932Text.ByteSubstring(
             ReadStr(a[1]), unchecked((int)Read(a[2])), unchecked((int)Read(a[3])), _memory.Encoding,
@@ -319,6 +324,21 @@ public sealed partial class VirtualMachine
             HaltReason ??= $"string-position: {At(ins)}: the substring starts at byte {unchecked((uint)start)}, past the "
                            + "string's end, where AGE's std::string throws out_of_range (invalid string position) and "
                            + "the program ends";
+            return StepResult.Halt;
+        }
+        WriteStr(a[0], result);
+        return StepResult.Next;
+    }
+
+    // 0x2c7 in AGE 5.02: std::wstring's substr behind a test of the start against the length, which a negative one passes.
+    private StepResult OpUnitSubstring(Instruction ins)
+    {
+        var a = ins.Args;
+        int start = unchecked((int)Read(a[2]));
+        if (Utf16Text.Substring(ReadStr(a[1]), start, unchecked((int)Read(a[3]))) is not { } result)
+        {
+            HaltReason ??= $"string-position: {At(ins)}: the substring starts at character {start}, where AGE's std::wstring "
+                           + "throws out_of_range (invalid string position) and the program ends";
             return StepResult.Halt;
         }
         WriteStr(a[0], result);
@@ -379,10 +399,22 @@ public sealed partial class VirtualMachine
         Write(a[0], NativeAtol(ReadStr(a[1]))); return StepResult.Next;
     }
 
-    // 0x2c8: multibyte-character interval [start,start+count)
+    // 0x2c8: multibyte-character interval [start,start+count), of units in AGE 5.02
     private StepResult OpCp932Substring(Instruction ins, int pc)
     {
         var a = ins.Args;
+        if (Utf16Characters)
+        {
+            if (Utf16Text.PositionSubstring(ReadStr(a[1]), unchecked((int)Read(a[2])), unchecked((int)Read(a[3])))
+                is not { } units)
+            {
+                HaltReason ??= $"string-length: {At(ins)}: the source is longer than {Utf16Text.PositionSubstringLimit} "
+                               + "characters, which AGE copies into a buffer of 256 and the program ends";
+                return StepResult.Halt;
+            }
+            WriteStr(a[0], units);
+            return StepResult.Next;
+        }
         WriteStr(a[0], Cp932Text.Substring(
             ReadStr(a[1]),
             unchecked((int)Read(a[2])),

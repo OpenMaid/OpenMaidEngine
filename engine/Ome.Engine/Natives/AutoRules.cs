@@ -41,9 +41,13 @@ public enum SkipCancelClick
 /// <param name="TurnMarksRead">Whether a page that Auto turns is marked as read, as a click marks it. AGE 3.21F's
 /// adv_input_service_poll@0x40ab20 and 3.30D's (0x409580) only end the wait, so the read skip stops at such a page
 /// later.</param>
+/// <param name="ResumeKeepsHeldSkip">Whether op 0x19c starts fast-forward again for a held action 6. AGE 5.02's
+/// op_0x19c_resume_adv_skip_service@0x453b80 tests the held mask where 4.85Q's (0x455d60) clears run-state 0x08000000
+/// (docs/engine-re.md, "AGE 5.02").</param>
 public sealed record AutoRules(bool TimedDelaysFloorAt100 = false, bool PostVoicePitch = false,
                                bool ZeroDelayEndsAtOnce = false, bool ToggleEndsWait = true,
-                               SkipCancelClick CancelClick = SkipCancelClick.Release, bool TurnMarksRead = true)
+                               SkipCancelClick CancelClick = SkipCancelClick.Release, bool TurnMarksRead = true,
+                               bool ResumeKeepsHeldSkip = false)
 {
     /// <summary>The rules of every build before AGE 4.46E.</summary>
     public static AutoRules ZeroOnly { get; } = new();

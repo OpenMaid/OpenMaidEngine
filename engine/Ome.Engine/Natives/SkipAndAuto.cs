@@ -149,7 +149,9 @@ public sealed partial class SkipAndAuto
     }
 
     /// <summary>Op 0x19c: recompute active fast-forward on ADV entry.</summary>
-    public void ResumeAdvSkipService()
+    /// <param name="heldSkip">The input whose held action 6 starts it again (<see cref="AutoRules.ResumeKeepsHeldSkip"/>), or
+    /// null in a build that asks for none.</param>
+    public void ResumeAdvSkipService(InputBindings? heldSkip = null)
     {
         _scene.AdvSkipServiceEnabled = true;
         // ctx+0x13dc follows the toggle; a read-skip-only resume leaves it as it was.
@@ -157,6 +159,7 @@ public sealed partial class SkipAndAuto
         else if (!_scene.ReadSkipActive) _scene.MessageSkipInjected = false;
         SetScriptFastForward(_scene.MessageSkipEnabled || _scene.ReadSkipActive);
         EndPhysicalFastForward();   // it rebuilds run-state 0x8000000 from persistent Skip and read skip only
+        if (heldSkip != null && FastForwardActionHeld(heldSkip)) SetPhysicalFastForward(true);
     }
 
     /// <summary>Op 0x101's part: it writes the CancelMesSkipOnClick press/release state ctx+0x6da80 = 0, clears
