@@ -21,6 +21,7 @@ public sealed class FileText
     public static FileText Utf16 { get; } = new("UTF-16", 2);
 
     private static readonly Encoding CatalogRead = CreateCp932(null), CatalogWrite = CreateCp932(EncoderFallback.ExceptionFallback);
+    private static readonly Encoding Utf16File = new UnicodeEncoding(bigEndian: false, byteOrderMark: false);
 
     private FileText(string name, int characterSize)
     {
@@ -32,6 +33,10 @@ public sealed class FileText
 
     /// <summary>The bytes one character of a field takes.</summary>
     public int CharacterSize { get; }
+
+    /// <summary>The encoding of a whole text file, the settings file among them. AGE 5.02 writes its own without a byte
+    /// order mark.</summary>
+    public Encoding TextFile => this == Utf16 ? Utf16File : CatalogRead;
 
     public int MagicSize => MagicLength * CharacterSize;
 

@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Text;
 using Ome.Engine.Model;
 using Ome.Engine.Persistence;
 using Ome.Engine.Profiles;
@@ -77,8 +78,17 @@ public sealed class SysGenerationTests
             Assert.Equal(Path.Combine(root, file),
                          Sys4PersistencePaths.ResolveProfileOverride(settings, root).Sys4RegIniPath);
             Assert.True(ProfileSettings.Load(root, settings).Windowed);
-            File.WriteAllText(Path.Combine(root, file), "[display]\r\nScreenMode=0\r\n");
+            Encoding text = SysGeneration.Find("SYS" + magic[1])!.Text.TextFile;
+            File.WriteAllText(Path.Combine(root, file), "[display]\r\nScreenMode=0\r\nNote=メイリオ\r\n", text);
             Assert.False(ProfileSettings.Load(root, settings).Windowed);
+
+            // Written in the same text, and without a byte order mark, as AGE 5.02 writes its own.
+            Sys4RegIniStore.ForPath(settings, Path.Combine(root, file)).SaveMessageInt(Sys4RegIniStore.MesWinAlphaKey, 3);
+            byte[] written = File.ReadAllBytes(Path.Combine(root, file));
+            Assert.Equal((byte)'[', written[0]);
+            Assert.Equal(magic[1] == '5' ? 0 : (byte)'d', written[1]);
+            Assert.Contains("Note=メイリオ\r\n", text.GetString(written));
+            Assert.Contains("MesWinAlpha=3\r\n", text.GetString(written));
         }
         finally
         {
