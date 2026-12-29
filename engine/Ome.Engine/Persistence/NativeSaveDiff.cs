@@ -166,10 +166,10 @@ public static class NativeSaveDiff
         CompareInts(PointerGlobals, a.PointerGlobals, b.PointerGlobals, d);
         CompareInts(FloatPointers, a.FloatPointers, b.FloatPointers, d);
         CompareInts(StringPointers, a.StringPointers, b.StringPointers, d);
-        CompareGfx(a.GfxObjects, b.GfxObjects, d);
+        CompareGfx(a, b, d);
         Add(d, RangeTransform, 0, "first", Hex(a.RangeTransformFirst), Hex(b.RangeTransformFirst));
         Add(d, RangeTransform, 0, "count", a.RangeTransformCount.ToString(), b.RangeTransformCount.ToString());
-        CompareDwords(RangeTransform, 0, a.RangeTransformRecord, b.RangeTransformRecord, d);
+        CompareDwords(RangeTransform, 0, a.RangeTransformRecord, b.RangeTransformRecord, d, GfxPadding(a, b));
     }
 
     /// <summary>
@@ -226,11 +226,11 @@ public static class NativeSaveDiff
         => "[" + string.Join(",", frame.ReturnIndices.Select(index => Hex(index)))
            + (frame.StoppedAtUnmatchedReturn ? ",-1" : "") + "]";
 
-    private static void CompareGfx(IReadOnlyList<NativeSavedGfxObject> a, IReadOnlyList<NativeSavedGfxObject> b,
-                                   List<NativeSaveDifference> d)
+    private static void CompareGfx(NativeNumberedSaveState a, NativeNumberedSaveState b, List<NativeSaveDifference> d)
     {
-        var left = a.ToDictionary(item => item.Handle);
-        var right = b.ToDictionary(item => item.Handle);
+        Func<int, bool>? padding = GfxPadding(a, b);
+        var left = a.GfxObjects.ToDictionary(item => item.Handle);
+        var right = b.GfxObjects.ToDictionary(item => item.Handle);
         foreach (long handle in left.Keys.Union(right.Keys).Order())
         {
             bool inA = left.TryGetValue(handle, out NativeSavedGfxObject? x);
@@ -240,14 +240,14 @@ public static class NativeSaveDiff
                 Add(d, GfxObjects, handle, "present", inA ? "yes" : "no", inB ? "yes" : "no");
                 continue;
             }
-            CompareDwords(GfxObjects, handle, x!.Record, y!.Record, d);
+            CompareDwords(GfxObjects, handle, x!.Record, y!.Record, d, padding);
         }
     }
 
     // The aligned record's padding is whatever native's memory held (NativeGfxSaveLayout.IsPadding): never compared.
-    private static Func<int, bool>? GfxPadding(byte[] a, byte[] b)
-        => a.Length == b.Length && NativeGfxSaveLayout.IsSupported(a.Length)
-            ? NativeGfxSaveLayout.FromRecordSize(a.Length).IsPadding
+    private static Func<int, bool>? GfxPadding(NativeNumberedSaveState a, NativeNumberedSaveState b)
+        => a.GraphicsRecordSize == b.GraphicsRecordSize && NativeGfxSaveLayout.IsSupported(a.GraphicsRecordSize)
+            ? NativeGfxSaveLayout.FromRecordSize(a.GraphicsRecordSize, a.Text).IsPadding
             : null;
 
     private static void CompareRecords(string section, byte[] a, byte[] b, int recordSize, string[]? fields,
@@ -280,11 +280,11 @@ public static class NativeSaveDiff
                 d.Add(new NativeSaveDifference(section, i, "", format(a[i]), format(b[i])));
     }
 
-    private static void CompareDwords(string section, long key, byte[] a, byte[] b, List<NativeSaveDifference> d)
+    private static void CompareDwords(string section, long key, byte[] a, byte[] b, List<NativeSaveDifference> d,
+                                      Func<int, bool>? padding = null)
     {
         if (a.Length != b.Length) Add(d, section, key, "length", Hex(a.Length), Hex(b.Length));
         int length = Math.Min(a.Length, b.Length) & ~3;
-        Func<int, bool>? padding = section is GfxObjects or RangeTransform ? GfxPadding(a, b) : null;
         for (int at = 0; at < length; at += 4)
         {
             if (padding?.Invoke(at) == true) continue;

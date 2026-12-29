@@ -416,13 +416,15 @@ public sealed partial class GfxState
     }
 
     /// <summary>Op 0x235: cyclic identity-to-target translation, sampled with a triangular
-    /// ping-pong phase and composed after the sibling cyclic rotation.</summary>
-    public void SetTranslationCycle(long handle, long periodMs, (double X, double Y, double Z) target)
+    /// ping-pong phase and composed after the sibling cyclic rotation. With <paramref name="oneWay"/>, op 0x264 of AGE
+    /// 5.02, the phase runs one way and starts again from the identity.</summary>
+    public void SetTranslationCycle(long handle, long periodMs, (double X, double Y, double Z) target, bool oneWay = false)
     {
         var o = GetOrCreate(handle);
         o.TranslationCyclePeriodMs = periodMs;
         o.TranslationCycleTarget = target;
         o.TranslationCycleEnabled = periodMs > 0;
+        o.TranslationCycleOneWay = oneWay;
         o.TranslationCycleStartMs = -1;
     }
 
@@ -642,6 +644,9 @@ public sealed partial class GfxState
         long position = BlendMath.CycleElapsed(now, start) % period;
         return 2.0 * System.Math.Min(position, period - position) / period;
     }
+
+    private static double OneWayCycleWeight(long now, long start, long period)
+        => (double)(BlendMath.CycleElapsed(now, start) % period) / period;
 
     /// <summary>Pack (alpha, rgb) → 0xAARRGGBB, matching op 0x202/0x203's handler bit-manipulation for the
     /// common (non-negative-sentinel) case. The alpha&lt;0 / color&lt;0 native-fetch path is deferred.</summary>

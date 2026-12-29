@@ -38,9 +38,14 @@ public readonly record struct AgercCallResult(AgercCallStatus Status, int Value 
 /// (<see cref="AgercMap"/>'s remarks), and it has none of the 17.</param>
 /// <param name="DoubleNearestPoint">Whether _FindClash's nearest point is computed at the x87's double precision: an
 /// engine that draws with DirectDraw makes no Direct3D device, which would set the x87 to single precision.</param>
+/// <param name="WallEvents">Whether the DLL is AGE 5.02's: _SetMapWallEv@20 gives each wall a number and a move is
+/// tested against the walls that have one before the others, _GetLand passes a land whose index is not above 0, and
+/// _SetMapWallThrough copies a kind for every wall, where 4.72's copies 200, into a table that no longer lies behind
+/// the land limits.</param>
 public sealed record AgercMapRules(int WallPolygons = 100, int EventPolygons = 100, bool SymbolExports = false,
                                    bool SseNearestPoint = false, bool InitRectResetsBoxes = false,
-                                   bool LandClashes = false, bool DoubleNearestPoint = false)
+                                   bool LandClashes = false, bool DoubleNearestPoint = false,
+                                   bool WallEvents = false)
 {
     /// <summary>The map of every DLL before AGE 4.72's: 100 polygons a set, 17 functions, x87 arithmetic.</summary>
     public static AgercMapRules Classic { get; } = new();
@@ -50,6 +55,9 @@ public sealed record AgercMapRules(int WallPolygons = 100, int EventPolygons = 1
     public static AgercMapRules Symbols { get; } =
         new(WallPolygons: 1000, EventPolygons: 200, SymbolExports: true, SseNearestPoint: true,
             InitRectResetsBoxes: true);
+
+    /// <summary>AGE 5.02's: 4.72's, whose walls can have an event (docs/engine-re.md, "5.02's AGERC map").</summary>
+    public static AgercMapRules WallEventSymbols { get; } = Symbols with { WallEvents = true };
 
     /// <summary>AGE 3.35E's: a battle's lands, which stop a move or let it fall (docs/engine-re.md, "The battle's land in
     /// 3.35E").</summary>
@@ -62,7 +70,8 @@ public sealed record AgercMapRules(int WallPolygons = 100, int EventPolygons = 1
 /// radius, and the 17 exports that set and query them. Himegari's and Verita's DLLs have the same code for them,
 /// instruction for instruction. AGE 4.72's (<see cref="AgercMapRules.Symbols"/>) holds 1000 walls and 200 events and
 /// adds 19 exports for the field's symbols: <c>_CalcSymParams</c> moves one, and its setters fill its scout kinds, hint
-/// routes and symbols (docs/engine-re.md, "AGE 4.72's AGERC map"). Every table here is its native size, so an index
+/// routes and symbols (docs/engine-re.md, "AGE 4.72's AGERC map"). AGE 5.02's (<see cref="AgercMapRules.WallEventSymbols"/>)
+/// adds one more, <c>_SetMapWallEv</c>. Every table here is its native size, so an index
 /// past one is native reading or writing the statics beside it, which the port refuses
 /// (<see cref="AgercCallStatus.OutsideTable"/>). AGE 3.35E's (<see cref="AgercMapRules.Lands"/>) is an older form with
 /// ten exports: up to 100 lands that a move clashes with, and a question whether a point falls.
@@ -124,9 +133,9 @@ public sealed class AgercMap
             ["_SetMapHntPX@20"] = static (map, cells) => Copy(cells, map._hintX),
             ["_SetMapHntPY@20"] = static (map, cells) => Copy(cells, map._hintY),
             ["_SetMapHntPN@20"] = static (map, cells) => Copy(cells, map._hintCounts),
-            ["_SetLandEnMvLimit@20"] = static (map, cells) => CopyInto(cells, map._limitsAndThroughs, 0, LandLimitCopy),
+            ["_SetLandEnMvLimit@20"] = static (map, cells) => map.SetLandLimits(cells),
             ["_SetMapWallThrough@20"] = static (map, cells) =>
-                CopyInto(cells, map._limitsAndThroughs, LandLimits, WallThroughCopy),
+                CopyInto(cells, map._limitsAndThroughs, LandLimits, map._rules.WallEvents ? WallThroughs : WallThroughCopy),
             ["_SetSymHnt@20"] = static (map, cells) => Copy(cells, map._symbolRoutes),
             ["_SetSymScout@20"] = static (map, cells) => Copy(cells, map._symbolScouts),
             ["_SetSymBase@20"] = static (map, cells) => Copy(cells, map._symbolBases),
@@ -134,6 +143,10 @@ public sealed class AgercMap
             ["_SetSymStY@20"] = static (map, cells) => Copy(cells, map._symbolStartY),
             ["_CalcSymParams@20"] = static (map, cells) => map.CalcSymParams(cells),
         }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    // AGE 5.02's own (agerc502_SetMapWallEv in /hyakusen/5.02/agerc_50080000.bin), which FIELD.BIN binds after the 36.
+    private const string WallEventExportName = "_SetMapWallEv@20";
+    private static readonly Export WallEventFunction = static (map, cells) => Copy(cells, map._wallEvents);
 
     // AGE 3.35E's ten (/kozukuri/3.35E/AGERC.DLL), which BTL.BIN binds.
     private static readonly FrozenDictionary<string, Export> LandFunctions =
@@ -182,6 +195,7 @@ public sealed class AgercMap
     private readonly PolygonSet _lands = new(Polygons);
     private PolygonSet _events = new(Polygons);
     private int[] _wallCollides = new int[Polygons];            // _SetMapWallCr: a wall stops a move when its entry is 1
+    private int[] _wallEvents = new int[Polygons];              // _SetMapWallEv (5.02): above 0, tested before the rest
     private readonly int[] _landIndices = new int[Polygons];    // _SetMapLandIdx: what _GetLand returns for each land
     private readonly int[] _landCollides = new int[Polygons];   // _SetMapLandCr (3.35E): a line that stops a move; 0 an area
     private int _mapWidth, _mapHeight;                          // _SetMapParams (3.35E)
@@ -197,6 +211,9 @@ public sealed class AgercMap
     // A symbol's flags (cell 8). Bit 0, the symbol is on the field, and bits 16 and 20 are FIELD's.
     private const int Chasing = 0x2, Moving = 0x4, Tracking = 0x8, RouteStep = 0x10, RouteBack = 0x20;
     private const int Triggered = 0x8000;
+
+    // 5.02's limits (0x502f6f90) lie before the hint counts and the hints' x (0x502f72b0, 0x502f7440) instead, and its
+    // walls' kinds (0x501b7238) after the walls' events: see SetLandLimits and LandLimit.
 
     private readonly int[] _scoutSights = new int[2 * ScoutKinds];   // [2k] the sight, [2k + 1] the lose distance
     private readonly int[] _scoutTypes = new int[ScoutKinds];        // 2: the lose distance runs from the start point
@@ -227,6 +244,7 @@ public sealed class AgercMap
         _rules = rules;
         _walls = new PolygonSet(rules.WallPolygons);
         _wallCollides = new int[rules.WallPolygons];
+        _wallEvents = new int[rules.WallPolygons];
         _events = new PolygonSet(rules.EventPolygons);
     }
 
@@ -246,6 +264,7 @@ public sealed class AgercMap
     private static Export? Find(string name, AgercMapRules rules)
     {
         if (rules.LandClashes) return LandFunctions.GetValueOrDefault(name);
+        if (rules.WallEvents && string.Equals(name, WallEventExportName, StringComparison.Ordinal)) return WallEventFunction;
         return MapExports.GetValueOrDefault(name)
                ?? (rules.SymbolExports ? SymbolFunctions.GetValueOrDefault(name) : null);
     }
@@ -314,6 +333,28 @@ public sealed class AgercMap
         if (cells.Length < count) throw new CellPastEnd(cells.Length);
         for (int i = 0; i < count; i++) table[start + i] = cells[i];
         return 0;
+    }
+
+    // _SetLandEnMvLimit: 1000 cells into a table of 200, so the rest land in what lies behind it: 4.72's wall-through
+    // kinds, and 5.02's hint counts and hints' x.
+    private int SetLandLimits(Cells cells)
+    {
+        if (!_rules.WallEvents) return CopyInto(cells, _limitsAndThroughs, 0, LandLimitCopy);
+        if (cells.Length < LandLimitCopy) throw new CellPastEnd(cells.Length);
+        for (int i = 0; i < LandLimitCopy; i++)
+        {
+            if (i < LandLimits) _limitsAndThroughs[i] = cells[i];
+            else if (i < LandLimits + Routes) _hintCounts[i - LandLimits] = cells[i];
+            else _hintX[i - LandLimits - Routes] = cells[i];
+        }
+        return 0;
+    }
+
+    // What a scout reads as the limit of a land index above 0, past the table too.
+    private int LandLimit(int land)
+    {
+        if (!_rules.WallEvents || land < LandLimits) return _limitsAndThroughs[land];
+        return land < LandLimits + Routes ? _hintCounts[land - LandLimits] : _hintX[land - LandLimits - Routes];
     }
 
     // _SetMapParams: the wall, land and event polygon counts.
@@ -407,13 +448,17 @@ public sealed class AgercMap
 
     // ---- the queries ----
 
-    // _GetLand (x, y): the land index of the first land polygon whose box and outline hold the point; 0 for none.
+    // _GetLand (x, y): the land index of the first land polygon whose box and outline hold the point; 0 for none. 5.02's
+    // (agerc502_GetLand@0x50088ad0) passes a land whose index is not above 0, so it hides no land after it.
     private int GetLand(Cells cells) => LandAt(cells[0], cells[1]);
 
     private int LandAt(int x, int y)
     {
         for (int i = 0; i < _lands.Count; i++)
+        {
+            if (_rules.WallEvents && _landIndices[i] <= 0) continue;
             if (_lands.BoxHolds(i, x, y) && PointInPolygon(_lands, i, x, y)) return _landIndices[i];
+        }
         return 0;
     }
 
@@ -440,12 +485,29 @@ public sealed class AgercMap
     }
 
     // Which walls a move is tested against, and how many edges each has (see FindClash below).
-    private int FindClash(Cells cells) => FindClash(_walls, p => _wallCollides[p] == 1 ? 1 : null, cells);
+    private int FindClash(Cells cells)
+        => FindClash(_walls, WallOrder(cells[0]), p => _wallCollides[p] == 1 ? 1 : null, cells);
+
+    // The walls from first on, in their order; for 5.02's (agerc502_FindClash@0x50088350) those with an event, then the
+    // others.
+    private IEnumerable<int> WallOrder(int first)
+    {
+        for (int p = first; p < _walls.Count; p++)
+            if (!_rules.WallEvents || _wallEvents[p] > 0) yield return p;
+        if (!_rules.WallEvents) yield break;
+        for (int p = first; p < _walls.Count; p++)
+            if (_wallEvents[p] <= 0) yield return p;
+    }
+
+    private static IEnumerable<int> From(int first, int count)
+    {
+        for (int p = first; p < count; p++) yield return p;
+    }
 
     // AGE 3.35E's _FindClash (0x10001360): the same walk over the lands. A line (Cr not 0) is open. An area (Cr 0) counts
     // only with 1 in cell 7 and the index 1, one that a point falls into, and then its closing edge is tested too.
     private int FindLandClash(Cells cells)
-        => FindClash(_lands, p => _landCollides[p] != 0 ? 1 : cells[7] == 1 && _landIndices[p] == 1 ? 0 : null, cells);
+        => FindClash(_lands, From(cells[0], _lands.Count), p => _landCollides[p] != 0 ? 1 : cells[7] == 1 && _landIndices[p] == 1 ? 0 : null, cells);
 
     // _FindClash (polygon, edge; out: polygon, edge, contact x, y, move end x, y, at an end): from the polygon and the
     // edge the cells name, the first edge of a set the move crosses, or whose distance from the move's end is at most the
@@ -453,13 +515,13 @@ public sealed class AgercMap
     // it), and the move's box, grown by the radius, reaches its box. A wall is tested when its Cr entry is 1, without its
     // closing edge (last point to first). Every polygon's edges start at the cells' edge, not only the first's. A crossing moves the move's end to the contact point and writes 0 for "at an end"; a near edge writes the
     // nearest point and 1 when that is one of the edge's ends.
-    private int FindClash(PolygonSet set, Func<int, int?> untested, Cells cells)
+    private int FindClash(PolygonSet set, IEnumerable<int> polygons, Func<int, int?> untested, Cells cells)
     {
         unchecked
         {
             // The segment test reads the move as the call found it; the arithmetic reads the statics.
             int fromX = _fromX, fromY = _fromY, toX = _toX, toY = _toY;
-            for (int p = cells[0]; p < set.Count; p++)
+            foreach (int p in polygons)
             {
                 if (untested(p) is not { } left) continue;
                 int box = 4 * p;
@@ -597,7 +659,7 @@ public sealed class AgercMap
                         _ => false,
                     };
                     int land = LandAt(playerX - originX, playerY - originY);
-                    if (land > 0 && _limitsAndThroughs[land] != 0) spotted = false;
+                    if (land > 0 && LandLimit(land) != 0) spotted = false;
                     float step = StepLength(fps, scout);
                     float stepX = dx, stepY = dy;
                     if (distance >= step)
@@ -785,7 +847,7 @@ public sealed class AgercMap
                     }
                 }
                 int land = LandAt(TruncateToInt(x - (float)originX + vx), TruncateToInt(y - (float)originY + vy));
-                if (land > 0 && _limitsAndThroughs[land] != 0)
+                if (land > 0 && LandLimit(land) != 0)
                 {
                     flags &= ~(Chasing | Tracking);
                     int trackWait = _scoutTrackWaits[scout];

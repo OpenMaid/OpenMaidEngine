@@ -13,7 +13,7 @@ public sealed partial class Graphics
                                                     IReadOnlyList<AdvTextSourceObjects> sourceText)
     {
         if (ScreenIsSurface) return state with { ResourceRecords = State.CapturePictureRecords(), GraphicsRecordSize = 0 };
-        var gfx = NativeGfxPersistenceCodec.Capture(State, recordSize, sourceText);
+        var gfx = NativeGfxPersistenceCodec.Capture(State, recordSize, sourceText, state.Text);
         return state with
         {
             SurfaceRecords = gfx.SurfaceRecords,

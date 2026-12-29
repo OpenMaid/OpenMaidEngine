@@ -57,9 +57,9 @@ public class Sys5SavesTests
     {
         NativeNumberedSaveState state = NativeNumberedSaveCodec.Empty([new NativeSavedScriptFrame(-1, 0, [], 1, -1)]) with
         {
-            StringGlobals = [text], IntegerGlobals = [7], PointerGlobals = [8],
+            StringGlobals = [text], IntegerGlobals = [7], PointerGlobals = [8], Text = FileText.Utf16,
         };
-        byte[] payload = NativeNumberedSaveCodec.Encode(state, FileText.Utf16);
+        byte[] payload = NativeNumberedSaveCodec.Encode(state);
         int strings = 0x5718 + 24 + 4;
 
         Assert.Equal(dwords, Int(payload, strings));
@@ -67,7 +67,44 @@ public class Sys5SavesTests
         Assert.Equal(8, Int(payload, strings + 4 + dwords * 4));
         NativeNumberedSaveState read = NativeNumberedSaveCodec.Decode(payload, text: FileText.Utf16);
         Assert.Equal([text], read.StringGlobals);
-        Assert.Equal(payload, NativeNumberedSaveCodec.Encode(read, FileText.Utf16));
+        Assert.Equal(payload, NativeNumberedSaveCodec.Encode(read));
+    }
+
+    /// <summary>AGE 5.02's graphics record has op 0x264's flag at +0x2e0, before the fields 4.82J has there, and 4.82J's
+    /// size (gfx_object_init_default@0x4ddc20). A padding dword keeps what was read.</summary>
+    [Fact]
+    public void AGraphicsRecordHasTheOneWayFlagBeforeItsLastFields()
+    {
+        NativeGfxSaveLayout sys4 = NativeGfxSaveLayout.FromRecordSize(0x300), sys5 = NativeGfxSaveLayout.FromRecordSize(0x300, FileText.Utf16);
+        Assert.Equal((0x2dc, 0x2dc), (sys4.FieldOffset(0x2cc), sys5.FieldOffset(0x2cc)));
+        Assert.Equal((0x2e0, 0x2e4), (sys4.FieldOffset(0x2d0), sys5.FieldOffset(0x2d0)));
+        Assert.Equal((0x2f0, 0x2f4), (sys4.FieldOffset(0x2e0), sys5.FieldOffset(0x2e0)));
+        Assert.Equal((true, false), (sys4.IsPadding(0x2f4), sys5.IsPadding(0x2f4)));
+        Assert.True(sys5.IsPadding(0x2f8) && sys5.IsPadding(0x2fc));
+
+        var gfx = new GfxState();
+        gfx.SetSurface(1, 5, -1);
+        gfx.BindDraw(0x100, 1, 0, 0, 10, 10, 0, 0);
+        gfx.SetTranslationCycle(0x100, 1000, (12, -8, 4), oneWay: true);
+        gfx.TryGet(0x100)!.OneShotAnimationControlFlags = 1;
+        gfx.TryGet(0x100)!.EvaluatedRotationCache = (0, 0, 1, 0.75);
+        byte[] record = NativeGfxPersistenceCodec.Capture(gfx, 0x300, text: FileText.Utf16).Objects.Single().Record;
+        Assert.Equal((1000, 1, 1), (Int(record, 0x230), Int(record, 0x2e0), Int(record, 0x2e4)));
+        Assert.Equal((12f, 1f, 0.75f), (BitConverter.ToSingle(record, 0x2d0), BitConverter.ToSingle(record, 0x2f0), BitConverter.ToSingle(record, 0x2f4)));
+
+        record[0x2f8] = 0x5a;
+        NativeNumberedSaveState state = NativeNumberedSaveCodec.Empty([new NativeSavedScriptFrame(-1, 0, [], 1, -1)], 0x300) with
+        {
+            GfxObjects = [new NativeSavedGfxObject(0x100, record)], RangeTransformRecord = record, Text = FileText.Utf16,
+        };
+        GfxPersistenceSnapshot snapshot = NativeGfxPersistenceCodec.Decode(
+            NativeNumberedSaveCodec.Decode(NativeNumberedSaveCodec.Encode(state), 0x300, text: FileText.Utf16));
+        GfxState.GfxObject restored = snapshot.Objects.Single().Object;
+        Assert.True(restored.TranslationCycleOneWay && restored.TranslationCycleEnabled);
+        Assert.Equal((1L, 0.75), (restored.OneShotAnimationControlFlags, restored.EvaluatedRotationCache!.Value.Radians));
+        var again = new GfxState();
+        again.RestorePersistenceSnapshot(snapshot);
+        Assert.Equal(record, NativeGfxPersistenceCodec.Capture(again, 0x300, text: FileText.Utf16).Objects.Single().Record);
     }
 
     [Fact]

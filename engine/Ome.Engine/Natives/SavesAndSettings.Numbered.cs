@@ -79,7 +79,7 @@ public sealed partial class SavesAndSettings
             NativeSystemTime timestamp = NativeSystemTime.FromLocalDateTime(DateTime.Now);
             uint playSeconds = AccumulatedPlaySeconds;
             NativeNumberedSaveState state = CaptureNumbered(_store, records);
-            byte[] payload = NativeNumberedSaveCodec.Encode(state, _store.Identity.Text);
+            byte[] payload = NativeNumberedSaveCodec.Encode(state);
             byte[] history = records.Text.WriteHistoryTail(_store.Identity.Text);
             if (records.Scripting is { } scripting)
                 _store.SaveNumberedFile(slot, payload, history, timestamp, playSeconds,
@@ -241,6 +241,7 @@ public sealed partial class SavesAndSettings
         {
             Frames = frames,
             SavedFrameOwner = frames[^1].ParentContext,
+            Text = store.Identity.Text,
         };
         state = records.Audio.WriteSaveRecords(state);
         state = records.Memory.WriteSaveRecords(state, dimensions, store.Identity.NumberedSaveKeepsFloats);

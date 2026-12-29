@@ -1,6 +1,10 @@
+using Ome.Engine.Sys4;
+
 namespace Ome.Engine.Persistence;
 
-/// <summary>Native layout-3 graphics framing, selected by the persistence profile or file header.</summary>
+/// <summary>Native layout-3 graphics framing, selected by the persistence profile or file header. The record's size tells the
+/// SYS4 layouts apart. AGE 5.02's record has 4.82J's size and one field more, so a layout is asked for with the save's
+/// text too, which the file's magic gives.</summary>
 public sealed record NativeGfxSaveLayout
 {
     public const int BaseRecordSize = 0x2d4;
@@ -14,14 +18,19 @@ public sealed record NativeGfxSaveLayout
 
     // In the aligned record, 4.33G's bytes from 0x6c (the first matrix) lie 4 on and those from 0x250 (the cyclic
     // scale's matrix) 0x10 on; 4.82J's dwords 0x1b, 0x95 to 0x97 and 0xbd to 0xbf are padding.
-    private const int FirstMatrixAt = 0x6c, CyclicMatricesAt = 0x250;
+    private const int FirstMatrixAt = 0x6c, CyclicMatricesAt = 0x250, AnimationControlAt = 0x2d0;
 
-    private NativeGfxSaveLayout(int recordSize) => RecordSize = recordSize;
+    private NativeGfxSaveLayout(int recordSize, bool hasOneWayCycle) => (RecordSize, HasOneWayCycle) = (recordSize, hasOneWayCycle);
 
     public int RecordSize { get; }
     public bool HasRotationCache => RecordSize is RotationCacheRecordSize or AlignedMatrixRecordSize;
     /// <summary>The record aligns its matrices (<see cref="AlignedMatrixRecordSize"/>).</summary>
     public bool AlignsMatrices => RecordSize == AlignedMatrixRecordSize;
+    /// <summary>AGE 5.02 puts op 0x264's one-way flag between the cyclic translation's matrix and the fields after it, which
+    /// lie 4 bytes further on (gfx_object_init_default@0x4ddc20).</summary>
+    public bool HasOneWayCycle { get; }
+    /// <summary>Where <see cref="HasOneWayCycle"/>'s flag lies.</summary>
+    public const int OneWayCycleAt = AnimationControlAt + 0x10;
     // Native copies RecordSize bytes, then advances a DWORD pointer by RecordSize.
     public int EntryStrideBytes => (RecordSize + 1) * 4;
     public int AllocationDwordsPerObject => RecordSize + 4;
@@ -35,20 +44,23 @@ public sealed record NativeGfxSaveLayout
         if ((uint)rotationCacheOffset >= RotationCacheRecordSize)
             throw new ArgumentOutOfRangeException(nameof(rotationCacheOffset));
         if (!AlignsMatrices || rotationCacheOffset < FirstMatrixAt) return rotationCacheOffset;
-        return rotationCacheOffset < CyclicMatricesAt ? rotationCacheOffset + 4 : rotationCacheOffset + 0x10;
+        if (rotationCacheOffset < CyclicMatricesAt) return rotationCacheOffset + 4;
+        return rotationCacheOffset + (HasOneWayCycle && rotationCacheOffset >= AnimationControlAt ? 0x14 : 0x10);
     }
 
     /// <summary>Whether the record's dword at <paramref name="offset"/> is padding: the aligned record's dwords 0x1b,
     /// 0x95 to 0x97 and 0xbd to 0xbf, which gfx_object_init_default@0x4caed0 never writes, so a native save holds what
-    /// the object's memory held there. The other records have none.</summary>
+    /// the object's memory held there. 5.02's flag takes the place of the first of the last three. The other records have
+    /// none.</summary>
     public bool IsPadding(int offset)
         => AlignsMatrices && offset is FirstMatrixAt or >= CyclicMatricesAt + 4 and < CyclicMatricesAt + 0x10
-                                     or >= RotationCacheRecordSize + 0x10 and < AlignedMatrixRecordSize;
+                                     or >= RotationCacheRecordSize + 0x10 and < AlignedMatrixRecordSize
+           && !(HasOneWayCycle && offset == RotationCacheRecordSize + 0x10);
 
     public static bool IsSupported(int recordSize)
         => recordSize is BaseRecordSize or RotationCacheRecordSize or AlignedMatrixRecordSize;
 
-    public static NativeGfxSaveLayout FromRecordSize(int recordSize)
-        => IsSupported(recordSize) ? new(recordSize)
+    public static NativeGfxSaveLayout FromRecordSize(int recordSize, FileText? text = null)
+        => IsSupported(recordSize) ? new(recordSize, ReferenceEquals(text, FileText.Utf16) && recordSize == AlignedMatrixRecordSize)
             : throw new InvalidDataException($"Unsupported native gfx record size 0x{recordSize:x}.");
 }
